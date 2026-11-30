@@ -1,6 +1,10 @@
 # STATUS
 Updated: 2026-12-01 (Ticket 68: pass thank-you)
 
+## Ticket 70 (branch tarot-install, on top of ticket 69, CONTRACT v38, no migration)
+- src/tarot/web.ts (manifest, icons, preview), routes in api.ts, head tags in page.ts, share text with the wa.me TAROT link. images/tarot-web/ (made from app/assets/icon-only.png and the Play feature graphic). .jpg added to the Data rule and the vitest loader.
+- **Checks**: typecheck clean; tarothome 14/14, release 15/15. Live dry-run 2,680 KiB gzipped (Free plan limit 3,072 KiB: room is getting short; Workers Paid gives 10 MiB).
+
 ## Ticket 69 (branch tarot-comforts, on top of ticket 68, CONTRACT v37, no migration)
 Rohit, 1 Dec 2026, 05:10: "Think of few more subtle things that we need that improves things and continue building".
 - New-day reload on visibilitychange; double-tap guard on start and pick (a double tap on "turn them over" showed an error and reloaded); card names as alt text; a pass's last two days said plainly.
