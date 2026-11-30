@@ -1,5 +1,13 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 64: tarot in the console)
+Updated: 2026-12-01 (Ticket 65: app touches)
+
+## Ticket 65 (branch tarot-app-touches, on top of ticket 64, CONTRACT v33, no migration)
+- **Back button** (page.ts setBack/clearBack/popstate): Android's back no longer closes the app from inside a reading; checked with Playwright (back from the question screen → spreads → home; back on home leaves).
+- **Haptics** (tick on each card turning) and **the app's share sheet** (the old download fallback did nothing inside Android's WebView). app/: @capacitor/haptics 8.0.2, @capacitor/share 8.0.3, @capacitor/filesystem 8.1.6, synced into android/.
+- **Checks**: typecheck clean; tarothome 13/13, release 15/15, tarot 19/19, tarotpasses 7/7 (one at a time). Haptics and sharing need a phone to try: install the test APK from this branch's "Android app" run.
+- Next: ticket 66.
+
+
 
 ## Ticket 64 (branch tarot-console, on top of ticket 63, CONTRACT v32, no migration)
 Rohit, 30 Nov 2026, 23:43: "go on a do some more tickets, think more work for a few more hours till morning, I will then merge them all together".

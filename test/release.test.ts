@@ -5,6 +5,7 @@ import evalWorkflow from "../.github/workflows/eval.yml?raw";
 import androidWorkflow from "../.github/workflows/android.yml?raw";
 import capConfig from "../app/capacitor.config.json?raw";
 import gradle from "../app/android/app/build.gradle?raw";
+import appPackage from "../app/package.json?raw";
 
 // Release checks on the deploy files: test and live never share data, and every safety flag starts off.
 const section = (name: string) => {
@@ -125,6 +126,9 @@ describe("the Android release build", () => {
     const cap = JSON.parse(capConfig) as { appendUserAgent?: string; server: { url: string } };
     expect(cap.appendUserAgent).toBe("DishaDiraApp");
     expect(cap.server.url).toBe("https://bot-test.disha-dira.com/tarot"); // the workflow switches it for live and release
+    // Ticket 65: the native plugins the page uses, pinned to exact versions.
+    const deps = (JSON.parse(appPackage) as { dependencies: Record<string, string> }).dependencies;
+    for (const name of ["@capacitor/haptics", "@capacitor/share", "@capacitor/filesystem", "@capacitor/local-notifications"]) expect(deps[name], name).toMatch(/^\d+\.\d+\.\d+$/);
   });
 });
 

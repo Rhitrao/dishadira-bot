@@ -159,6 +159,11 @@ describe("the page", () => {
     expect(APP_JS).toContain('"visibilitychange"');
     expect(APP_JS).toContain("function voiceBlob");
     expect(APP_JS).not.toContain("showThemes");
+    // Ticket 65: the phone's back button stays inside the game; a tick as a card turns; the app's own share sheet.
+    expect(APP_JS).toContain('"popstate"');
+    expect(APP_JS).toMatch(/function setBack\(fn\)/);
+    expect(APP_JS).toContain("Plugins.Haptics");
+    expect(APP_JS).toContain("P.Share.share(");
     expect(APP_JS).not.toMatch(/`|\$\{/);
   });
 });

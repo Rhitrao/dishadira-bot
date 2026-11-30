@@ -165,9 +165,26 @@ function el(tag, attrs, kids) {
   (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
   return n;
 }
-function clear() { stopVoice(); app.innerHTML = ""; window.scrollTo(0, 0); }
+function clear() { stopVoice(); if (S.data && !HOMING) setBack(function () { showHome(); }); else BACK = null; app.innerHTML = ""; window.scrollTo(0, 0); }
+// Ticket 65: the phone's own back button (and the browser's) goes back inside the game instead of leaving it. Every screen but home
+// keeps one history entry; going back pops it and runs that screen's back step (home, if it has none).
+var BACK = null, IGNORE_POP = false, HOMING = false;
+function setBack(fn) { BACK = fn; if (!(history.state && history.state.dd)) history.pushState({ dd: 1 }, ""); }
+function clearBack() { BACK = null; if (history.state && history.state.dd) { IGNORE_POP = true; history.back(); } }
+window.addEventListener("popstate", function () {
+  if (IGNORE_POP) { IGNORE_POP = false; return; }
+  if (BACK) { var f = BACK; BACK = null; f(); }
+});
+// A gentle tick as a card turns: the app's haptics, else the phone's vibration where the browser allows it.
+function tick() {
+  try {
+    var H = isApp() && window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.Haptics : null;
+    if (H) H.impact({ style: "LIGHT" }).catch(function () {}); else if (navigator.vibrate) navigator.vibrate(12);
+  } catch (e) {}
+}
 // Ticket 61: a sticky top bar with a big back button (48px, with a label) and the screen's name.
 function bar(label, fn, title) {
+  setBack(fn);
   return el("div", { class: "bar" }, [el("button", { class: "back", type: "button", "aria-label": "Back to " + label, on: { click: fn } }, [el("b", { "aria-hidden": "true", text: "‹" }), el("span", { text: label })]), title ? el("span", { class: "title", text: title }) : null]);
 }
 function twoTap(text, again, fn) {
@@ -235,6 +252,7 @@ function header() {
 function footer() { return el("p", { class: "note", text: "A reflection tool for calm moments. Not advice or prediction." }); }
 
 function showLogin(old) {
+  clearBack();
   clear();
   var s = el("div", { class: "stage" });
   s.appendChild(cardEl(null, false, false));
@@ -411,7 +429,7 @@ function deleteHistoryBtn() {
 }
 
 function showHome() {
-  stopVoice(); clear(); document.body.classList.remove("dawn");
+  HOMING = true; stopVoice(); clear(); HOMING = false; clearBack(); document.body.classList.remove("dawn");
   var d = S.data, ins = d.insights;
   app.appendChild(header());
   app.appendChild(el("div", { class: "hero" }, [moonEl(), el("h1", { text: greeting() + (ins && ins.firstName ? ", " + ins.firstName : "") }), el("p", { class: "muted", text: "Take a breath. What would you like to look at today?" })]));
@@ -690,7 +708,7 @@ function reveal(reading) {
   var skipped = false; s.addEventListener("click", function () { skipped = true; });
   var p = wait(500), gap = reading.cards.length > 5 ? 900 : 1500;
   table.cards.forEach(function (ce, i) {
-    p = p.then(function () { ce.classList.add("flipped"); if (i === 0) document.body.classList.add("dawn"); t.textContent = reading.cards[i].name + (reading.cards[i].reversed ? ", upside down" : ""); return skipped ? null : wait(gap); });
+    p = p.then(function () { ce.classList.add("flipped"); tick(); if (i === 0) document.body.classList.add("dawn"); t.textContent = reading.cards[i].name + (reading.cards[i].reversed ? ", upside down" : ""); return skipped ? null : wait(gap); });
   });
   p.then(function () { return skipped ? null : wait(700); }).then(function () { load(true).then(function () { showReading(reading); }); });
 }
@@ -828,6 +846,14 @@ function share(c) {
     x.fillStyle = "#f0d79b"; x.font = "400 40px Jost, sans-serif"; x.fillText(c.keywords.join(" · "), 540, topY + h + 190);
     x.fillStyle = "#f5eee1"; x.font = "400 36px Jost, sans-serif"; x.fillText("Draw your own: send TAROT on WhatsApp", 540, 1780);
     x.fillStyle = "#d9b56c"; x.font = "600 44px 'Cormorant Garamond', serif"; x.fillText("Disha Dira Tarot", 540, 200);
+    var P = isApp() && window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins : null;
+    if (P && P.Share && P.Filesystem) {
+      // Ticket 65: inside the app, the phone's own share sheet (the image is written to the app's cache first).
+      P.Filesystem.writeFile({ path: "disha-dira-tarot.png", data: cv.toDataURL("image/png").split(",")[1], directory: "CACHE" })
+        .then(function (f) { return P.Share.share({ title: "My card today", text: "Draw your own: send TAROT on WhatsApp", files: [f.uri], dialogTitle: "Share your card" }); })
+        .catch(function () {});
+      return;
+    }
     cv.toBlob(function (blob) {
       var file = new File([blob], "disha-dira-tarot.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: "My card today" }).catch(function () {});
