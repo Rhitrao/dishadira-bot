@@ -11,6 +11,8 @@ import { consoleCopy, consoleLang } from "./console-copy";
 import type { Env } from "./env";
 import { razorpay } from "./pay/razorpay";
 import { retryFailedRefund } from "./pay/refund";
+import { PLANS, planById } from "./tarot/passes";
+import { convByNumber, giftPass, tarotNumbers, tarotOrders } from "./tarot/report";
 import { iso } from "./slots";
 import { agoText, ownerPage, rupeesText, whenText } from "./settings";
 import { confirmStep, emptyState, firstName, formatNumber, last4, listDetail, listRow, paymentChip, phoneHtml, rows, screenHead, section, statusChip, taskCard } from "./ui";
@@ -70,6 +72,22 @@ const en = {
   notFound: "That payment isn't here.",
   // CSV
   csvHead: ["Date (India time)", "For", "Amount (₹)", "Status", "Customer", "Phone"],
+  // ticket 64: the tarot game
+  secTarot: "Tarot game",
+  tarotPlayers: "Played in the last 7 days",
+  tarotToday: "Readings today",
+  tarotActive: "Passes running now",
+  tarotSold: (n: number) => `Passes sold this month (${n})`,
+  tarotNote: "Passes are paid on the website through Razorpay; they are not part of the money above. To refund one, open it in Razorpay.",
+  tarotNone: "No tarot passes paid this month.",
+  tarotPlan: (label: string) => `Tarot pass, ${label}`,
+  giftTitle: "Give a tarot pass",
+  giftWhy: "For someone whose payment went wrong, or as a gift. It starts when their current pass ends. Recorded in the audit log.",
+  giftNumber: "Their WhatsApp number",
+  giftPlan: "Pass",
+  giftButton: "Give the pass",
+  gifted: (date: string) => `Pass given. It runs until ${date}.`,
+  giftNoOne: "No chat with that number. They need to have messaged the bot first.",
 };
 
 type Words = { [K in keyof typeof en]: (typeof en)[K] extends (...a: infer A) => string ? (...a: A) => string : (typeof en)[K] };
@@ -124,6 +142,21 @@ const hi: Words = {
   refundWords: { PENDING_APPROVAL: "'आज' पर आपकी मंज़ूरी का इंतज़ार", PENDING: "रास्ते में", REFUNDED: "रिफ़ंड हो गया", FAILED: "नहीं हुआ", DECLINED: "मना किया: रिफ़ंड नहीं" },
   notFound: "यह पेमेंट यहाँ नहीं है।",
   csvHead: ["तारीख़ (भारतीय समय)", "किसलिए", "रक़म (₹)", "स्थिति", "ग्राहक", "फ़ोन"],
+  secTarot: "टैरो गेम",
+  tarotPlayers: "पिछले 7 दिनों में खेले",
+  tarotToday: "आज की रीडिंग",
+  tarotActive: "अभी चल रहे पास",
+  tarotSold: (n) => `इस महीने बिके पास (${n})`,
+  tarotNote: "पास वेबसाइट पर Razorpay से ख़रीदे जाते हैं; ये ऊपर की रक़म में शामिल नहीं हैं। रिफ़ंड के लिए उसे Razorpay में खोलिए।",
+  tarotNone: "इस महीने कोई टैरो पास नहीं बिका।",
+  tarotPlan: (label) => `टैरो पास, ${label}`,
+  giftTitle: "टैरो पास दीजिए",
+  giftWhy: "जिनका पेमेंट अटक गया, या तोहफ़े के तौर पर। यह उनके मौजूदा पास के ख़त्म होने पर शुरू होता है। ऑडिट लॉग में दर्ज होता है।",
+  giftNumber: "उनका WhatsApp नंबर",
+  giftPlan: "पास",
+  giftButton: "पास दीजिए",
+  gifted: (date) => `पास दे दिया। यह ${date} तक चलेगा।`,
+  giftNoOne: "इस नंबर से कोई चैट नहीं है। पहले उन्हें बॉट को मैसेज करना होगा।",
 };
 
 export const PAYMENTS_COPY: Record<"en" | "hi", Words> = { en, hi };
@@ -300,10 +333,40 @@ async function paymentsPage(c: ConsoleCtx, o: { ym: string; openId?: number; fla
     const r = await c.env.DB.prepare(`${PAY_SQL} WHERE p.id = ?1`).bind(o.openId).first<PayRow>();
     detail = r ? await detailCard(c, r) : emptyState(w.notFound, { label: w.title, href: "/app/payments" });
   }
+  const tarot = c.env.TAROT_GAME === "true" ? await tarotSection(c, ym, a, b, now) : "";
   const problemsHtml = probs.length ? await Promise.all(probs.map((p) => problemCard(c, p))) : emptyState(w.noProblems);
   const body = html`${screenHead("payments", lang)}${section(w.secProblems, problemsHtml, probs.length)}${section(w.secMonth(name), numbers)}
-${section(w.secList, listDetail({ list: listHtml, detail, backHref: `/app/payments?month=${ym}`, locale: lang }), list.length)}`;
+${section(w.secList, listDetail({ list: listHtml, detail, backHref: `/app/payments?month=${ym}`, locale: lang }), list.length)}${tarot}`;
   return ownerPage(c, { active: "payments", title: w.title, body, flash: o.flash, back: `/app/payments${ym !== current ? `?month=${ym}` : ""}` });
+}
+
+// Ticket 64: the tarot game's numbers, its paid passes this month and "Give a tarot pass" (shown while TAROT_GAME is on).
+async function tarotSection(c: ConsoleCtx, ym: string, a: string, b: string, now: number) {
+  const m = c.get("member");
+  const w = W(m);
+  const lang = m.locale;
+  const [n, orders] = await Promise.all([tarotNumbers(c.env.DB, a, b, now), tarotOrders(c.env.DB, a, b)]);
+  const stat = (k: string, v: string) => html`<div class="stat"><p class="k">${k}</p><p class="v">${v}</p></div>`;
+  const label = (id: string) => planById(id)?.label ?? id;
+  const list = orders.length
+    ? rows(
+        orders.map((o) =>
+          listRow({
+            href: o.paymentId && /^pay_[A-Za-z0-9]+$/.test(o.paymentId) ? `https://dashboard.razorpay.com/app/payments/${o.paymentId}` : `/app/people/${o.convId}`,
+            title: `${w.tarotPlan(label(o.plan))} · ${rupeesText(o.amount)}`,
+            sub: `${firstName(o.name, w.noName)}${o.waId ? ` · ${formatNumber(o.waId)}` : ""} · ${whenText(o.at, lang)}`,
+            end: paymentChip("PAID", lang),
+          }),
+        ),
+      )
+    : emptyState(w.tarotNone);
+  const gift = html`<form class="card" method="post" action="/app/payments/tarot-gift"><h3>${w.giftTitle}</h3><p class="why">${w.giftWhy}</p>
+<input type="hidden" name="csrf" value="${await token(c, "tarot-gift")}"><input type="hidden" name="month" value="${ym}">
+<label class="fld"><span>${w.giftNumber}</span><input name="number" type="text" inputmode="tel" required maxlength="20" autocomplete="off"></label>
+<label class="fld"><span>${w.giftPlan}</span><select name="plan">${PLANS.map((p) => html`<option value="${p.id}"${p.id === "d11" ? " selected" : ""}>${p.label} (₹${p.paise / 100})</option>`)}</select></label>
+<div class="acts"><button class="btn" type="submit">${w.giftButton}</button></div></form>`;
+  const numbers = html`<div class="stats">${stat(w.tarotPlayers, String(n.playersWeek))}${stat(w.tarotToday, String(n.readingsToday))}${stat(w.tarotActive, String(n.activePasses))}${stat(w.tarotSold(n.passesSold), rupeesText(n.paidPaise))}</div><p class="note">${w.tarotNote}</p>`;
+  return section(w.secTarot, html`${numbers}${list}${gift}`, orders.length);
 }
 
 async function detailCard(c: ConsoleCtx, r: PayRow) {
@@ -333,10 +396,13 @@ const monthParam = (c: ConsoleCtx) => {
   const q = c.req.query("month");
   return isMonth(q) ? q : monthOf(Date.now());
 };
-const FLASH = { retried: "retried", none: "notRetried" } as const;
+const FLASH = { retried: "retried", none: "notRetried", noone: "giftNoOne" } as const;
 const flashOf = (c: ConsoleCtx) => {
+  const w = W(c.get("member"));
+  const until = c.req.query("until");
+  if (c.req.query("m") === "gifted" && until && /^\d{4}-\d{2}-\d{2}$/.test(until)) return w.gifted(until);
   const k = FLASH[c.req.query("m") as keyof typeof FLASH];
-  return k ? W(c.get("member"))[k] : null;
+  return k ? (w[k] as string) : null;
 };
 
 payments.get("/", (c) => paymentsPage(c, { ym: monthParam(c), flash: flashOf(c) }));
@@ -371,6 +437,20 @@ payments.post("/export", async (c) => {
   return new Response(paymentsCsv(list, c.get("member").locale), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="payments-${f.month}.csv"` },
   });
+});
+
+// ---- ticket 64: give a tarot pass by hand (owner only, audited) ----
+payments.post("/tarot-gift", async (c) => {
+  const f = (await c.req.parseBody()) as Record<string, string | undefined>;
+  if (f.csrf !== (await token(c, "tarot-gift"))) return c.text("Forbidden", 403);
+  const plan = planById(f.plan);
+  if (!plan || typeof f.number !== "string" || c.env.TAROT_GAME !== "true") return c.text("Bad request", 400);
+  const month = isMonth(f.month) ? `&month=${f.month}` : "";
+  const conv = await convByNumber(c.env.DB, f.number);
+  if (conv === null) return c.redirect(`/app/payments?m=noone${month}`, 303);
+  const { endsAt } = await giftPass(c.env.DB, conv, plan.id, c.get("member").id);
+  await audit(c, "TAROT_PASS_GIVEN", `conv:${conv}`, plan.id);
+  return c.redirect(`/app/payments?m=gifted&until=${endsAt.slice(0, 10)}${month}`, 303);
 });
 
 // ---- retry a refund that failed (the existing refund code), owner only, behind a confirm step ----

@@ -1,5 +1,13 @@
 # STATUS
-Updated: 2026-11-30 (Ticket 63: tarot game on live, Play release build)
+Updated: 2026-12-01 (Ticket 64: tarot in the console)
+
+## Ticket 64 (branch tarot-console, on top of ticket 63, CONTRACT v32, no migration)
+Rohit, 30 Nov 2026, 23:43: "go on a do some more tickets, think more work for a few more hours till morning, I will then merge them all together".
+- **src/tarot/report.ts**: tarotNumbers, tarotOrders, convByNumber, giftPass. **src/payments.ts**: the "Tarot game" section (while TAROT_GAME is on) and POST /app/payments/tarot-gift (owner, CSRF, audited TAROT_PASS_GIVEN). English and Hindi words.
+- **Checks**: typecheck clean; tarotconsole 4/4, payments 13/13 (one at a time). Looked at the section rendered at phone width.
+- Next: ticket 65.
+
+
 
 ## Ticket 63 (PR https://github.com/Rhitrao/dishadira-bot/pull/82, branch tarot-live, on top of ticket 62 / PR #81, CONTRACT v31, no migration)
 Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live".
