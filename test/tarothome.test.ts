@@ -164,6 +164,12 @@ describe("the page", () => {
     expect(APP_JS).toMatch(/function setBack\(fn\)/);
     expect(APP_JS).toContain("Plugins.Haptics");
     expect(APP_JS).toContain("P.Share.share(");
+    // Ticket 69: a new day redraws home; a double tap does not start or turn twice; cards have names; a pass's last days are said plainly.
+    expect(APP_JS).toMatch(/S\.data\.day === istToday\(\)/);
+    expect(APP_JS).toContain("function start(pile) { once(");
+    expect(APP_JS).toContain("function pick() { once(pickNow); }");
+    expect(APP_JS).toContain('", upside down"');
+    expect(APP_JS).toContain("Your pass ends tomorrow, ");
     expect(APP_JS).not.toMatch(/`|\$\{/);
   });
 });

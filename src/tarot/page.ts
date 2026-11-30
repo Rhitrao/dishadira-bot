@@ -165,7 +165,7 @@ function el(tag, attrs, kids) {
   (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
   return n;
 }
-function clear() { stopVoice(); if (S.data && !HOMING) setBack(function () { showHome(); }); else BACK = null; app.innerHTML = ""; window.scrollTo(0, 0); }
+function clear() { ON_HOME = false; stopVoice(); if (S.data && !HOMING) setBack(function () { showHome(); }); else BACK = null; app.innerHTML = ""; window.scrollTo(0, 0); }
 // Ticket 65: the phone's own back button (and the browser's) goes back inside the game instead of leaving it. Every screen but home
 // keeps one history entry; going back pops it and runs that screen's back step (home, if it has none).
 var BACK = null, IGNORE_POP = false, HOMING = false;
@@ -202,11 +202,12 @@ function api(path, body) {
 }
 
 function back() { var d = el("div", { class: "backside", html: BACK }); return d; }
-function cardEl(id, reversed, flipped) {
+// Ticket 69: a card's picture says its name to a screen reader (and "upside down" when it is).
+function cardEl(id, reversed, flipped, name) {
   var c = el("div", { class: "card" + (reversed ? " rev" : "") + (flipped ? " flipped" : "") });
   c.appendChild(back());
   var f = el("div", { class: "face" });
-  if (id) f.appendChild(el("img", { src: "/tarot/art/" + id + ".webp", alt: "", loading: "lazy" }));
+  if (id) f.appendChild(el("img", { src: "/tarot/art/" + id + ".webp", alt: name ? name + (reversed ? ", upside down" : "") : "", loading: "lazy" }));
   c.appendChild(f);
   return c;
 }
@@ -345,7 +346,7 @@ function themeCard(k) {
   var chip = { tester: ["chip", "Tester"], pass: ["chip", "Pass active"], free: ["chip free", "1 free reading"], locked: ["chip lock", "Pass needed"] }[a];
   var card = el("div", { class: "theme-card" }, [el("div", { class: "head" }, [el("h3", { text: t.label }), el("span", { class: chip[0], text: chip[1] })]), el("p", { class: "muted small", text: t.blurb })]);
   if (m) {
-    var ce = cardEl(m.id, m.reversed, true);
+    var ce = cardEl(m.id, m.reversed, true, m.name);
     card.appendChild(el("button", { class: "msg", type: "button", "aria-label": "Today's message: " + m.name, on: { click: function () { showMessage(k); } } }, [ce, el("div", {}, [
       el("div", { class: "lbl", text: "Today's message" }), el("div", { class: "nm", text: m.name + (m.reversed ? " (upside down)" : "") }), el("p", { class: "small", text: m.theme }),
     ])]));
@@ -360,7 +361,7 @@ function showMessage(k) {
   var m = S.data.messages[k], t = S.data.themes[k];
   clear(); document.body.classList.add("dawn");
   app.appendChild(bar("Home", showHome, "Today's message"));
-  var ce = cardEl(m.id, m.reversed, true); ce.style.setProperty("--card-w", "min(52vw,220px)");
+  var ce = cardEl(m.id, m.reversed, true, m.name); ce.style.setProperty("--card-w", "min(52vw,220px)");
   app.appendChild(el("div", { class: "stage", style: "min-height:auto;margin:8px 0 18px" }, [ce]));
   app.appendChild(el("p", { class: "center muted small", text: t.label }));
   app.appendChild(el("h2", { class: "center", text: m.name + (m.reversed ? " (upside down)" : "") }));
@@ -400,6 +401,27 @@ function showPasses(k) {
   ]));
   app.appendChild(footer());
 }
+// Ticket 69: a pass's end, said plainly; on its last two days the words say so, once, without pressing.
+function passLine(endsAt) {
+  var left = (Date.parse(endsAt) - Date.now()) / 864e5;
+  if (left <= 1) return "Your pass ends today, " + niceTime(endsAt);
+  if (left <= 2) return "Your pass ends tomorrow, " + niceTime(endsAt);
+  return "Your pass: active until " + niceDate(endsAt);
+}
+function niceTime(isoText) {
+  try { return new Date(isoText).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }); } catch (e) { return ""; }
+}
+// Ticket 69: the day in India (the game's day), to notice when it turns while the page stays open.
+function istToday() {
+  var d = new Date(Date.now() + 330 * 60000);
+  return d.toISOString().slice(0, 10);
+}
+var ON_HOME = false;
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState !== "visible" || !S.data || !S.data.day || S.data.day === istToday()) return;
+  // A new day: fresh card, fresh messages. Home is redrawn at once; any other screen picks it up on the way home.
+  load(true).then(function () { if (ON_HOME) showHome(); });
+});
 function niceDate(isoText) {
   try { return new Date(isoText).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }); } catch (e) { return isoText.slice(0, 10); }
 }
@@ -429,7 +451,7 @@ function deleteHistoryBtn() {
 }
 
 function showHome() {
-  HOMING = true; stopVoice(); clear(); HOMING = false; clearBack(); document.body.classList.remove("dawn");
+  HOMING = true; stopVoice(); clear(); HOMING = false; clearBack(); ON_HOME = true; document.body.classList.remove("dawn");
   var d = S.data, ins = d.insights;
   app.appendChild(header());
   app.appendChild(el("div", { class: "hero" }, [moonEl(), el("h1", { text: greeting() + (ins && ins.firstName ? ", " + ins.firstName : "") }), el("p", { class: "muted", text: "Take a breath. What would you like to look at today?" })]));
@@ -441,7 +463,7 @@ function showHome() {
   var daily = d.today.daily;
   app.appendChild(el("button", { class: "tile" + (daily ? " done" : ""), on: { click: function () { daily ? showReading(daily) : beginDaily(); } } }, [
     el("div", { class: "row" }, [
-      daily ? (function () { var c = cardEl(daily.cards[0].id, daily.cards[0].reversed, true); c.style.setProperty("--card-w", "52px"); return c; })() : null,
+      daily ? (function () { var c = cardEl(daily.cards[0].id, daily.cards[0].reversed, true, daily.cards[0].name); c.style.setProperty("--card-w", "52px"); return c; })() : null,
       el("div", {}, [el("h3", { text: daily ? "Today's card: " + daily.cards[0].name : "Today's card" }), el("p", { class: "muted small", text: daily ? "Tap to read it again." : "One card to carry through your day." })]),
     ]),
     el("span", { class: "go", text: "›" }),
@@ -451,7 +473,7 @@ function showHome() {
   app.appendChild(el("h2", { class: "section", text: "Your themes today" }));
   app.appendChild(el("p", { class: "muted small", text: "A free message in each theme, every day. Tap a theme to ask your own question." }));
   Object.keys(d.themes).forEach(function (k) { app.appendChild(themeCard(k)); });
-  if (d.pass || (d.passes && d.passes.on)) app.appendChild(el("button", { class: "again", type: "button", text: d.pass ? "Your pass: active until " + niceDate(d.pass.endsAt) : "See passes", on: { click: function () { showPasses(null); } } }));
+  if (d.pass || (d.passes && d.passes.on)) app.appendChild(el("button", { class: "again", type: "button", text: d.pass ? passLine(d.pass.endsAt) : "See passes", on: { click: function () { showPasses(null); } } }));
   var sp = d.today.spread;
   if (sp) app.appendChild(el("button", { class: "tile done", on: { click: function () { showReading(sp); } } }, [
     el("h3", { text: "Your latest reading" }), el("p", { class: "muted small", text: sp.question + " · " + sp.spread }), el("span", { class: "go", text: "›" }),
@@ -558,7 +580,7 @@ function layoutEl(positions, cards, maxW, labels) {
     var c = cards ? cards[i] : null;
     var slot = el("div", { class: "tslot" + (p.cross ? " cross" : ""), style: "left:" + Math.round(p.x * (w + gx)) + "px;top:" + Math.round(p.y * (h + lab + gy)) + "px;width:" + w + "px" });
     if (labels && !p.cross) slot.appendChild(el("span", { class: "pos", text: c ? c.position : "" }));
-    var ce = cards ? cardEl(c.id, c.reversed, false) : el("div", { class: "ghost-card" });
+    var ce = cards ? cardEl(c.id, c.reversed, false, c.name) : el("div", { class: "ghost-card" });
     ce.style.setProperty("--card-w", w + "px");
     var holder = el("div", { class: "tcard", style: "height:" + h + "px;margin-top:" + (labels && p.cross ? lab : 0) + "px" }, [ce]);
     slot.appendChild(holder);
@@ -658,10 +680,14 @@ function cutStep() {
   });
   s.appendChild(piles); s.appendChild(el("p", { class: "muted small", text: "The pile you choose goes on top." })); app.appendChild(s);
 }
-function start(pile) {
+// Ticket 69: a second tap while the first is on its way does nothing (a double tap on "turn them over" used to show an error).
+var BUSY = false;
+function once(fn) { if (BUSY) return; BUSY = true; var p = fn(); var done = function () { BUSY = false; }; if (p && p.then) p.then(done, done); else done(); }
+function start(pile) { once(function () { return startNow(pile); }); }
+function startNow(pile) {
   var body = { kind: S.kind, pile: pile };
   if (S.kind === "spread") { body.theme = S.theme; body.spread = S.spread; if (S.own) body.own = S.own; else body.question = S.qi; }
-  api("start", body).then(function (r) {
+  return api("start", body).then(function (r) {
     if (r._status === 401) return load();
     if (r.error === "crisis") return showCrisis();
     if (r._status === 402) return load(true).then(function () { showPasses(S.theme); });
@@ -692,8 +718,9 @@ function fanStep() {
   var go = el("button", { class: "btn", style: "visibility:hidden", text: "Turn them over", on: { click: pick } });
   s.appendChild(t); s.appendChild(fan); s.appendChild(c); s.appendChild(go); app.appendChild(s);
 }
-function pick() {
-  api("pick", { kind: S.kind, picks: S.picks }).then(function (r) {
+function pick() { once(pickNow); }
+function pickNow() {
+  return api("pick", { kind: S.kind, picks: S.picks }).then(function (r) {
     if (r._status === 402) return load(true).then(function () { showPasses(S.theme); });
     if (!r.ok) { toast("Something went wrong. Please try again."); return load(); }
     reveal(r.reading);
@@ -798,7 +825,7 @@ function showReading(r) {
   r.cards.forEach(function (c) {
     var kw = el("div", { class: "kw" }); c.keywords.forEach(function (k) { kw.appendChild(el("span", { text: k })); });
     box.appendChild(el("div", { class: "rcard" }, [
-      cardEl(c.id, c.reversed, true),
+      cardEl(c.id, c.reversed, true, c.name),
       el("div", {}, [
         el("div", { class: "pos", text: c.position + " · " + c.frame }),
         el("h3", { text: c.name + (c.reversed ? " (upside down)" : "") }),
