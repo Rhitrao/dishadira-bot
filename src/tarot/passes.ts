@@ -9,6 +9,8 @@ import type { Env } from "../env";
 import type { PayStatus, PaymentProvider } from "../pay/provider";
 import { contactFor } from "../pay/razorpay";
 import { botAudit } from "../safety";
+import { config } from "../config";
+import { sendMessage } from "../send";
 
 export type PlanId = "d1" | "d11" | "d33" | "d111";
 export type Plan = { id: PlanId; days: number; paise: number; label: string; note: string };
@@ -118,13 +120,13 @@ export async function applyTarotPay(db: D1Database, ev: PayStatus, nowMs = Date.
 }
 
 // The page's check after Razorpay sends the payer back: only the person's own order, read from Razorpay now.
-export async function checkOrder(db: D1Database, provider: PaymentProvider, convId: number, linkId: string, nowMs = Date.now()): Promise<"paid" | "waiting" | "failed" | "unknown"> {
+export async function checkOrder(db: D1Database, provider: PaymentProvider, convId: number, linkId: string, nowMs = Date.now(), env?: Env): Promise<"paid" | "waiting" | "failed" | "unknown"> {
   if (!isTarotLink(linkId)) return "unknown";
   const o = await db.prepare("SELECT state FROM tarot_orders WHERE link_id = ?1 AND conversation_id = ?2").bind(linkId, convId).first<{ state: string }>();
   if (!o) return "unknown";
   if (o.state === "PENDING") {
     try {
-      await applyTarotPay(db, await provider.getStatus(linkId), nowMs);
+      if ((await applyTarotPay(db, await provider.getStatus(linkId), nowMs)) === "PASS" && env) await tellTarotPayer(env, linkId, nowMs).catch(() => undefined);
     } catch {
       // Razorpay unreachable: the webhook or the cron finishes it.
     }
@@ -144,7 +146,9 @@ export async function reconcileTarot(env: Env, provider: PaymentProvider, nowMs 
   for (const r of rows.results) {
     try {
       const st = await provider.getStatus(r.link_id);
-      if ((await applyTarotPay(db, st, nowMs)) !== "NOOP") n++;
+      const res = await applyTarotPay(db, st, nowMs);
+      if (res === "PASS") await tellTarotPayer(env, r.link_id, nowMs).catch(() => undefined);
+      if (res !== "NOOP") n++;
       else await db.prepare("UPDATE tarot_orders SET updated_at = ?2 WHERE link_id = ?1").bind(r.link_id, iso(nowMs)).run();
     } catch {
       // Try again next run.
@@ -152,4 +156,28 @@ export async function reconcileTarot(env: Env, provider: PaymentProvider, nowMs 
   }
   await db.prepare("UPDATE tarot_orders SET state = 'FAILED', updated_at = ?1 WHERE state IN ('CREATING', 'PENDING') AND created_at < ?2").bind(iso(nowMs), iso(nowMs - 2 * 86_400_000)).run();
   return n;
+}
+
+// Ticket 68: a short WhatsApp note when a pass starts, only inside the 24-hour service window (a free reply-time message, never a
+// template, never outside it), once per order (its dedupe key). English or Hindi, as the chat is set.
+const RECEIPT = {
+  en: (label: string, until: string, url: string) => `Thank you. Your Disha Dira Tarot pass (${label}) is active until ${until}.\n\nEvery theme and spread is open for you: ${url}\n\nA reflection tool for calm moments. Not advice or prediction.`,
+  hi: (label: string, until: string, url: string) => `धन्यवाद। आपका Disha Dira Tarot पास (${label}) ${until} तक चालू है।\n\nहर थीम और हर स्प्रेड आपके लिए खुला है: ${url}\n\nशांत पलों के लिए एक चिंतन का साधन। यह सलाह या भविष्यवाणी नहीं है।`,
+};
+export async function tellTarotPayer(env: Env, linkId: string, nowMs = Date.now()): Promise<"SENT" | "SKIPPED"> {
+  const r = await env.DB
+    .prepare(
+      `SELECT o.conversation_id AS conv, o.plan, c.locale, c.last_user_at AS lastUserAt, p.ends_at AS endsAt
+       FROM tarot_orders o JOIN conversations c ON c.id = o.conversation_id JOIN tarot_passes p ON p.source = 'razorpay' AND p.ref = o.link_id
+       WHERE o.link_id = ?1 AND o.state = 'PAID'`,
+    )
+    .bind(linkId)
+    .first<{ conv: number; plan: string; locale: string | null; lastUserAt: string | null; endsAt: string }>();
+  const base = (env.PUBLIC_URL ?? "").trim().replace(/\/$/, "");
+  if (!r || !r.lastUserAt || nowMs - Date.parse(r.lastUserAt) >= config.windowHours * 3_600_000 || !/^https:\/\//.test(base)) return "SKIPPED";
+  const hi = r.locale === "hi";
+  const until = new Date(r.endsAt).toLocaleDateString(hi ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  const text = RECEIPT[hi ? "hi" : "en"](planById(r.plan)?.label ?? r.plan, until, `${base}/tarot`);
+  const res = await sendMessage(env, r.conv, { type: "text", text }, `tarot-pass:${linkId}`).catch(() => "FAILED" as const);
+  return res === "SENT" ? "SENT" : "SKIPPED";
 }

@@ -1,5 +1,11 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 67: review fixes)
+Updated: 2026-12-01 (Ticket 68: pass thank-you)
+
+## Ticket 68 (branch tarot-receipt, on top of ticket 67, CONTRACT v36, no migration)
+- A short WhatsApp thank-you with the pass's end date when a pass starts, only inside the 24-hour window, once per order (src/tarot/passes.ts tellTarotPayer; src/pay/webhook.ts, api.ts /api/pass/check, the cron).
+- **Checks**: typecheck clean; tarotpasses 8/8, pay 34/34, tarothome 13/13 (one at a time).
+
+
 
 ## Ticket 67 (branch tarot-review, on top of ticket 66, CONTRACT v35, no migration)
 - Reviewing tickets 61–66 route by route found that Razorpay's return address /tarot/?paid=… answered 404 (the game lives at /tarot without a slash). Fixed on ticket 62's branch (PR #81) and merged up through every branch; tarotpasses now checks the page answers 200.

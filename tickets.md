@@ -840,3 +840,8 @@ Rohit, 30 Nov 2026 (more tickets overnight). Branch tarot-review (on top of tick
 1. **Razorpay's return address**: /tarot/?paid=… was a 404 (Hono's strict paths); now /tarot?paid=…, with a test that the page answers. Fixed in ticket 62's branch and carried up.
 2. **Delete my account with a pass**: the second tap and the note say the pass ends too.
 
+### Ticket 68: a thank-you on WhatsApp when a pass starts
+Rohit, 30 Nov 2026 (more tickets overnight). Branch tarot-receipt (on top of ticket 67), CONTRACT v36, no migration.
+1. **tellTarotPayer** (src/tarot/passes.ts): one text in English or Hindi, inside the 24-hour window only, once per order; called from the webhook, the page's check and the cron when a pass starts.
+- Tests: tarotpasses.test.ts (once, the words, the link; outside the window nothing is sent and no attention is raised).
+
