@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   simulator:
-    runs-on: macos-15
+    runs-on: macos-14 # macos-15 arm64 runners were short of capacity on 1 Dec 2026 (the job was never picked up)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +27,12 @@ jobs:
       - name: Build for the simulator (unsigned)
         working-directory: app/ios/App
         run: |
-          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          set -o pipefail
+          if ! xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1; then
+            tail -60 build.log
+            grep -m 20 -E "error:|fatal" build.log | sed 's/^/::error::/' || true   # the reasons, as annotations on the run
+            exit 1
+          fi
+          tail -5 build.log
           test -d build/Build/Products/Debug-iphonesimulator/App.app
