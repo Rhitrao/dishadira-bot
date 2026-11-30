@@ -10,9 +10,14 @@ on:
 permissions:
   contents: read
 
+# Mac runners are scarce: one iOS build at a time, the newest push wins.
+concurrency:
+  group: ios-app
+  cancel-in-progress: true
+
 jobs:
   simulator:
-    runs-on: macos-14 # macos-15 arm64 runners were short of capacity on 1 Dec 2026 (the job was never picked up)
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
