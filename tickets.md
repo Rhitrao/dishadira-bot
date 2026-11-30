@@ -799,7 +799,7 @@ Rohit, 26 Nov 2026, eleven asks after trying the Android app (screenshot). Branc
 ### Ticket 62: tarot passes on the website (Razorpay)
 Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live", after the pass proposal of 26 Nov. Branch tarot-passes, migration 0030_tarot_orders, CONTRACT v30.
 1. **Plans**: 1 day ₹11, 11 days ₹55, 33 days ₹111, 111 days ₹333; paid once, never renewed; passes add up.
-2. **Buying**: /tarot/api/pass/buy makes a Razorpay payment link with our "tp_" reference and a callback to /tarot/?paid=…; /api/pass/check reads it on return; the webhook and the cron do the same. One pass per paid order, exact amount only.
+2. **Buying**: /tarot/api/pass/buy makes a Razorpay payment link with our "tp_" reference and a callback to /tarot?paid=…; /api/pass/check reads it on return; the webhook and the cron do the same. One pass per paid order, exact amount only.
 3. **Not in the app**: no prices or buying inside the Android/iOS app (user agent DishaDiraApp); passes bought on the web count there.
 4. **Flag** TAROT_PASSES: test "true", live "false" until Razorpay confirms tarot passes are covered by the live account.
 - Not in this ticket: Google Play billing in the app, refunds from the console, GST invoices.
