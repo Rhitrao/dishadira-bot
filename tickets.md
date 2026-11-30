@@ -835,3 +835,8 @@ Rohit, 30 Nov 2026 (more tickets overnight). Branch tarot-ios (on top of ticket 
 2. **.github/workflows/ios.yml**: unsigned simulator build on macos-15, by hand or when app/ changes.
 - Not in this ticket: Apple Developer account, signing, TestFlight, App Store listing, Sign in with Apple (not needed: no third-party login).
 
+### Ticket 67: review fixes
+Rohit, 30 Nov 2026 (more tickets overnight). Branch tarot-review (on top of ticket 66), CONTRACT v35, no migration.
+1. **Razorpay's return address**: /tarot/?paid=… was a 404 (Hono's strict paths); now /tarot?paid=…, with a test that the page answers. Fixed in ticket 62's branch and carried up.
+2. **Delete my account with a pass**: the second tap and the note say the pass ends too.
+
