@@ -29,7 +29,7 @@ import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
 import { razorpay } from "../pay/razorpay";
 import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passes";
-import { detectSafety } from "../safety";
+import { botAudit, detectSafety } from "../safety";
 import { classifyWithoutAI, readingSafety } from "../gate";
 import { insights, personalLines, type Insights } from "./profile";
 import { aiStory, plainStory, tarotVoiceOn, voiceMp3 } from "./story";
@@ -380,6 +380,22 @@ tarot.post("/api/pass/check", async (c) => {
   const b = await body(c);
   if (!b || typeof b.link !== "string") return c.json({ error: "bad" }, 400);
   return c.json({ state: await checkOrder(c.env.DB, razorpay(c.env), conv, b.link, Date.now(), c.env) });
+});
+
+// Ticket 71: the page tells us when its own script breaks (a crash once hid behind "No connection"). No login needed and no personal
+// data taken: the error's message (digit runs masked), the screen, a line number and whether it ran in the app; at most 50 a day are kept
+// in the audit log as TAROT_PAGE_ERROR, and every one goes to the Worker's logs.
+export const OOPS_PER_DAY = 50;
+tarot.post("/api/oops", async (c) => {
+  const b = await body(c);
+  if (!b) return c.json({ error: "bad" }, 400);
+  const clip = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\d{5,}/g, "#").replace(/[\u0000-\u001f]/g, " ").slice(0, n) : "");
+  const detail = JSON.stringify({ msg: clip(b.msg, 200), where: clip(b.where, 40), line: Number.isInteger(b.line) ? b.line : null, app: b.app === true });
+  console.error("tarot-page-error", detail);
+  const today = new Date().toISOString().slice(0, 10);
+  const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'TAROT_PAGE_ERROR' AND at >= ?1").bind(today).first<{ n: number }>();
+  if ((n?.n ?? 0) < OOPS_PER_DAY) await botAudit(c.env.DB, "TAROT_PAGE_ERROR", "page", detail);
+  return c.json({ ok: true });
 });
 
 tarot.post("/api/history/delete", async (c) => {

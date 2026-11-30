@@ -1,6 +1,12 @@
 # STATUS
 Updated: 2026-12-01 (Ticket 68: pass thank-you)
 
+## Ticket 71 (branch tarot-oops, on top of ticket 70, CONTRACT v39, no migration)
+- POST /tarot/api/oops and the page's report(): errors to the Worker's logs and audit_log (TAROT_PAGE_ERROR, 50 a day, digits masked). Checked in a browser: a broken state and a thrown error each arrived as a report; the page said "Something went wrong" with Reload.
+- **Found on the way and fixed on ticket 65's branch (PR #84), carried up**: the back-button code had reused the name BACK, the card back's picture, so face-down cards would have drawn blank; a test now fails on any name declared twice. Also removed 9 generated iOS files that slipped into #84.
+- **Checks**: typecheck clean; tarothome 15/15.
+- To read reports: Cloudflare → Workers → the Worker → Logs (search "tarot-page-error"), or audit_log rows TAROT_PAGE_ERROR.
+
 ## Ticket 70 (branch tarot-install, on top of ticket 69, CONTRACT v38, no migration)
 - src/tarot/web.ts (manifest, icons, preview), routes in api.ts, head tags in page.ts, share text with the wa.me TAROT link. images/tarot-web/ (made from app/assets/icon-only.png and the Play feature graphic). .jpg added to the Data rule and the vitest loader.
 - **Checks**: typecheck clean; tarothome 14/14, release 15/15. Live dry-run 2,680 KiB gzipped (Free plan limit 3,072 KiB: room is getting short; Workers Paid gives 10 MiB).

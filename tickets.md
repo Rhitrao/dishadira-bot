@@ -859,3 +859,9 @@ Rohit, 1 Dec 2026 ("few more subtle things"). Branch tarot-install (on top of ti
 3. **Shared cards bring friends in**: the share text ends with a wa.me link that opens WhatsApp with TAROT typed.
 - Worker size after: 2,680 KiB gzipped of the Free plan's 3 MiB (Workers Paid lifts it to 10 MiB).
 
+### Ticket 71: the page reports its own errors
+Rohit, 1 Dec 2026 ("few more subtle things"). Branch tarot-oops (on top of ticket 70), CONTRACT v39, no migration.
+1. **Reports**: script errors from the page reach the Worker's logs and the audit log (TAROT_PAGE_ERROR, 50 a day), without personal data.
+2. **Honest message**: a crash on loading says "Something went wrong" with Reload, instead of blaming the connection.
+- Why: the app's home-screen crash (found while making store screenshots) and the card-back name clash both showed only as "No connection" or a blank card.
+
