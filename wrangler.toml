@@ -113,13 +113,17 @@ CONSOLE_V2 = "true" # ticket 38: the new console /app is the daily tool (Rohit, 
 SOCIAL_REPLIES = "true" # ticket 32: on (Rohit, 31 Oct 2026). Until App Review is approved Meta only delivers to people with a role on the "Disha Dira Social" app; "false" stops every reply
 NEW_SERVICES = "false" # ticket 49: new services wait for Razorpay's written approval; "false" keeps the bot's menus exactly as before
 KARMIC_FRONT_DOOR = "false" # ticket 52: the front door waits for Rohit's go-ahead; "false" keeps every message exactly as before
-TAROT_GAME = "false" # ticket 57: the tarot game waits for Rohit's go-ahead; "false" keeps /tarot a 404 and TAROT on the CARD test
-TAROT_AI = "false" # ticket 59: waits with the game
-TAROT_VOICE = "false" # ticket 59: waits with the game (live has no [ai] binding yet)
+TAROT_GAME = "true" # ticket 63: Rohit, 30 Nov 2026, "lets do everything to take this to live"; "false" makes /tarot a 404 again (docs/GO-LIVE.md §20)
+TAROT_AI = "true" # ticket 63: plain-words explanations by the assistant; needs ANTHROPIC_API_KEY on live, added only after the privacy page says so (§20); without it the rule-built explanation shows
+TAROT_VOICE = "true" # ticket 63: the explanation read aloud by Workers AI through the live AI binding below; past the free daily allowance the phone's own voice reads it
 TAROT_PASSES = "false" # ticket 62: waits until Razorpay confirms the live account covers tarot passes
 PAYMENT_MODE = "live"
 CHAT_RETENTION_MINUTES = "10080"
 PUBLIC_URL = "https://bot.disha-dira.com"
+
+# Ticket 63: Workers AI on live, only for the tarot voice (TAROT_VOICE), as on test.
+[env.live.ai]
+binding = "AI"
 
 [[env.live.send_email]]
 name = "EMAIL"

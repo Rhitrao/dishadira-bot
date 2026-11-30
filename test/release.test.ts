@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import wrangler from "../wrangler.toml?raw";
 import deploy from "../.github/workflows/deploy.yml?raw";
 import evalWorkflow from "../.github/workflows/eval.yml?raw";
+import androidWorkflow from "../.github/workflows/android.yml?raw";
+import capConfig from "../app/capacitor.config.json?raw";
+import gradle from "../app/android/app/build.gradle?raw";
 
 // Release checks on the deploy files: test and live never share data, and every safety flag starts off.
 const section = (name: string) => {
@@ -33,6 +36,15 @@ describe("wrangler environments", () => {
     const l = section("env.live.vars");
     if (value(l, "NEW_BOOKINGS") === "true") expect(value(l, "SENDS")).toBe("true");
     if (value(l, "OWNER_APPROVED") === "true") expect(value(l, "NEW_BOOKINGS")).toBe("true");
+  });
+  it("the tarot flags are off at the top level; live has the game and a voice binding, and sells passes only by a separate change", () => {
+    const flags = ["TAROT_GAME", "TAROT_AI", "TAROT_VOICE", "TAROT_PASSES"];
+    expect(flags.map((k) => value(section("vars"), k))).toEqual(["false", "false", "false", "false"]);
+    for (const env of ["env.test.vars", "env.live.vars"]) for (const k of flags) expect(["true", "false"], `${env} ${k}`).toContain(value(section(env), k));
+    const l = section("env.live.vars");
+    if (value(l, "TAROT_VOICE") === "true") expect(value(section("env.live.ai"), "binding")).toBe("AI");
+    if (value(l, "TAROT_AI") === "true" || value(l, "TAROT_PASSES") === "true") expect(value(l, "TAROT_GAME")).toBe("true");
+    expect(value(l, "TAROT_PASSES")).toBe("false"); // ticket 63: until Razorpay confirms (docs/GO-LIVE.md §20 step 6)
   });
   it("AI_REPLIES is \"false\" at the top level and in live; test may be either", () => {
     for (const name of ["vars", "env.live.vars"]) expect(value(section(name), "AI_REPLIES"), name).toBe("false");
@@ -98,3 +110,21 @@ describe("assistant eval workflow", () => {
     expect(evalWorkflow).toContain("vitest.eval.config.ts");
   });
 });
+
+// Ticket 63: the Play Store build. Signed only from secrets, nothing sent to Google, the release opens the live game, the app says it is the app.
+describe("the Android release build", () => {
+  it("signs with the upload key from secrets only, opens the live game, and never uploads", () => {
+    expect(androidWorkflow).toMatch(/options: \[test, live, release\]/);
+    for (const s of ["ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS"]) expect(androidWorkflow).toContain(`secrets.${s}`);
+    expect(androidWorkflow).toContain("bundleRelease");
+    expect(androidWorkflow).toMatch(/inputs.target == 'live' \|\| inputs.target == 'release'/);
+    expect(androidWorkflow).not.toMatch(/r0adkll|androidpublisher|fastlane/i);
+    expect(androidWorkflow).toMatch(/permissions:\s*\n\s*contents: read/);
+    expect(gradle).toContain('System.getenv("ANDROID_KEYSTORE_FILE")');
+    expect(gradle).not.toMatch(/storePassword\s+"/); // never a password in the file
+    const cap = JSON.parse(capConfig) as { appendUserAgent?: string; server: { url: string } };
+    expect(cap.appendUserAgent).toBe("DishaDiraApp");
+    expect(cap.server.url).toBe("https://bot-test.disha-dira.com/tarot"); // the workflow switches it for live and release
+  });
+});
+

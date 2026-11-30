@@ -10,4 +10,15 @@ daily reminder (`@capacitor/local-notifications`, set from the home screen, noth
 - Log in: tap **Continue with WhatsApp**, send the pre-typed `TAROT <code>`, come back to the app.
 - Icons and splash: `assets/` (drawn from the card back's lotus), made into Android sizes with
   `npx @capacitor/assets generate --android`.
-- Not yet: Google Play billing, a release signing key, the Play Store listing, iOS. See the app plan.
+- The app's pages say "DishaDiraApp" in their user agent: the game sells nothing inside the app (ticket 62).
+
+## The Play Store release (ticket 63)
+1. **Upload key, once**: on GitHub, Code → Codespaces → Create codespace on main. In its terminal run
+   `bash app/make-upload-key.sh`. It saves the key in the repository's Actions secrets and leaves a backup in
+   `~/disha-dira-upload-key/`: download that folder, keep it private, delete the Codespace. Never commit it.
+2. **Build**: Actions → **Android app** → Run workflow → target `release`, version e.g. `1.0.0`. The run's
+   Artifacts hold `app-release.aab`, signed with the upload key and opening the live game.
+3. **Upload**: Play Console → the app → Testing → Closed testing → Create release → upload the .aab
+   (accept Play App Signing: Google keeps the signing key; a lost upload key can be reset by Google).
+4. Every later upload: run the workflow again with a higher version; the build number goes up by itself.
+- Not yet: Google Play billing (passes are sold only on the website), the home-screen widget, offline cards, iOS.

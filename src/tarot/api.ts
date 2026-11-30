@@ -381,12 +381,13 @@ tarot.post("/api/history/delete", async (c) => {
   return c.json({ ok: true });
 });
 
-// Ticket 61: testers on the test Worker log in with their number and a short PIN. Five wrong tries per number in 15 minutes, then a wait.
+// Ticket 61: testers on the test Worker log in with their number and a short PIN. Ticket 63: on live too, only with a PIN of 8 or more
+// characters, for the store reviewers' number and the testers. Five wrong tries per number in 15 minutes, then a wait.
 tarot.post("/api/tester-login", async (c) => {
   if (!c.env.TAROT_TESTER_PIN) return c.json({ error: "off" }, 404);
   const b = await body(c);
   if (!b || typeof b.phone !== "string" || typeof b.pin !== "string" || b.phone.length > 20 || b.pin.length > 20) return c.json({ error: "bad" }, 400);
-  const r = await pinLogin(c.env.DB, b.phone, b.pin, testerNumbers(c.env.TAROT_TESTERS), c.env.TAROT_TESTER_PIN);
+  const r = await pinLogin(c.env.DB, b.phone, b.pin, testerNumbers(c.env.TAROT_TESTERS), c.env.TAROT_TESTER_PIN, Date.now(), c.env.PAYMENT_MODE === "live" ? 8 : 4);
   if (r === "wait") return c.json({ error: "wait" }, 429);
   if (r === "no") return c.json({ error: "no" }, 403);
   const sid = await newSession(c.env.DB, r);

@@ -1,5 +1,19 @@
 # STATUS
-Updated: 2026-11-30 (Ticket 62: tarot passes on the website)
+Updated: 2026-11-30 (Ticket 63: tarot game on live, Play release build)
+
+## Ticket 63 (branch tarot-live, on top of ticket 62 / PR #81, CONTRACT v31, no migration)
+Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live".
+- **wrangler.toml**: live TAROT_GAME, TAROT_AI, TAROT_VOICE "true"; [env.live.ai] binding; live TAROT_PASSES "false". `wrangler deploy --dry-run --env live` builds (2,546 KiB gzipped) with env.AI.
+- **docs/GO-LIVE.md §20**: Rohit's steps before Deploy → live: test run, privacy-page and terms wording, live ANTHROPIC_API_KEY only after the privacy page, Workers Paid, Razorpay's written yes for passes, TAROT_TESTERS + an 8+ character TAROT_TESTER_PIN on live for the store reviewers (made-up number 910000000099), how to pause.
+- **Reviewer login** (store.ts pinLogin, api.ts): 8+ characters on live; a listed number with no chat gets one.
+- **Play release build** (.github/workflows/android.yml "release"; app/android/app/build.gradle; app/make-upload-key.sh; app/README.md): signed .aab for the live game from GitHub secrets; never uploads. Manifest drops SCHEDULE_EXACT_ALARM.
+- **Fixed on the way (in PR #81 too)**: inside the app, if Capacitor's bridge is not on the page, the home screen crashed on the reminder box ("No connection"); found while making the store screenshots.
+- **Store listing pack**: text in the Claude Doc "Disha Dira Tarot: Play Store listing pack"; six phone screenshots, the feature graphic and the 512 icon sent in chat (synthetic data; not in the repo).
+- **Checks**: typecheck clean; release 15/15, tarothome 13/13, tarotpasses 7/7, tarot 19/19, tarotapp 9/9, config 9/9 (one at a time; CI runs the whole suite). The release build itself needs the upload key secrets, so it is first run by Rohit.
+- **Waiting on Rohit/Amma**: Play Console identity verification; upload key; closed test with 12 testers for 14 days (personal account); privacy/terms pages; Razorpay's confirmation; iOS later.
+- Next: Rohit merges #81 then this PR, Deploy → test, tries everything, then the §20 steps and Deploy → live.
+
+
 
 ## Ticket 62 (branch tarot-passes, migration 0030_tarot_orders, CONTRACT v30; based on main 76ad1ab with #80)
 Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live" (taken as yes to the 26 Nov proposals: passes ₹11/₹55/₹111/₹333, partner wording, a free Self reading).

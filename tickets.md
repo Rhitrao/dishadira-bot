@@ -804,3 +804,13 @@ Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live", afte
 4. **Flag** TAROT_PASSES: test "true", live "false" until Razorpay confirms tarot passes are covered by the live account.
 - Not in this ticket: Google Play billing in the app, refunds from the console, GST invoices.
 - Tests: test/tarotpasses.test.ts (plans, link, callback, webhook once, return check, cron, stacking, underpayment, expiry, limits, app and flag off).
+
+### Ticket 63: the tarot game on live, and the Play Store release build
+Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live". Branch tarot-live (on top of ticket 62), CONTRACT v31, no migration.
+1. **Live flags**: TAROT_GAME, TAROT_AI, TAROT_VOICE "true" on live with [env.live.ai]; TAROT_PASSES stays "false" on live.
+2. **Go-live steps** for Rohit: docs/GO-LIVE.md §20 (privacy and terms wording, live API key, Workers Paid, Razorpay's yes, testers and reviewer login, how to pause).
+3. **Reviewer login on live**: the tester PIN, 8+ characters on live; a listed number without a chat gets one.
+4. **Play release build**: workflow choice "release" (signed .aab for the live game, version input, build number from the run); app/make-upload-key.sh makes the upload key once in a Codespace and saves it to GitHub secrets; build.gradle signs from environment variables only; no exact-alarm permission.
+- Not in this ticket: Google Play billing, the Play Console steps themselves (Rohit/Amma), iOS.
+- Tests: release.test.ts (tarot flags, live AI binding, the release workflow and gradle signing, the app's user agent); tarothome.test.ts (PIN length on live, the reviewer's chat).
+

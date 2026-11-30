@@ -114,6 +114,14 @@ describe("the tester PIN", () => {
     expect(await pinLogin(w.db, phone, "4826", testers, "4826")).toBe("wait");
     expect(await pinLogin(w.db, phone, "4826", testers, "4826", Date.now() + 16 * 60_000)).toBe(id);
   });
+  it("on live needs eight characters, and gives a store reviewer's made-up number a chat of its own", async () => {
+    const reviewer = "910000000099";
+    const testers = new Set([reviewer]);
+    expect(await pinLogin(w.db, reviewer, "4826", testers, "4826", Date.now(), 8)).toBe("no");
+    const id = await pinLogin(w.db, "0000000099", "R3view-2026", testers, "R3view-2026", Date.now(), 8);
+    expect(typeof id).toBe("number");
+    expect(await pinLogin(w.db, reviewer, "R3view-2026", testers, "R3view-2026", Date.now(), 8)).toBe(id); // the same chat next time
+  });
   it("sets the session cookie through the route", async () => {
     const phone = w.newPhone();
     await w.db.prepare("INSERT INTO conversations (wa_id) VALUES (?1)").bind(phone).run();
