@@ -292,7 +292,7 @@ function pollCode(r, status, go) {
 
 // Ticket 60: in the Android app, a daily reminder from the phone itself (no message is sent by us). Off until the person turns it on.
 function isApp() { return /DishaDiraApp/.test(navigator.userAgent) || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
-function notes() { return isApp() && window.Capacitor.Plugins ? window.Capacitor.Plugins.LocalNotifications : null; }
+function notes() { return isApp() && window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.LocalNotifications || null : null; }
 function reminderBox() {
   var LN = notes(); if (!LN) return null;
   var saved = null; try { saved = localStorage.getItem("ddReminder"); } catch (e) {}
@@ -349,7 +349,7 @@ function showMessage(k) {
   var kw = el("div", { class: "chips", style: "justify-content:center;margin:8px 0 14px" }); m.keywords.forEach(function (w) { kw.appendChild(el("span", { class: "chip", text: w })); });
   app.appendChild(kw);
   app.appendChild(el("div", { class: "summary story" }, [el("h3", { text: "Today, for " + t.label.toLowerCase() }), el("p", { text: m.theme }), el("p", { class: "muted", text: m.meaning }), el("p", { class: "serif", style: "font-size:1.2rem;font-style:italic;color:var(--rose)", text: m.ask })]));
-  app.appendChild(el("div", { class: "actions", style: "justify-content:center" }, [el("button", { class: "btn", text: "Ask the cards about " + t.label.split(" ")[0].toLowerCase(), on: { click: function () { S.theme = k; if (S.data.access[k] === "locked") showPasses(k); else showSpreads(); } } })]));
+  app.appendChild(el("div", { class: "actions", style: "justify-content:center" }, [el("button", { class: "btn", text: "Ask the cards", on: { click: function () { S.theme = k; if (S.data.access[k] === "locked") showPasses(k); else showSpreads(); } } })]));
   app.appendChild(footer());
 }
 // Ticket 61/62: after the free reading in a theme, a pass. On the website (TAROT_PASSES on) the plans and a Razorpay payment; inside the
