@@ -170,6 +170,11 @@ describe("the page", () => {
     expect(APP_JS).toContain("function pick() { once(pickNow); }");
     expect(APP_JS).toContain('", upside down"');
     expect(APP_JS).toContain("Your pass ends tomorrow, ");
+    // No name is declared twice at the top of the script (a second "var BACK" once wiped the card backs).
+    const first = [...APP_JS.matchAll(/^(?:var|function) ([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]); // var X / function X
+    const later = [...APP_JS.matchAll(/^var [^\n]*/gm)].flatMap((m) => [...m[0].matchAll(/, ([A-Za-z_$][\w$]*) =/g)].map((x) => x[1])); // var a = 1, X = 2
+    const all = [...first, ...later];
+    expect(all.filter((n, i) => all.indexOf(n) !== i)).toEqual([]);
     expect(APP_JS).not.toMatch(/`|\$\{/);
   });
 });

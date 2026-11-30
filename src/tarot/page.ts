@@ -165,15 +165,15 @@ function el(tag, attrs, kids) {
   (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
   return n;
 }
-function clear() { ON_HOME = false; stopVoice(); if (S.data && !HOMING) setBack(function () { showHome(); }); else BACK = null; app.innerHTML = ""; window.scrollTo(0, 0); }
+function clear() { ON_HOME = false; stopVoice(); if (S.data && !HOMING) setBack(function () { showHome(); }); else GOBACK = null; app.innerHTML = ""; window.scrollTo(0, 0); }
 // Ticket 65: the phone's own back button (and the browser's) goes back inside the game instead of leaving it. Every screen but home
 // keeps one history entry; going back pops it and runs that screen's back step (home, if it has none).
-var BACK = null, IGNORE_POP = false, HOMING = false;
-function setBack(fn) { BACK = fn; if (!(history.state && history.state.dd)) history.pushState({ dd: 1 }, ""); }
-function clearBack() { BACK = null; if (history.state && history.state.dd) { IGNORE_POP = true; history.back(); } }
+var GOBACK = null, IGNORE_POP = false, HOMING = false; // GOBACK: what the back button does (BACK is the card back's picture)
+function setBack(fn) { GOBACK = fn; if (!(history.state && history.state.dd)) history.pushState({ dd: 1 }, ""); }
+function clearBack() { GOBACK = null; if (history.state && history.state.dd) { IGNORE_POP = true; history.back(); } }
 window.addEventListener("popstate", function () {
   if (IGNORE_POP) { IGNORE_POP = false; return; }
-  if (BACK) { var f = BACK; BACK = null; f(); }
+  if (GOBACK) { var f = GOBACK; GOBACK = null; f(); }
 });
 // A gentle tick as a card turns: the app's haptics, else the phone's vibration where the browser allows it.
 function tick() {
