@@ -113,7 +113,7 @@ Hours, copy, FAQ answers, limits and the default prices live in one config modul
   v30 (ticket 62, Rohit 30 Nov 2026, "go ahead" on the pass prices of 26 Nov): with TAROT_PASSES "true" (test; top level and live
   "false" until Razorpay confirms the live account covers them) the website sells four passes: 1 day ₹11, 11 days ₹55, 33 days ₹111,
   111 days ₹333, each paid once by a Razorpay payment link (our reference "tp_" + 16 random letters and digits, 30 minutes, the payer
-  sent back to /tarot/?paid=<reference>) and never renewed. tarot_orders keeps each order (no name or number; kept as a payment record
+  sent back to /tarot?paid=<reference>) and never renewed. tarot_orders keeps each order (no name or number; kept as a payment record
   when the tarot account is deleted). A verified payment_link.paid webhook, the page's own check after the payer comes back, or the
   2-minute cron (orders open over 3 minutes, for 2 days) adds one tarot_passes row for the exact amount in rupees, once, starting when the
   person's last pass ends; an underpayment adds nothing and is logged (TAROT_PAY_MISMATCH); an expired or cancelled link closes the order.
