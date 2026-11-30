@@ -1,7 +1,7 @@
 # STATUS
 Updated: 2026-11-30 (Ticket 63: tarot game on live, Play release build)
 
-## Ticket 63 (branch tarot-live, on top of ticket 62 / PR #81, CONTRACT v31, no migration)
+## Ticket 63 (PR https://github.com/Rhitrao/dishadira-bot/pull/82, branch tarot-live, on top of ticket 62 / PR #81, CONTRACT v31, no migration)
 Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live".
 - **wrangler.toml**: live TAROT_GAME, TAROT_AI, TAROT_VOICE "true"; [env.live.ai] binding; live TAROT_PASSES "false". `wrangler deploy --dry-run --env live` builds (2,546 KiB gzipped) with env.AI.
 - **docs/GO-LIVE.md §20**: Rohit's steps before Deploy → live: test run, privacy-page and terms wording, live ANTHROPIC_API_KEY only after the privacy page, Workers Paid, Razorpay's written yes for passes, TAROT_TESTERS + an 8+ character TAROT_TESTER_PIN on live for the store reviewers (made-up number 910000000099), how to pause.
@@ -15,7 +15,7 @@ Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live".
 
 
 
-## Ticket 62 (branch tarot-passes, migration 0030_tarot_orders, CONTRACT v30; based on main 76ad1ab with #80)
+## Ticket 62 (PR https://github.com/Rhitrao/dishadira-bot/pull/81, branch tarot-passes, migration 0030_tarot_orders, CONTRACT v30; based on main 76ad1ab with #80)
 Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live" (taken as yes to the 26 Nov proposals: passes ₹11/₹55/₹111/₹333, partner wording, a free Self reading).
 - **src/tarot/passes.ts**: PLANS, buyPass (payment link, reused for 20 minutes, 6 orders a day), applyTarotPay (one pass per paid order, exact rupees, stacks after the last pass), checkOrder (the page's check on return), reconcileTarot (cron). Webhook routes "tp_" links here (src/pay/webhook.ts); the cron runs reconcileTarot with reconcile (src/index.ts). Razorpay links can now carry a callback URL (src/pay/razorpay.ts, provider.ts).
 - **Page**: the passes screen lists the four plans (33 days marked "most chosen"), opens Razorpay, and on return checks the payment and shows "Your pass is active until …"; a "See passes / Your pass" link on home. In the app: no prices, no buying ("Passes open soon in the app").
