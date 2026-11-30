@@ -57,7 +57,10 @@ describe("buying on the website", () => {
     const r = (await (await post("/tarot/api/pass/buy", { plan: "d33" }, cookie)).json()) as { url: string; link: string };
     expect(r.url).toMatch(/^https:\/\//);
     const sent = w.fake.posts("/payment_links").at(-1)!.body!;
-    expect(sent).toMatchObject({ amount: 11_100, reference_id: r.link, callback_url: `${ORIGIN}/tarot/?paid=${r.link}`, callback_method: "get" });
+    expect(sent).toMatchObject({ amount: 11_100, reference_id: r.link, callback_url: `${ORIGIN}/tarot?paid=${r.link}`, callback_method: "get" });
+    // Razorpay's return address is a real page (not a 404).
+    const back = await app.request(`${ORIGIN}/tarot?paid=${r.link}`, {}, env());
+    expect(back.status).toBe(200);
     // The same plan again within 20 minutes reuses the link.
     expect(((await (await post("/tarot/api/pass/buy", { plan: "d33" }, cookie)).json()) as { link: string }).link).toBe(r.link);
     w.fake.markPaid(r.link);

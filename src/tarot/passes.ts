@@ -2,7 +2,7 @@
 // Razorpay payment link and never renews by itself. Inside the Android or iOS app nothing is sold (the stores require their own billing
 // for that); a pass bought on the website works in the app too, because it belongs to the person's account.
 // The flow: /tarot/api/pass/buy makes an order and a payment link and the page goes to it; Razorpay brings the payer back to
-// /tarot/?paid=<link id>; the page asks /tarot/api/pass/check, which reads the link's status; the webhook and the 2-minute cron do the same,
+// /tarot?paid=<link id>; the page asks /tarot/api/pass/check, which reads the link's status; the webhook and the 2-minute cron do the same,
 // so whichever comes first adds the pass, once.
 import type { D1Database } from "@cloudflare/workers-types";
 import type { Env } from "../env";
@@ -70,7 +70,7 @@ export async function buyPass(
       customerName: "Disha Dira Tarot",
       customerPhone: who?.wa_id ? contactFor(who.wa_id) : "",
       expiresAtUtc: iso(nowMs + LINK_MINUTES * 60_000),
-      ...(/^https:\/\//.test(base) ? { callbackUrl: `${base}/tarot/?paid=${linkId}` } : {}),
+      ...(/^https:\/\//.test(base) ? { callbackUrl: `${base}/tarot?paid=${linkId}` } : {}),
     });
     await db.prepare("UPDATE tarot_orders SET state = 'PENDING', url = ?2, updated_at = ?3 WHERE link_id = ?1").bind(linkId, link.url, iso(nowMs)).run();
     return { url: link.url, linkId };
