@@ -1,0 +1,32 @@
+# Ticket 66: builds the Disha Dira Tarot iOS app (app/ios, Capacitor 8 with Swift Package Manager) for the iPhone simulator, to prove
+# it compiles. No signing, no Apple account, no TestFlight or App Store upload: those come once the Apple Developer account exists.
+# Runs by hand (Actions → iOS app → Run workflow) or when app/ changes. macOS runners are free for a public repository.
+name: iOS app
+on:
+  workflow_dispatch:
+  push:
+    paths: ["app/**", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npx cap sync ios
+        working-directory: app
+      - name: Build for the simulator (unsigned)
+        working-directory: app/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          test -d build/Build/Products/Debug-iphonesimulator/App.app

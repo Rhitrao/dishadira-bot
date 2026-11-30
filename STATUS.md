@@ -1,5 +1,12 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 65: app touches)
+Updated: 2026-12-01 (Ticket 66: iOS groundwork)
+
+## Ticket 66 (branch tarot-ios, on top of ticket 65, CONTRACT v34, no migration)
+- **app/ios** added (Capacitor 8.6.2, Swift Package Manager, the four plugins, icons, display name, encryption flag). **iOS app** workflow: unsigned simulator build on macos-15.
+- **Checks**: the iOS app workflow's result is recorded below once it ran on this branch.
+- Next: the morning summary for Rohit.
+
+
 
 ## Ticket 65 (branch tarot-app-touches, on top of ticket 64, CONTRACT v33, no migration)
 - **Back button** (page.ts setBack/clearBack/popstate): Android's back no longer closes the app from inside a reading; checked with Playwright (back from the question screen → spreads → home; back on home leaves).

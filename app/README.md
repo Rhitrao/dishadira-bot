@@ -22,3 +22,11 @@ daily reminder (`@capacitor/local-notifications`, set from the home screen, noth
    (accept Play App Signing: Google keeps the signing key; a lost upload key can be reset by Google).
 4. Every later upload: run the workflow again with a higher version; the build number goes up by itself.
 - Not yet: Google Play billing (passes are sold only on the website), the home-screen widget, offline cards, iOS.
+
+## iOS (ticket 66)
+- `app/ios/` is the iOS project (Capacitor 8, Swift Package Manager; the plugins come from `node_modules`).
+- Actions → **iOS app** builds it for the iPhone simulator on a Mac runner, unsigned, to prove it compiles.
+- Not yet: the Apple Developer account (Amma's), signing, TestFlight, the App Store listing.
+  Apple rejects apps that are only a website in a frame (guideline 4.2) and treats fortune telling as a crowded
+  category (4.3b): the app's own touches (daily reminder, haptics, share sheet) and Shantha Rao's own content
+  are what the review notes must lead with.

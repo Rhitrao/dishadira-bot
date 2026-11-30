@@ -829,3 +829,9 @@ Rohit, 30 Nov 2026 (more tickets overnight). Branch tarot-app-touches (on top of
 3. **Share in the app**: the phone's share sheet with the card image (Share + Filesystem plugins).
 - Tests: tarothome.test.ts (the page's pieces), release.test.ts (the app's pinned plugins). Checked in a real browser: home → spreads → question, back, back = home; home's back leaves.
 
+### Ticket 66: iOS groundwork
+Rohit, 30 Nov 2026 (more tickets overnight). Branch tarot-ios (on top of ticket 65), CONTRACT v34, no migration.
+1. **app/ios**: `npx cap add ios` with @capacitor/ios 8.6.2 (Swift Package Manager), icons, ITSAppUsesNonExemptEncryption false.
+2. **.github/workflows/ios.yml**: unsigned simulator build on macos-15, by hand or when app/ changes.
+- Not in this ticket: Apple Developer account, signing, TestFlight, App Store listing, Sign in with Apple (not needed: no third-party login).
+
