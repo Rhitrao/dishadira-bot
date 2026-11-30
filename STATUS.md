@@ -11,6 +11,7 @@ Updated: 2026-12-01 (Ticket 66: iOS groundwork)
 ## Ticket 65 (branch tarot-app-touches, on top of ticket 64, CONTRACT v33, no migration)
 - **Back button** (page.ts setBack/clearBack/popstate): Android's back no longer closes the app from inside a reading; checked with Playwright (back from the question screen → spreads → home; back on home leaves).
 - **Haptics** (tick on each card turning) and **the app's share sheet** (the old download fallback did nothing inside Android's WebView). app/: @capacitor/haptics 8.0.2, @capacitor/share 8.0.3, @capacitor/filesystem 8.1.6, synced into android/.
+- **Fixed later the same night**: the back-button code first reused the name BACK, which also holds the card back's picture, so face-down cards would have drawn blank. Renamed to GOBACK; tarothome now fails if any name is declared twice at the top of the page script; checked in a browser that the deck's card backs draw.
 - **Checks**: typecheck clean; tarothome 13/13, release 15/15, tarot 19/19, tarotpasses 7/7 (one at a time). Haptics and sharing need a phone to try: install the test APK from this branch's "Android app" run.
 - Next: ticket 66.
 
