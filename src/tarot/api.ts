@@ -26,6 +26,8 @@ import { FILES as FONT_FILES } from "../fonts";
 import { istDay } from "../slots";
 import { ART } from "./art";
 import { APP_JS, pageHtml } from "./page";
+import { razorpay } from "../pay/razorpay";
+import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passes";
 import { detectSafety } from "../safety";
 import { classifyWithoutAI, readingSafety } from "../gate";
 import { insights, personalLines, type Insights } from "./profile";
@@ -160,6 +162,8 @@ tarot.get("/api/state", async (c) => {
     access,
     pass: tester ? null : await activePass(c.env.DB, conv, now),
     freePerTheme: FREE_READINGS_PER_THEME,
+    // Ticket 62: what the passes screen may offer. Never a price or a buy button inside the app.
+    passes: { on: passesOn(c.env) && !fromApp(c.req.header("User-Agent")), plans: PLANS.map((p) => ({ id: p.id, label: p.label, rupees: p.paise / 100, note: p.note })) },
     messages: Object.fromEntries(Object.entries(msgs).map(([th, d]) => [th, cardView(d, th as ThemeId)])),
     day: istDay(now),
     profile,
@@ -346,6 +350,27 @@ tarot.post("/api/account/delete", async (c) => {
   await c.env.DB.batch(tarotWipeStmts(c.env.DB, conv));
   deleteCookie(c, COOKIE, { path: "/tarot", secure: true });
   return c.json({ ok: true });
+});
+
+// Ticket 62: buying a pass (website only) and checking it after Razorpay sends the payer back.
+tarot.post("/api/pass/buy", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  if (!passesOn(c.env) || fromApp(c.req.header("User-Agent"))) return c.json({ error: "off" }, 404);
+  const b = await body(c);
+  const plan = planById(b?.plan);
+  if (!b || !plan) return c.json({ error: "bad" }, 400);
+  const r = await buyPass(c.env, razorpay(c.env), conv, plan.id);
+  if (r === "limit") return c.json({ error: "limit" }, 429);
+  if (r === "error") return c.json({ error: "pay" }, 502);
+  return c.json({ ok: true, url: r.url, link: r.linkId });
+});
+tarot.post("/api/pass/check", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const b = await body(c);
+  if (!b || typeof b.link !== "string") return c.json({ error: "bad" }, 400);
+  return c.json({ state: await checkOrder(c.env.DB, razorpay(c.env), conv, b.link) });
 });
 
 tarot.post("/api/history/delete", async (c) => {

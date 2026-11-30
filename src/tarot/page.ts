@@ -123,7 +123,9 @@ details.art summary::-webkit-details-marker{display:none}
 .msg{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin:12px 0;width:100%;padding:10px;border-radius:14px;border:1px solid rgba(217,181,108,.2);background:rgba(0,0,0,.14);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .msg .card{--card-w:58px}.msg .lbl{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rose)}.msg .nm{font-family:"Cormorant Garamond",serif;font-size:1.15rem;font-weight:600}
 .chip.free{color:#b9e3c6;border-color:rgba(185,227,198,.4);background:rgba(185,227,198,.07)}.chip.lock{color:var(--mist)}
-.section{margin-top:28px}.danger{color:var(--rose)!important;border-color:rgba(233,167,160,.45)!important}
+.section{margin-top:28px}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 8px}.plan{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:16px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ivory);font:inherit;text-align:left;cursor:pointer;min-height:48px}
+.plan .pl{font-family:"Cormorant Garamond",serif;font-size:1.2rem;font-weight:600;color:var(--gold2)}.plan .pr{font-size:1.5rem;font-weight:500}.plan.best{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 10px 30px rgba(217,181,108,.15)}.danger{color:var(--rose)!important;border-color:rgba(233,167,160,.45)!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
@@ -289,7 +291,7 @@ function pollCode(r, status, go) {
 }
 
 // Ticket 60: in the Android app, a daily reminder from the phone itself (no message is sent by us). Off until the person turns it on.
-function isApp() { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
+function isApp() { return /DishaDiraApp/.test(navigator.userAgent) || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
 function notes() { return isApp() && window.Capacitor.Plugins ? window.Capacitor.Plugins.LocalNotifications : null; }
 function reminderBox() {
   var LN = notes(); if (!LN) return null;
@@ -350,19 +352,57 @@ function showMessage(k) {
   app.appendChild(el("div", { class: "actions", style: "justify-content:center" }, [el("button", { class: "btn", text: "Ask the cards about " + t.label.split(" ")[0].toLowerCase(), on: { click: function () { S.theme = k; if (S.data.access[k] === "locked") showPasses(k); else showSpreads(); } } })]));
   app.appendChild(footer());
 }
-// Ticket 61: after the free reading in a theme, a pass. Passes go on sale in a later ticket; until then this screen says so plainly.
+// Ticket 61/62: after the free reading in a theme, a pass. On the website (TAROT_PASSES on) the plans and a Razorpay payment; inside the
+// app no prices and no buying (the stores require their own billing): a pass bought on the website works in the app too.
 function showPasses(k) {
   clear(); document.body.classList.remove("dawn");
   app.appendChild(bar("Home", showHome, "Passes"));
-  app.appendChild(el("h2", { text: "Keep reading with a pass" }));
-  app.appendChild(el("p", { class: "muted", text: "Your free reading in " + S.data.themes[k].label + " is used. A pass opens every theme and every spread for a set number of days. It is paid once and never renews by itself." }));
-  app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Passes open soon" }), el("p", { text: "Until then, today's card and today's message in each theme stay free, every day." })]));
+  var d = S.data, t = k ? d.themes[k] : null;
+  app.appendChild(el("h2", { text: d.pass ? "Your pass" : "Keep reading with a pass" }));
+  if (d.pass) app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Active until " + niceDate(d.pass.endsAt) }), el("p", { text: "Every theme and every spread, as often as you like. A new pass adds its days after this one." })]));
+  else app.appendChild(el("p", { class: "muted", text: (t ? "Your free reading in " + t.label + " is used. " : "") + "A pass opens every theme and every spread for a set number of days. It is paid once and never renews by itself." }));
+  var P = d.passes || { on: false, plans: [] };
+  if (P.on) {
+    var err = el("p", { class: "err", role: "alert" });
+    var list = el("div", { class: "plans" });
+    P.plans.forEach(function (p) {
+      list.appendChild(el("button", { class: "plan" + (p.id === "d33" ? " best" : ""), type: "button", on: { click: function () { buy(p, err); } } }, [
+        el("span", { class: "pl", text: p.label }), el("span", { class: "pr", text: "₹" + p.rupees }), el("span", { class: "pn small muted", text: p.note }),
+      ]));
+    });
+    app.appendChild(list); app.appendChild(err);
+    app.appendChild(el("p", { class: "small muted", text: "You pay on Razorpay's secure page (UPI, cards, net banking) and come straight back here. Today's card and today's messages stay free, with or without a pass. Something wrong with a payment? Message us on WhatsApp." }));
+  } else {
+    app.appendChild(el("div", { class: "summary" }, [el("h3", { text: isApp() ? "Passes open soon in the app" : "Passes open soon" }), el("p", { text: "Until then, today's card and today's message in each theme stay free, every day." })]));
+  }
   app.appendChild(el("div", { class: "summary" }, [
     el("h3", { text: "Want to talk it through?" }),
     el("p", { class: "muted", text: "Shantha Rao can talk with you on a ₹99 call." }),
-    el("div", { class: "actions" }, [el("a", { class: "btn", href: waLink("Book a call"), rel: "noopener", text: "Book a ₹99 call" })]),
+    el("div", { class: "actions" }, [el("a", { class: "btn ghost", href: waLink("Book a call"), rel: "noopener", text: "Book a ₹99 call" })]),
   ]));
   app.appendChild(footer());
+}
+function niceDate(isoText) {
+  try { return new Date(isoText).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }); } catch (e) { return isoText.slice(0, 10); }
+}
+function buy(p, err) {
+  err.textContent = "";
+  api("pass/buy", { plan: p.id }).then(function (r) {
+    if (r.ok && /^https:\/\//.test(r.url)) { try { sessionStorage.setItem("ddPaid", r.link); } catch (e) {} location.href = r.url; return; }
+    err.textContent = r.error === "limit" ? "Too many tries today. Please try again tomorrow, or message us on WhatsApp." : "The payment page did not open. Please try again in a minute.";
+  }).catch(function () { err.textContent = "No connection. Please try again."; });
+}
+// Back from Razorpay: ask a few times whether the payment has come through.
+function afterPay(link) {
+  clear(); app.appendChild(el("div", { class: "stage" }, [el("p", { class: "muted shimmer", text: "Checking your payment…" })]));
+  var tries = 0;
+  (function ask() {
+    api("pass/check", { link: link }).then(function (r) {
+      if (r.state === "paid") { try { sessionStorage.removeItem("ddPaid"); } catch (e) {} return load(true).then(function () { showHome(); toast("Your pass is active until " + niceDate(S.data.pass.endsAt) + "."); }); }
+      if (r.state === "waiting" && ++tries < 8) return setTimeout(ask, 2500);
+      load(true).then(function () { showHome(); toast(r.state === "failed" ? "The payment did not go through. Nothing was charged for the pass." : "Your payment is still on its way. Your pass appears here as soon as it arrives."); });
+    }).catch(function () { load(); });
+  })();
 }
 function deleteHistoryBtn() {
   return twoTap("Delete my history", "Tap again to delete all readings", function () {
@@ -393,6 +433,7 @@ function showHome() {
   app.appendChild(el("h2", { class: "section", text: "Your themes today" }));
   app.appendChild(el("p", { class: "muted small", text: "A free message in each theme, every day. Tap a theme to ask your own question." }));
   Object.keys(d.themes).forEach(function (k) { app.appendChild(themeCard(k)); });
+  if (d.pass || (d.passes && d.passes.on)) app.appendChild(el("button", { class: "again", type: "button", text: d.pass ? "Your pass: active until " + niceDate(d.pass.endsAt) : "See passes", on: { click: function () { showPasses(null); } } }));
   var sp = d.today.spread;
   if (sp) app.appendChild(el("button", { class: "tile done", on: { click: function () { showReading(sp); } } }, [
     el("h3", { text: "Your latest reading" }), el("p", { class: "muted small", text: sp.question + " · " + sp.spread }), el("span", { class: "go", text: "›" }),
@@ -797,14 +838,16 @@ function share(c) {
 
 function logout() { api("logout", {}).then(function () { S.data = null; showLogin(false); }); }
 
-function load(quiet) {
+function load(quiet, paid) {
   return api("state").then(function (d) {
     if (!d.in) { showLogin(/link=old/.test(location.search)); return; }
     S.data = d; if (quiet) return;
+    if (paid) return afterPay(paid);
     if (!d.profile) showProfileForm(null); else showHome();
   }).catch(function () { clear(); app.appendChild(el("div", { class: "stage" }, [el("p", { text: "No connection. Please check your internet and reload." })])); });
 }
 
+var PAID = (/[?&]paid=(tp_[a-z0-9]{16})/.exec(location.search) || [])[1] || null;
 if (location.search) history.replaceState(null, "", "/tarot" + (/link=old/.test(location.search) ? "?link=old" : ""));
-stars(); load();
+stars(); load(false, PAID);
 })();`;

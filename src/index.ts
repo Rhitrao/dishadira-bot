@@ -17,6 +17,7 @@ import { reconcile, resendSkippedPaid } from "./pay/apply";
 import { razorpay } from "./pay/razorpay";
 import { retryRefunds } from "./pay/refund";
 import { razorpayWebhook } from "./pay/webhook";
+import { reconcileTarot } from "./tarot/passes";
 import { nudgeUnpaidHolds, payLinkPage } from "./paylink";
 import { mailOpenRequests } from "./requests";
 import { REMINDER_AT, sendReminders } from "./remind";
@@ -125,7 +126,7 @@ const scheduled = async (event: { cron: string; scheduledTime?: number }, env: E
   const provider = razorpay(env);
   await recordHeartbeat(env).catch(() => 0);
   // One failing job must not stop the others; each is safe to run again.
-  for (const job of [applyDueOutcomes, retryRefunds, reconcile]) await job(env, provider).catch(() => 0);
+  for (const job of [applyDueOutcomes, retryRefunds, reconcile, reconcileTarot]) await job(env, provider).catch(() => 0);
   for (const job of [raiseAwayItems, raiseTapReminders, returnStaleHumans, sendAlerts, wipeChats, nudgeWaitingChats, mailOpenRequests, nudgeUnpaidHolds, resendSkippedPaid, sendRefundNotices, cleanSocial,
     whatsappFollowUps, socialFollowUps, cleanFollowUps, sessionReminders, reviewAsks, cleanAfterCall, sendPushAlerts, makeGists]) await job(env).catch(() => 0);
   await runDailyJobs(env, event.scheduledTime ?? Date.now()).catch(() => undefined);

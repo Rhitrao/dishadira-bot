@@ -24,5 +24,6 @@
       "initialViewportFitValueHint": "cover",
       "style": "DARK"
     }
-  }
+  },
+  "appendUserAgent": "DishaDiraApp"
 }

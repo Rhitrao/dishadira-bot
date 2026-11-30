@@ -21,6 +21,7 @@ export type CreateLinkArgs = {
   customerName: string;
   customerPhone: string;
   expiresAtUtc: string;
+  callbackUrl?: string; // ticket 62: where Razorpay sends the payer's browser after paying (GET)
 };
 
 // Provider's refund state, reduced to what we act on. NOT_FOUND = the provider has no refund with that refund_id.

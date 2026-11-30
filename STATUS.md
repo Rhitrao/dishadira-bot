@@ -1,5 +1,17 @@
 # STATUS
-Updated: 2026-11-26 (Ticket 61: tarot home screen, free readings and passes, fixes)
+Updated: 2026-11-30 (Ticket 62: tarot passes on the website)
+
+## Ticket 62 (branch tarot-passes, migration 0030_tarot_orders, CONTRACT v30; based on main 76ad1ab with #80)
+Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live" (taken as yes to the 26 Nov proposals: passes ₹11/₹55/₹111/₹333, partner wording, a free Self reading).
+- **src/tarot/passes.ts**: PLANS, buyPass (payment link, reused for 20 minutes, 6 orders a day), applyTarotPay (one pass per paid order, exact rupees, stacks after the last pass), checkOrder (the page's check on return), reconcileTarot (cron). Webhook routes "tp_" links here (src/pay/webhook.ts); the cron runs reconcileTarot with reconcile (src/index.ts). Razorpay links can now carry a callback URL (src/pay/razorpay.ts, provider.ts).
+- **Page**: the passes screen lists the four plans (33 days marked "most chosen"), opens Razorpay, and on return checks the payment and shows "Your pass is active until …"; a "See passes / Your pass" link on home. In the app: no prices, no buying ("Passes open soon in the app").
+- **App**: capacitor.config.json appendUserAgent "DishaDiraApp", so the server and page know the app.
+- **Flag** TAROT_PASSES: test "true", live "false".
+- **Checks**: typecheck clean; tarotpasses 7/7, pay 34/34, tarothome 12/12, tarot 19/19, tarotapp 9/9, config 9/9 (one at a time; CI runs the whole suite).
+- **Open for Rohit**: confirm with Razorpay (ticket #21941959 thread) that the live account may sell "digital tarot reading passes"; Razorpay also expects refund and terms pages on the website that mention them. Tarot payments are not yet in the console's payments list or month totals.
+- Next: ticket 63, the live switch-on and the Play Store release build.
+
+
 
 ## Ticket 61 (PR https://github.com/Rhitrao/dishadira-bot/pull/80, branch tarot-home, migration 0029_tarot_home, CONTRACT v29; based on main d053a9e with #79)
 Rohit, 26 Nov 2026, eleven asks after trying the Android app (screenshot): login and OTP options, first-time details, themes on the home screen, a bigger back button, delete history, an easy tester login, the voice starting late and playing with the screen off, a pricing model, more engaging love questions, a "today's message" per theme, a light UI polish.

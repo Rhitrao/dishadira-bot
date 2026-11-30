@@ -106,6 +106,7 @@ export function razorpay(env: Env): PaymentProvider {
         reminder_enable: false,
         expire_by: Math.floor(Date.parse(a.expiresAtUtc) / 1000),
         notes: { link_id: a.linkId },
+        ...(a.callbackUrl ? { callback_url: a.callbackUrl, callback_method: "get" } : {}),
       });
       const url = data?.short_url;
       if (typeof url !== "string" || !url) throw new Error("razorpay createLink: no short_url");
