@@ -852,3 +852,10 @@ Rohit, 1 Dec 2026, 05:10: "Think of few more subtle things that we need that imp
 3. **Screen readers**: card pictures carry the card's name.
 4. **Pass's last days**: "Your pass ends tomorrow, 9:30 am", nothing pushier.
 
+### Ticket 70: installable web app and link previews
+Rohit, 1 Dec 2026 ("few more subtle things"). Branch tarot-install (on top of ticket 69), CONTRACT v38, no migration.
+1. **Add to home screen**: a web manifest and icons, so the website version installs with its own icon and opens full-screen.
+2. **Link previews**: Open Graph tags and a 1200×630 picture, so a /tarot link shared on WhatsApp shows a card, not a bare link.
+3. **Shared cards bring friends in**: the share text ends with a wa.me link that opens WhatsApp with TAROT typed.
+- Worker size after: 2,680 KiB gzipped of the Free plan's 3 MiB (Workers Paid lifts it to 10 MiB).
+

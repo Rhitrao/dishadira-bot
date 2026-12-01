@@ -178,3 +178,27 @@ describe("the page", () => {
     expect(APP_JS).not.toMatch(/`|\$\{/);
   });
 });
+
+describe("the installable web app and link previews (ticket 70)", () => {
+  it("serves a manifest, icons and a preview picture, and the page points at them", async () => {
+    const get = (path: string) => app.request(`${ORIGIN}${path}`, {}, env());
+    const m = await get("/tarot/manifest.webmanifest");
+    expect(m.headers.get("Content-Type")).toContain("application/manifest+json");
+    expect(await m.json()).toMatchObject({ name: "Disha Dira Tarot", start_url: "/tarot", scope: "/tarot", display: "standalone" });
+    for (const f of ["icon-192.png", "icon-512.png", "apple-touch-icon.png"]) {
+      const r = await get(`/tarot/web/${f}`);
+      expect(r.status, f).toBe(200);
+      expect(new Uint8Array(await r.arrayBuffer()).slice(1, 4)).toEqual(new Uint8Array([0x50, 0x4e, 0x47])); // "PNG"
+    }
+    expect((await get("/tarot/web/constructor")).status).toBe(404);
+    const html = await (await get("/tarot")).text();
+    expect(html).toContain('<link rel="manifest" href="/tarot/manifest.webmanifest">');
+    expect(html).toContain(`<meta property="og:image" content="${ORIGIN}/tarot/web/preview.jpg">`);
+    const jpg = await get("/tarot/web/preview.jpg");
+    expect(jpg.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(new Uint8Array(await jpg.arrayBuffer()).slice(0, 2)).toEqual(new Uint8Array([0xff, 0xd8]));
+    expect(pageHtml("910000000000", false, "javascript:alert(1)")).not.toContain("og:image"); // only a plain https origin
+    expect(APP_JS).toContain('"?text=TAROT"');
+  });
+});
+

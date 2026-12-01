@@ -5,7 +5,7 @@ compatibility_date = "2026-10-01"
 # The console's self-hosted fonts (src/fonts.ts) and brand images (src/brand.ts) are bundled as bytes. Inherited by the test and live environments.
 [[rules]]
 type = "Data"
-globs = ["**/*.woff2", "**/*.webp", "**/*.png"]
+globs = ["**/*.woff2", "**/*.webp", "**/*.png", "**/*.jpg"]
 fallthrough = true
 
 # Placeholder id: the real D1 database is created by Rohit, not in a coding session.

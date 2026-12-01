@@ -26,6 +26,7 @@ import { FILES as FONT_FILES } from "../fonts";
 import { istDay } from "../slots";
 import { ART } from "./art";
 import { APP_JS, pageHtml } from "./page";
+import { MANIFEST, WEB_FILES } from "./web";
 import { razorpay } from "../pay/razorpay";
 import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passes";
 import { detectSafety } from "../safety";
@@ -59,7 +60,7 @@ const waDigits = () => config.businessNumber.replace(/\D/g, "");
 
 tarot.get("/", (c) => {
   c.header("Cache-Control", "no-store");
-  return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN));
+  return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin));
 });
 
 tarot.get("/app.js", () => new Response(APP_JS, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } }));
@@ -69,6 +70,14 @@ tarot.get("/art/:file", (c) => {
   const body = m ? ART[m[1]] : undefined;
   if (!body) return c.text("Not found", 404);
   return new Response(body, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, immutable" } });
+});
+
+// Ticket 70: the web app's manifest, its icons and the link preview picture.
+tarot.get("/manifest.webmanifest", () => new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=86400" } }));
+tarot.get("/web/:file", (c) => {
+  const body = Object.hasOwn(WEB_FILES, c.req.param("file") ?? "") ? WEB_FILES[c.req.param("file")!] : undefined;
+  if (!body) return c.text("Not found", 404);
+  return new Response(body, { headers: { "Content-Type": c.req.param("file")!.endsWith(".jpg") ? "image/jpeg" : "image/png", "Cache-Control": "public, max-age=604800" } });
 });
 
 tarot.get("/fonts/:file", (c) => {

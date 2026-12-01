@@ -132,10 +132,15 @@ details.art summary::-webkit-details-marker{display:none}
 
 const BACK_SVG = `<svg viewBox="0 0 100 140" aria-hidden="true" fill="none" stroke="#d9b56c" stroke-width="1.2"><circle cx="50" cy="70" r="30"/><circle cx="50" cy="70" r="22" stroke-opacity=".5"/><path d="M50 30v80M10 70h80M22 42l56 56M78 42l-56 56" stroke-opacity=".35"/><path d="M50 52c6 6 6 14 0 22-6-8-6-16 0-22zM50 74c8-2 14 2 16 8-8 2-14 0-16-8zM50 74c-8-2-14 2-16 8 8 2 14 0 16-8z" fill="#d9b56c" fill-opacity=".18"/><circle cx="50" cy="70" r="2" fill="#f0d79b"/></svg>`;
 
-export function pageHtml(waDigits: string, pin = false): string {
+export function pageHtml(waDigits: string, pin = false, origin = ""): string {
+  const og = /^https:\/\/[a-z0-9.-]+$/.test(origin) ? origin : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Disha Dira Tarot</title><meta name="theme-color" content="#120f26"><meta name="robots" content="noindex">
 <meta name="description" content="A daily tarot ritual for calm moments, with Shantha Rao. A reflection tool, not advice or prediction.">
+<link rel="manifest" href="/tarot/manifest.webmanifest"><link rel="apple-touch-icon" href="/tarot/web/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/tarot/web/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tarot">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Disha Dira"><meta property="og:title" content="Disha Dira Tarot">
+<meta property="og:description" content="Calm daily tarot with Shantha Rao: your card, numerology and birth stars, in plain words.">${og ? `<meta property="og:url" content="${og}/tarot"><meta property="og:image" content="${og}/tarot/web/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : ""}<meta name="twitter:card" content="summary_large_image">
 <style>${CSS}</style></head><body>
 <canvas class="stars" id="stars" aria-hidden="true"></canvas>
 <main id="app" aria-live="polite"><div class="stage"><p class="muted">Shuffling the stars…</p></div></main>
@@ -877,17 +882,20 @@ function share(c) {
     if (P && P.Share && P.Filesystem) {
       // Ticket 65: inside the app, the phone's own share sheet (the image is written to the app's cache first).
       P.Filesystem.writeFile({ path: "disha-dira-tarot.png", data: cv.toDataURL("image/png").split(",")[1], directory: "CACHE" })
-        .then(function (f) { return P.Share.share({ title: "My card today", text: "Draw your own: send TAROT on WhatsApp", files: [f.uri], dialogTitle: "Share your card" }); })
+        .then(function (f) { return P.Share.share({ title: "My card today", text: shareText(), files: [f.uri], dialogTitle: "Share your card" }); })
         .catch(function () {});
       return;
     }
     cv.toBlob(function (blob) {
       var file = new File([blob], "disha-dira-tarot.png", { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: "My card today" }).catch(function () {});
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: "My card today", text: shareText() }).catch(function () {});
       else { var a = el("a", { href: URL.createObjectURL(blob), download: "disha-dira-tarot.png" }); document.body.appendChild(a); a.click(); a.remove(); }
     }, "image/png");
   };
 }
+
+// Ticket 70: what goes with a shared card: a one-tap way in for the friend who receives it.
+function shareText() { return "My card today, from Disha Dira Tarot. Draw your own: https://wa.me/" + WA + "?text=TAROT"; }
 
 function logout() { api("logout", {}).then(function () { S.data = null; showLogin(false); }); }
 
