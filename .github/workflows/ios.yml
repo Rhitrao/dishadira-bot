@@ -1,0 +1,43 @@
+# Ticket 66: builds the Disha Dira Tarot iOS app (app/ios, Capacitor 8 with Swift Package Manager) for the iPhone simulator, to prove
+# it compiles. No signing, no Apple account, no TestFlight or App Store upload: those come once the Apple Developer account exists.
+# Runs by hand (Actions → iOS app → Run workflow) or when app/ changes. macOS runners are free for a public repository.
+name: iOS app
+on:
+  workflow_dispatch:
+  push:
+    paths: ["app/**", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+# Mac runners are scarce: one iOS build at a time, the newest push wins.
+concurrency:
+  group: ios-app
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npx cap sync ios
+        working-directory: app
+      - name: Build for the simulator (unsigned)
+        working-directory: app/ios/App
+        run: |
+          set -o pipefail
+          if ! xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1; then
+            tail -60 build.log
+            grep -m 20 -E "error:|fatal" build.log | sed 's/^/::error::/' || true   # the reasons, as annotations on the run
+            exit 1
+          fi
+          tail -5 build.log
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
