@@ -1,15 +1,22 @@
 # Ticket 60: builds the Disha Dira Tarot Android app (app/) as a test APK that Rohit can install on a phone. It only builds: it does not
-# publish to Google Play, sign a release, or touch Cloudflare or Meta. Run it from Actions → Android app → Run workflow, or it runs when
-# app/ changes. The APK opens the test game (bot-test.disha-dira.com/tarot); the "live" choice points it at the live game instead.
+# publish to Google Play or touch Cloudflare or Meta. Run it from Actions → Android app → Run workflow, or it runs when app/ changes.
+# The APK opens the test game (bot-test.disha-dira.com/tarot); the "live" choice points it at the live game instead.
+# Ticket 63: "release" builds the Play Store bundle (.aab) for the live game, signed with the upload key kept in the repository's secrets
+# ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS (made once with app/make-upload-key.sh). Rohit uploads the .aab
+# in Play Console himself; nothing here talks to Google.
 name: Android app
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: Which game the app opens
+        description: What to build
         type: choice
-        options: [test, live]
+        options: [test, live, release]
         default: test
+      version:
+        description: Version people see in the store (release only), e.g. 1.0.1
+        type: string
+        default: "1.0.0"
   push:
     paths: ["app/**", ".github/workflows/android.yml"]
 
@@ -30,18 +37,44 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Point the app at the chosen game
-        if: ${{ inputs.target == 'live' }}
+      - name: Point the app at the live game
+        if: ${{ inputs.target == 'live' || inputs.target == 'release' }}
         working-directory: app
         run: sed -i 's#bot-test.disha-dira.com/tarot#bot.disha-dira.com/tarot#g' capacitor.config.json www/offline.html
       - run: npm ci
         working-directory: app
       - run: npx cap sync android
         working-directory: app
-      - run: ./gradlew assembleDebug --no-daemon
+      - name: Test APK
+        if: ${{ inputs.target != 'release' }}
+        run: ./gradlew assembleDebug --no-daemon
         working-directory: app/android
       - uses: actions/upload-artifact@v4
+        if: ${{ inputs.target != 'release' }}
         with:
           name: disha-dira-tarot-${{ inputs.target || 'test' }}-apk
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+      - name: Signed Play bundle
+        if: ${{ inputs.target == 'release' }}
+        working-directory: app/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          APP_VERSION_NAME: ${{ inputs.version }}
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo "::error::The upload key is not set up yet. Run app/make-upload-key.sh once (see app/README.md)."; exit 1
+          fi
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew bundleRelease --no-daemon
+          rm -f "$ANDROID_KEYSTORE_FILE"
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.target == 'release' }}
+        with:
+          name: disha-dira-tarot-${{ inputs.version }}-aab
+          path: app/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30

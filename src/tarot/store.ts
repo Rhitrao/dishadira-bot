@@ -320,22 +320,26 @@ export const PIN_TRIES = 5;
 export const PIN_WINDOW_MINUTES = 15;
 const sameText = (a: string, b: string) => a.length === b.length && [...a].reduce((d, ch, i) => d | (ch.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 // A tester's number and the shared PIN (the TAROT_TESTER_PIN secret) give that tester's chat, or a reason they do not.
-export async function pinLogin(db: D1Database, phone: string, pin: string, testers: Set<string>, secretPin: string | undefined, nowMs = Date.now()): Promise<number | "no" | "wait"> {
+// Ticket 63: on live the PIN must be at least 8 characters (minLength), and a listed number with no WhatsApp chat yet (the Play and App Store
+// reviewers' made-up number) gets a chat row on its first correct login, so reviewers can play without WhatsApp.
+export async function pinLogin(db: D1Database, phone: string, pin: string, testers: Set<string>, secretPin: string | undefined, nowMs = Date.now(), minLength = 4): Promise<number | "no" | "wait"> {
   const digits = phone.replace(/\D/g, "");
   const num = digits.length === 10 ? `91${digits}` : digits;
-  if (!secretPin || secretPin.length < 4) return "no";
+  if (!secretPin || secretPin.length < Math.max(4, minLength)) return "no";
   const since = iso(nowMs - PIN_WINDOW_MINUTES * 60_000);
   const tries = await db.prepare("SELECT COUNT(*) AS n FROM tarot_pin_tries WHERE phone = ?1 AND at > ?2").bind(num, since).first<{ n: number }>();
   if ((tries?.n ?? 0) >= PIN_TRIES) return "wait";
-  const conv = testers.has(num) ? await db.prepare("SELECT id FROM conversations WHERE wa_id = ?1").bind(num).first<{ id: number }>() : null;
-  if (!conv || !sameText(pin, secretPin)) {
+  const tester = testers.has(num);
+  if (!tester || !sameText(pin, secretPin)) {
     await db.batch([
       db.prepare("INSERT INTO tarot_pin_tries (phone, at) VALUES (?1, ?2)").bind(num, iso(nowMs)),
       db.prepare("DELETE FROM tarot_pin_tries WHERE at < ?1").bind(iso(nowMs - 86_400_000)),
     ]);
     return "no";
   }
-  return conv.id;
+  const conv = await db.prepare("SELECT id FROM conversations WHERE wa_id = ?1").bind(num).first<{ id: number }>();
+  if (conv) return conv.id;
+  return (await db.prepare("INSERT INTO conversations (wa_id) VALUES (?1)").bind(num).run()).meta.last_row_id as number;
 }
 
 // ---------- testers (ticket 58) ----------
