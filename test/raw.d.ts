@@ -15,3 +15,7 @@ declare module "*.md?raw" {
   const text: string;
   export default text;
 }
+// Vite's import.meta.glob, used by test/site.test.ts to read the website's files (ticket 75).
+interface ImportMeta {
+  glob(pattern: string, options?: { query?: string; import?: string; eager?: boolean }): Record<string, unknown>;
+}

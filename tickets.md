@@ -886,3 +886,11 @@ Rohit, 1 Dec 2026, 11:15: "lets keep 111 for 30 days as the only option with aut
 - Not in this ticket: Google Play billing in the app; reminders before renewal from us (banks and UPI apps send them).
 - Tests: test/tarotsubs.test.ts; tarotconsole wording.
 
+### Ticket 75: the website, relaunched as Karmic Coaching for women (CONTRACT v43)
+Rohit, 1 Dec 2026, 12:48: "Observe all the changes done so far, I want to launch my mom as a karmic coach, make changes to the website to upgrade it, see what was done for the tarot page, I love it, and lets launch it targeting women only". Branch website-karmic (from main a18f04e), no migration, no change to the Worker.
+1. **site/**: disha-dira.com as static files in this repository (it was a separate Cloudflare Pages site whose source was not here): the home page in the look of /coach and the tarot game (cream, ink, rose, gold; Cormorant Garamond and Jost, self-hosted), written for women: hero with Shantha Rao's photo, why women come (six cards), the quote, the three pathways, today's free tarot card (wa.me TAROT), meet your coach, is this for you, three steps, prices, questions (including "Is this only for women?": anyone 18+ may book), booking dock.
+2. **Policy pages rewritten** for Karmic Coaching: about, contact, terms (pathways, readings not prediction, the ₹111 every 30 days autopay plan and how to cancel), privacy (Disha Dira Tarot, the "Came for" topic, the two unkept screening answers), refund (the plan: cancel any time, no part refunds, charged-but-not-started refunded) and delivery. Same addresses, Udyam number and Meta domain-verification tag as before.
+3. **Website workflow** (.github/workflows/website.yml, manual): runs test/site.test.ts, saves the site as a download, then `wrangler pages deploy` to the named project, "preview" (a preview address) or "live" (disha-dira.com).
+4. **test/site.test.ts**: every link and font resolves; the domain check, number, Udyam number and address stay; the plan's terms are on terms and refund; no therapy, Silva, angel, remote viewing, guarantees, cures, years or "will predict".
+- Not in this ticket: the live flags (ticket 76), the ads themselves (Rohit in Meta Ads Manager), Hindi pages.
+- Rules: no merge or deploy; no Cloudflare, Meta or Razorpay changes; screenshots never committed.
