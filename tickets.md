@@ -875,5 +875,6 @@ Rohit, 1 Dec 2026, 09:27, with three phone screenshots: "1. The booking is still
 Rohit, 1 Dec 2026, 09:51: "for now the coach is Shantha Rao, build her profile, I have shared info earlier, please find a reference for inspiration on this and other things - https://lp.trigyaanstapowon.in/ use tiny fish to understand the design etc and improve the profile page & the website for our business". Branch tarot-coach-page (on top of ticket 72), CONTRACT v41, no migration.
 1. **/coach**: a full page for Karmic Coaching with Shantha Rao, laid out after the reference (hero with her card, facts strip, three numbered pathways on a dark band, meet your coach, is this for you, steps, prices, questions, a booking dock), with its pressure tactics and unverified claims left out.
 2. **In the game**: "Talk it through with Shantha Rao" and her profile, linking to /coach.
-- Not in this ticket: her photo (waiting for Rohit), the disha-dira.com website itself (its source is not in this repository).
+- Her photo (sent by Rohit, 1 Dec 10:17): cropped, metadata stripped, on the page, the booking bar and the game's coach tile.
+- Not in this ticket: the disha-dira.com website itself (its source is not in this repository).
 

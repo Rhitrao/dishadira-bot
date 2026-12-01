@@ -7,7 +7,8 @@ Updated: 2026-12-01 (Ticket 68: pass thank-you)
 - **src/coach.ts**: /coach, Shantha Rao's page (static, no script). Reference studied: lp.trigyaanstapowon.in (TinyFish read the text; its browser run had no wallet balance, so Firecrawl took a full-page screenshot and its colours and fonts). Kept: the section order and the honest-fit and FAQ ideas. Left out: the 5-minute countdown, "Regularly ₹2,999", "1000s transformed", "4.9/5 1,200+ reviews", cure stories.
 - **page.ts**: the game's coach tile and page now name Shantha Rao (no price) with "Her full profile" → /coach.
 - **Checks**: typecheck clean; tarotstory 11/11, tarothome 15/15; looked at /coach at 390 px and 1280 px. Live dry-run size noted below.
-- **Waiting on Rohit**: a photo of Amma for the page (a monogram stands in); where disha-dira.com is built and hosted (not in this repository), to bring the website in line.
+- **Her photo** (Rohit, 10:17): images/coach/shantha.webp (640×800) and shantha-face.webp (240×240), cropped, metadata stripped; on /coach, its booking bar and the game's coach tile and page.
+- **Waiting on Rohit**: where disha-dira.com is built and hosted (not in this repository), to bring the website in line.
 
 
 ## Ticket 72 (branch tarot-coach, from main 6ebc73e, CONTRACT v40, no migration)

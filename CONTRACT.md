@@ -174,8 +174,9 @@ Hours, copy, FAQ answers, limits and the default prices live in one config modul
   self-worth), the three pathways (Release: Pranic Healing®; Understand: tarot, Akashic Records, Moksha Patam; Rewire: mind work), her
   profile from the website's facts and her website quote, who it suits and who it does not (with Tele-MANAS 14416), how a first call
   works, the prices from config (₹99 call, ₹799 session, 10 for ₹5,000, 20 for ₹9,000), questions, and "Book on WhatsApp" links to
-  wa.me with "Book a call". No countdowns, struck-out prices, invented numbers, reviews, years or health claims. A monogram stands in
-  for her photo until Rohit sends one. In the game, the coach tile and page name Shantha Rao (still no price) and link to /coach.
+  wa.me with "Book a call". No countdowns, struck-out prices, invented numbers, reviews, years or health claims. Her photo, sent by
+  Rohit for this page (images/coach/, cropped, no metadata), is at /coach/shantha.webp and /coach/shantha-face.webp, and in the game at
+  /tarot/web/shantha-face.webp. In the game, the coach tile and page name Shantha Rao (still no price) and link to /coach.
 
 Stack
 One TypeScript Worker (Hono) + D1 + Cron Triggers + Cloudflare Access + Cloudflare email (send only to verified addresses:

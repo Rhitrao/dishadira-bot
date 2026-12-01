@@ -126,8 +126,8 @@ details.art summary::-webkit-details-marker{display:none}
 .section{margin-top:28px}
 button.chip{font:inherit;font-size:.82rem;cursor:pointer}
 .coach-tile{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;text-align:left;margin-top:18px}
-.lotus{width:46px;height:46px;border-radius:50%;background:url(/tarot/web/icon-192.png) center/cover;box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(217,181,108,.25)}
-.lotus.big{width:96px;height:96px;margin:6px auto 14px}
+.lotus{width:46px;height:46px;border-radius:50%;background:url(/tarot/web/shantha-face.webp) center/cover;box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(217,181,108,.25)}
+.lotus.big{width:120px;height:120px;margin:6px auto 14px;box-shadow:0 0 0 2px var(--gold),0 0 40px rgba(217,181,108,.35)}
 .coach-hero{text-align:center;margin:8px 0 18px}.coach-hero h1{margin:4px 0 8px}.eyebrow{font-size:.75rem;letter-spacing:.18em;text-transform:uppercase;color:var(--rose);margin:0}
 .coach-quote{margin:18px 4px;padding:18px 20px;border-left:2px solid var(--gold);background:rgba(255,255,255,.04);border-radius:0 16px 16px 0}
 .coach-quote p{font-family:"Cormorant Garamond",serif;font-size:1.3rem;font-style:italic;line-height:1.4;margin:0 0 8px}.coach-quote cite{color:var(--mist);font-style:normal;font-size:.85rem}

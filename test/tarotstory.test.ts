@@ -158,6 +158,12 @@ describe("ticket 73: Shantha Rao's page", () => {
     expect((await app.request("https://bot.example.test/coach/fonts/jost-latin-400.woff2", {}, {} as never)).headers.get("Content-Type")).toBe("font/woff2");
     expect((await app.request("https://bot.example.test/coach/lotus.png", {}, {} as never)).headers.get("Content-Type")).toBe("image/png");
     expect((await app.request("https://bot.example.test/coach/fonts/nope", {}, {} as never)).status).toBe(404);
+    for (const f of ["shantha.webp", "shantha-face.webp"]) {
+      const img = await app.request(`https://bot.example.test/coach/${f}`, {}, {} as never);
+      expect(img.headers.get("Content-Type"), f).toBe("image/webp");
+      expect(new TextDecoder().decode(new Uint8Array(await img.arrayBuffer()).slice(8, 12))).toBe("WEBP");
+    }
+    expect(html).toContain('src="/coach/shantha.webp" alt="Shantha Rao');
   });
 });
 

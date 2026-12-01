@@ -3,12 +3,15 @@
 // Layout ideas from a healer's landing page Rohit pointed to on 1 Dec 2026 (hero with the guide's card, a facts strip, three numbered
 // phases on a dark band, "meet your guide", "is this for you", prices, questions), without that page's countdown timer, struck-out
 // "regular" price, unverified numbers or reviews, or health claims. Every fact here is on disha-dira.com or in the bot's own copy; no
-// years, titles, results or testimonials are added until they are on record.
+// years, titles, results or testimonials are added until they are on record. Her photo (images/coach/, cropped, metadata removed) was sent
+// by Rohit on 1 Dec 2026 for this page.
 import { Hono } from "hono";
 import { config } from "./config";
 import type { Env } from "./env";
 import { FILES as FONT_FILES } from "./fonts";
 import { WEB_FILES } from "./tarot/web";
+import photo from "../images/coach/shantha.webp";
+import face from "../images/coach/shantha-face.webp";
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 const WA = () => config.businessNumber.replace(/\D/g, "");
@@ -51,6 +54,7 @@ section{padding:72px 0}
 .ticks b{color:var(--ink);font-weight:500}
 .portrait{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:4/5;max-width:440px;justify-self:center;width:100%;
   background:radial-gradient(80% 60% at 50% 30%,#3a2a66 0%,#1a1433 70%);box-shadow:0 40px 80px -40px rgba(29,22,64,.6)}
+.portrait .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .portrait .mono{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",serif;font-size:8rem;color:rgba(217,181,108,.9);letter-spacing:.04em}
 .portrait .lotus{position:absolute;top:24px;left:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;box-shadow:0 0 0 1px var(--gold2),0 0 40px rgba(217,181,108,.35)}
 .namecard{position:absolute;left:18px;right:18px;bottom:18px;background:var(--paper);border-radius:18px;padding:14px 18px;box-shadow:0 18px 40px -20px rgba(0,0,0,.5)}
@@ -93,7 +97,7 @@ details p{margin:0 0 18px;color:var(--soft)}
 footer{background:var(--night);color:#c9c2dc;padding:44px 0 110px;font-size:.88rem}footer b{color:#fbf4e6;font-family:"Cormorant Garamond",serif;font-size:1.4rem;font-weight:600}
 footer a{color:var(--gold2)}
 .dock{position:fixed;left:12px;right:12px;bottom:12px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:8px 8px 8px 20px;box-shadow:0 20px 40px -18px rgba(29,22,64,.45)}
-.dock span{font-size:.9rem;line-height:1.25}.dock b{font-family:"Cormorant Garamond",serif;font-size:1.2rem}
+.dock span{font-size:.9rem;line-height:1.25;flex:1}.dock .face{width:44px;height:44px;border-radius:50%;margin-left:-12px}.dock b{font-family:"Cormorant Garamond",serif;font-size:1.2rem}
 @media (min-width:820px){
   .hero .grid{grid-template-columns:1.1fr .9fr}.facts{grid-template-columns:repeat(4,1fr)}
   .cards.four{grid-template-columns:repeat(2,1fr)}.cards.three{grid-template-columns:repeat(3,1fr)}
@@ -131,8 +135,8 @@ export function coachHtml(): string {
     <a class="btn" href="${book()}" rel="noopener">Book your Karmic Clarity Call · ${call}</a>
     <p class="under">15 minutes · Shantha Rao calls you · refunded if a session isn't the right fit · no follow-up sales calls</p>
   </div>
-  <div class="portrait" role="img" aria-label="Shantha Rao, karmic coach">
-    <img class="lotus" src="/coach/lotus.png" alt=""><div class="mono">SR</div>
+  <div class="portrait">
+    <img class="photo" src="/coach/shantha.webp" alt="Shantha Rao, smiling, at home in Bengaluru" width="640" height="800">
     <div class="namecard"><b>Shantha Rao</b><span>Karmic coach · Certified Pranic Healer · Bengaluru</span></div>
   </div>
 </div>
@@ -169,7 +173,7 @@ export function coachHtml(): string {
 </div></section>
 
 <section><div class="wrap guide">
-  <div class="portrait" style="max-width:380px" role="img" aria-label="Shantha Rao"><img class="lotus" src="/coach/lotus.png" alt=""><div class="mono">SR</div></div>
+  <div class="portrait" style="max-width:380px"><img class="photo" src="/coach/shantha.webp" alt="Shantha Rao" width="640" height="800" loading="lazy"></div>
   <div>
     <p class="eyebrow">Meet your coach</p>
     <h2>Shantha Rao, <em>one person at a time.</em></h2>
@@ -242,7 +246,7 @@ export function coachHtml(): string {
   <p style="margin-top:1.2em">Disha Dira offers karmic coaching, readings and Pranic Healing® for reflection and well-being. It is not medical, psychological, legal or financial advice, and it does not diagnose, treat or cure any condition. Readings are for reflection and guidance, not prediction. For adults (18+). In a crisis, call Tele-MANAS on 14416.</p>
   <p>Disha Dira is a sole proprietorship of Shantha Rao, registered under Udyam (UDYAM-KR-03-0768587).</p>
 </div></footer>
-<div class="dock"><span><b>Karmic Clarity Call</b><br>15 min · ${call}</span><a class="btn small" href="${book()}" rel="noopener">Book on WhatsApp</a></div>
+<div class="dock"><img class="face" src="/coach/shantha-face.webp" alt="" width="44" height="44"><span><b>Karmic Clarity Call</b><br>15 min · ${call}</span><a class="btn small" href="${book()}" rel="noopener">Book on WhatsApp</a></div>
 </body></html>`;
 }
 
@@ -263,3 +267,5 @@ coach.get("/fonts/:file", (c) => {
   return new Response(body, { headers: { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=31536000, immutable" } });
 });
 coach.get("/lotus.png", () => new Response(WEB_FILES["icon-192.png"], { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=604800" } }));
+coach.get("/shantha.webp", () => new Response(photo, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=604800" } }));
+coach.get("/shantha-face.webp", () => new Response(face, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=604800" } }));
