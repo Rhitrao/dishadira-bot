@@ -21,7 +21,8 @@ import { customerPayLink, untilLabel } from "./paylink";
 import type { PaymentProvider } from "./pay/provider";
 import { requestRefund } from "./pay/refund";
 import { startSession } from "./session";
-import { raiseAttention, sendMessage, sendOrTemplate, type Out } from "./send";
+import { raiseAttention, sendMessage, sendOrTemplate, type ListRow, type Out } from "./send";
+import { giftRow } from "./gift";
 import { clearStep, sendStep } from "./steps";
 import { callButton, pausedOut } from "./menu";
 import { frontDoorOn, pickedTopic } from "./frontdoor";
@@ -70,7 +71,8 @@ export async function hadFirstCall(db: D1Database, convId: number): Promise<bool
 }
 
 // ---- messages ----
-export const packagesList = (cp: Copy): Out => ({
+// Ticket 79: with KARMIC_FRONT_DOOR "true", a last row "Gift a call to someone" (src/gift.ts).
+export const packagesList = (cp: Copy, gift?: ListRow): Out => ({
   type: "list",
   body: cp.packagesBody,
   button: cp.packagesButton,
@@ -79,6 +81,7 @@ export const packagesList = (cp: Copy): Out => ({
     { id: "pk_single", title: cp.rowSingleTitle, description: cp.rowSingleDesc },
     { id: "pk_p10", title: cp.rowPack10Title, description: cp.rowPack10Desc },
     { id: "pk_p20", title: cp.rowPack20Title, description: cp.rowPack20Desc },
+    ...(gift ? [gift] : []),
   ],
 });
 
@@ -132,7 +135,7 @@ export async function packChoice(env: Env, choice: string | null, convId: number
 
   if (choice === "menu_pack") {
     if (!(await bookingsOpen(env))) await send(pausedOut(cp), "book"); // nothing to buy while bookings are paused (ticket 31, I20)
-    else await sendAs("packages", packagesList(cp), "packages");
+    else await sendAs("packages", packagesList(cp, frontDoorOn(env) ? giftRow(lang) : undefined), "packages");
     return true;
   }
   if (tag === "pk") {

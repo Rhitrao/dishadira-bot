@@ -15,6 +15,7 @@ import { pausedOut } from "./menu";
 import { frontDoorOn, pickedTopic, sendTopicList } from "./frontdoor";
 import { currentSource, sendWelcomeAudio } from "./warm";
 import { customerPayLink, existingPayLink, untilLabel } from "./paylink";
+import { bookWithGift, pendingGift } from "./gift";
 import type { PaymentProvider } from "./pay/provider";
 import { raiseAttention, sendMessage, type ListSection, type Out } from "./send";
 import { clearStep, sendStep, type StepName } from "./steps";
@@ -381,6 +382,9 @@ async function startBooking(env: Env, provider: PaymentProvider, conv: Conv, ser
     .bind(conv.id, slot?.id ?? null, service, forWhom, lang, await pickedTopic(db, conv.id), await currentSource(db, conv.id)) // ticket 77: where she came from
     .run();
   const introId = intro.meta.last_row_id;
+  // Ticket 79: a gift she redeemed ("GIFT <code>") pays for this call: no payment link, the call is booked at once.
+  const gift = await pendingGift(db, conv.id);
+  if (gift && (await bookWithGift(env, provider, introId, gift))) return;
   const linkId = `di-intro-${introId}`; // unique, tied to the intro; <= 40 chars (Razorpay reference_id limit)
   const amount = prices().intro; // the price in force (src/business.ts), read once for the row and the link
   const pay = await db

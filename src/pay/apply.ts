@@ -293,6 +293,16 @@ async function bookIntro(env: Env, provider: PaymentProvider, pay: Payment, viaR
   return "BOOKED";
 }
 
+// Ticket 79: a ₹99 call paid by a gift. The gift's verified Razorpay payment is recorded on the call (src/gift.ts bookWithGift); this books
+// it exactly as a paid call (the slot, the confirmation, the questions after it, the team's phone alert). Never refunds or moves money.
+export async function bookGiftIntro(env: Env, provider: PaymentProvider, paymentId: number): Promise<Applied> {
+  const pay = await env.DB.prepare("SELECT id, purpose, target_id, state, amount_paise, created_at FROM payments WHERE id = ?1 AND purpose = 'INTRO' AND state = 'PAID'").bind(paymentId).first<Payment>();
+  if (!pay) return "NOOP";
+  const booked = await bookIntro(env, provider, pay, false);
+  if (booked === "BOOKED") await queueBookingAlert(env, "CALL", pay.id).catch(() => 0);
+  return booked;
+}
+
 async function bookSession(env: Env, pay: Payment): Promise<Applied> {
   const db = env.DB;
   const ses = await db

@@ -919,3 +919,11 @@ Branch after-call (on top of ticket 76, PR #95), migration 0033_takeaways. With 
 3. **Forward to a friend**: after "It helped", one optional message with a wa.me link that fills in "Book a call · friend" (ticket 77 reads it). Once per call.
 4. Tests: test/takeaway.test.ts. Docs: CONTRACT v46, docs/AGENT.md §3.1e, docs/TEMPLATES.md 13–14 (EN+HI drafts), STATUS.md.
 - Rules: no merge or deploy; no Meta, Cloudflare or Razorpay changes; the templates are drafts, never submitted; synthetic data only; screenshots never committed.
+
+### Ticket 79: Gift a Clarity Call (CONTRACT v47)
+Branch gift-call (on top of ticket 78, branch after-call), migration 0034_gifts. With KARMIC_FRONT_DOOR "true" for buying.
+1. **Buyer**: Sessions & packages → "Gift a call to someone" → the first name the note shows (typed) → a ₹99 Razorpay payment link, description "Disha Dira gift call" (reference "gf_" + 16, 30 minutes, 3 a day). Paid (verified webhook or the cron's status read): an 8-character code (32-character alphabet with no 0/O or 1/I), single use, valid 90 days; the buyer gets a thank-you and a note to forward: "A 15-minute Karmic Clarity Call with Shantha Rao, a gift from <name>" with a wa.me link that fills in "GIFT <code>". Outside the 24-hour window no note can go (no template): the usual OUTSIDE_WINDOW item.
+2. **Recipient**: "GIFT <code>" (her first message, after the language tap, or later) → a welcome, the code tied to her chat (once), and the Clarity Call booking; at the time step no payment link: the gift's verified payment is recorded as the call's payment (purpose INTRO, the buyer's pay_ id) and the call is booked as paid. Unknown, used or expired codes get one plain line. Refunds and cancellations as a ₹99 call (money back to the buyer's account). Unused for 90 days: the buyer may ask for a refund; the owner does it in Razorpay.
+3. **Console**: Payments → "Gift calls": sold this month (count, ₹), used this month, not used yet, not used in 90 days, and each unused gift (buyer, number, until/expired, link to Razorpay).
+4. Tests: test/gift.test.ts. Docs: CONTRACT v47, docs/AGENT.md §3.1b5, STATUS.md; site/terms.html and site/refund.html say how gifts work.
+- Rules: no merge or deploy; no Meta, Cloudflare or Razorpay changes; synthetic data only.

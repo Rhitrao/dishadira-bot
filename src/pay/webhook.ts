@@ -3,6 +3,7 @@ import type { Env } from "../env";
 import { iso } from "../slots";
 import { applyTarotPay, isTarotLink, tellTarotPayer } from "../tarot/passes";
 import { applySubEvent } from "../tarot/subs";
+import { applyGiftPay, isGiftLink } from "../gift";
 import { applyStatus } from "./apply";
 import { applyRefundEvent } from "./refund";
 import { razorpay } from "./razorpay";
@@ -44,6 +45,7 @@ export async function razorpayWebhook(c: C, provider: PaymentProvider = razorpay
       // ticket 62: a tarot pass, not a booking; ticket 68: and a short thank-you on WhatsApp inside the service window
       if ((await applyTarotPay(db, ev!)) === "PASS") await tellTarotPayer(c.env, ev!.linkId).catch(() => undefined);
     }
+    else if (isGiftLink(ev!.linkId)) await applyGiftPay(c.env, ev!); // ticket 79: a gift call bought for someone
     else await applyStatus(c.env, provider, ev!);
     await db.prepare("UPDATE events SET status = 'PROCESSED', error = NULL, processed_at = ?2 WHERE provider = 'razorpay' AND event_key = ?1").bind(key, iso(Date.now())).run();
     return c.text("ok");
