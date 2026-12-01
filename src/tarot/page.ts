@@ -907,12 +907,12 @@ function showReading(r) {
   app.appendChild(footer());
 }
 
-// Ticket 72: the karmic coach. The game names no one (Rohit, 1 Dec 2026): the coach's name and the price are shown on WhatsApp, in the
-// booking, before anyone pays. Everything said here is on disha-dira.com already; no years, titles or reviews are added.
+// Ticket 72/73: the karmic coach, Shantha Rao (Rohit, 1 Dec 2026: "for now the coach is Shantha Rao, build her profile"). The price is
+// shown on her full page (/coach) and in the WhatsApp booking, not in the game. Facts only from disha-dira.com and the bot's own copy.
 function coachBox() {
   return el("button", { class: "tile coach-tile", type: "button", on: { click: showCoach } }, [
     el("div", { class: "lotus", "aria-hidden": "true" }),
-    el("div", {}, [el("h3", { text: "Talk it through with a karmic coach" }), el("p", { class: "muted small", text: "A calm one-to-one call to look deeper at what came up for you." })]),
+    el("div", {}, [el("h3", { text: "Talk it through with Shantha Rao" }), el("p", { class: "muted small", text: "Your karmic coach. A calm one-to-one call to look deeper at what came up for you." })]),
     el("span", { class: "go", text: "›" }),
   ]);
 }
@@ -921,33 +921,36 @@ function showCoach() {
   app.appendChild(bar("Home", showHome, "Your karmic coach"));
   app.appendChild(el("div", { class: "coach-hero" }, [
     el("div", { class: "lotus big", "aria-hidden": "true" }),
-    el("p", { class: "eyebrow", text: "Disha Dira · Bengaluru" }),
-    el("h1", { text: "Your karmic coach" }),
+    el("p", { class: "eyebrow", text: "Karmic coach · Bengaluru" }),
+    el("h1", { text: "Shantha Rao" }),
     el("p", { class: "muted", text: "One person, one call at a time. In English or Hindi, by phone, wherever you are." }),
+    el("div", { class: "chips", style: "justify-content:center;margin-top:12px" }, ["Certified Pranic Healer", "MCKS Pranic Healing®", "Tarot", "Akashic Records", "Moksha Patam"].map(function (w) { return el("span", { class: "chip", text: w }); })),
   ]));
   app.appendChild(el("blockquote", { class: "coach-quote" }, [
     el("p", { text: "“People often begin by apologising, telling me their trouble is too small to bring here. It has never once been too small.”" }),
-    el("cite", { text: "Your coach" }),
+    el("cite", { text: "Shantha Rao" }),
   ]));
   app.appendChild(el("div", { class: "summary" }, [
-    el("h3", { text: "What your coach brings" }),
+    el("h3", { text: "Three pathways" }),
     el("ul", { class: "ticks" }, [
-      el("li", { text: "A certified Pranic Healer, trained in the Master Choa Kok Sui system of Pranic Healing®" }),
-      el("li", { text: "Readings that help you understand: tarot, the Akashic Records and Moksha Patam" }),
-      el("li", { text: "Years of quiet one-to-one practice in Bengaluru" }),
-      el("li", { text: "A gentle, no-touch way of working, beside any care you already have" }),
+      el("li", {}, [el("b", { text: "Release. " }), document.createTextNode("Healing: a calm, no-touch Pranic Healing® session to clear what feels heavy.")]),
+      el("li", {}, [el("b", { text: "Understand. " }), document.createTextNode("Readings: tarot, the Akashic Records and Moksha Patam, to see the pattern.")]),
+      el("li", {}, [el("b", { text: "Rewire. " }), document.createTextNode("Mind work: new ways of thinking, and small steps in everyday life.")]),
     ]),
   ]));
   app.appendChild(el("div", { class: "summary" }, [
     el("h3", { text: "How it works" }),
     el("ol", { class: "steps" }, [
-      el("li", {}, [el("b", { text: "A short first call. " }), document.createTextNode("Book it on WhatsApp and pick a time. Fifteen minutes to talk about what is on your mind.")]),
-      el("li", {}, [el("b", { text: "Your coach calls you. " }), document.createTextNode("At the time you chose, from wherever you are. No video, no travel.")]),
-      el("li", {}, [el("b", { text: "You decide what is next. " }), document.createTextNode("If a full session would help, you plan it together. If it is not the right fit, the first call is refunded.")]),
+      el("li", {}, [el("b", { text: "A short first call. " }), document.createTextNode("Book it on WhatsApp and pick a time: fifteen minutes about what is on your mind.")]),
+      el("li", {}, [el("b", { text: "Shantha calls you. " }), document.createTextNode("At the time you chose. A voice call, no video, from wherever you are.")]),
+      el("li", {}, [el("b", { text: "You decide what is next. " }), document.createTextNode("She suggests a pathway that may suit you. If a session isn't the right fit, the first call is refunded.")]),
     ]),
   ]));
-  app.appendChild(el("div", { class: "actions", style: "justify-content:center;margin:22px 0 8px" }, [el("a", { class: "btn", href: waLink("Book a call"), rel: "noopener", text: "Book a first call on WhatsApp" })]));
-  app.appendChild(el("p", { class: "small muted center", text: "Your coach's name, the time and the price are shown on WhatsApp before you pay. Monday to Saturday, 2 to 7 pm India time. For adults (18+). No follow-up sales calls." }));
+  app.appendChild(el("div", { class: "actions", style: "justify-content:center;margin:22px 0 8px" }, [
+    el("a", { class: "btn", href: waLink("Book a call"), rel: "noopener", text: "Book a first call on WhatsApp" }),
+    el("a", { class: "btn ghost", href: "/coach", text: "Her full profile" }),
+  ]));
+  app.appendChild(el("p", { class: "small muted center", text: "The time and the price are shown on WhatsApp before you pay. Monday to Saturday, 2 to 7 pm India time. For adults (18+). No follow-up sales calls." }));
   app.appendChild(el("p", { class: "small muted center", text: "Guidance and reflection, not medical, legal or financial advice." }));
 }
 

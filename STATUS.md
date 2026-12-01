@@ -2,6 +2,14 @@
 Updated: 2026-12-01 (Ticket 68: pass thank-you)
 
 
+
+## Ticket 73 (branch tarot-coach-page, on top of ticket 72, CONTRACT v41, no migration)
+- **src/coach.ts**: /coach, Shantha Rao's page (static, no script). Reference studied: lp.trigyaanstapowon.in (TinyFish read the text; its browser run had no wallet balance, so Firecrawl took a full-page screenshot and its colours and fonts). Kept: the section order and the honest-fit and FAQ ideas. Left out: the 5-minute countdown, "Regularly ₹2,999", "1000s transformed", "4.9/5 1,200+ reviews", cure stories.
+- **page.ts**: the game's coach tile and page now name Shantha Rao (no price) with "Her full profile" → /coach.
+- **Checks**: typecheck clean; tarotstory 11/11, tarothome 15/15; looked at /coach at 390 px and 1280 px. Live dry-run size noted below.
+- **Waiting on Rohit**: a photo of Amma for the page (a monogram stands in); where disha-dira.com is built and hosted (not in this repository), to bring the website in line.
+
+
 ## Ticket 72 (branch tarot-coach, from main 6ebc73e, CONTRACT v40, no migration)
 Rohit, 1 Dec 2026, 09:27 (screenshots from his phone; #81–#90 were merged at 07:28 and deployed to test at 08:13).
 - **Names and prices out of the game** (page.ts login line, meta and Open Graph text, web.ts manifest, bot.ts TAROT message, story.ts brief). **coachBox()** after readings, on the passes screen and on home; **showCoach()**: the karmic coach page (facts from disha-dira.com only: certified Pranic Healer, MCKS Pranic Healing®, many years in Bengaluru, no-touch, by phone, English/Hindi, her website quote shown as "Your coach"; plus tarot, Akashic Records and Moksha Patam from the Understand pathway). "Book a first call on WhatsApp" opens the bot's usual booking, which shows the name and ₹99 before payment.
