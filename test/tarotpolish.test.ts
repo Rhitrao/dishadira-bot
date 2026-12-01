@@ -91,3 +91,28 @@ describe("the ask (ticket 76)", () => {
     expect(await remindRenewals(env())).toBe(0); // once per cycle
   });
 });
+
+// ---------- ticket 77: the first week ----------
+describe("the first week (ticket 77)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  it("opens a card from the collection only when the person has drawn it", async () => {
+    const p = await personIn();
+    const get = (path: string) => app.request(`${ORIGIN}${path}`, { headers: { Cookie: p.cookie } }, env());
+    expect((await get("/tarot/api/card/cups03")).status).toBe(404);
+    await w.db.prepare("INSERT INTO tarot_seen (conversation_id, card_id, first_at) VALUES (?1, 'cups03', ?2)").bind(p.id, new Date().toISOString()).run();
+    const r = (await (await get("/tarot/api/card/cups03")).json()) as { card: Record<string, unknown> };
+    expect(r.card).toMatchObject({ id: "cups03", name: "Three of Cups" });
+    expect((await get("/tarot/api/card/nope")).status).toBe(404);
+    expect((await app.request(`${ORIGIN}/tarot/api/card/cups03`, {}, env())).status).toBe(401);
+  });
+  it("counts readings since the plan began, and names the week's pattern without predicting", async () => {
+    const p = await paying();
+    const s = (await (await app.request(`${ORIGIN}/tarot/api/state`, { headers: { Cookie: p.cookie } }, env())).json()) as { planReadings: number | null };
+    expect(s.planReadings).toBe(0);
+    const q = await personIn();
+    const t = (await (await app.request(`${ORIGIN}/tarot/api/state`, { headers: { Cookie: q.cookie } }, env())).json()) as { planReadings: number | null };
+    expect(t.planReadings).toBe(null);
+    for (const words of ["Your week in cards", "A pattern to notice, not a prediction", "function showCard(id)", "Since your plan began: "]) expect(APP_JS).toContain(words);
+  });
+});

@@ -904,3 +904,10 @@ Same request (polish list, Rohit 1 Dec 19:34). Branch tarot-the-ask (on top of t
 5. **After cancelling**: a kind goodbye and one optional question (four choices, 200 characters of their own words); cleared with the account.
 6. **Owner's Payments screen**: plan shown, plans started, renewals paid, cancelled, and the reasons as counts.
 - Assumed for Rohit (his "assume the best"): the 3-day full refund on request, and a one-working-day reply on WhatsApp.
+
+### Ticket 77: the first week
+Same request (polish list). Branch tarot-first-week (on top of ticket 76), CONTRACT v45, no migration.
+1. **Collection**: a found card opens (name, keywords, meaning, upside-down meaning, its question); GET /tarot/api/card/:id answers only for a card the person has drawn.
+2. **Your week in cards**: with 3+ readings in the last 7 days, home names the kind of card that came most, in plain words, "a pattern to notice, not a prediction".
+3. **Your month**: the plan screen says how many readings since the plan began and how many of the 78 cards met.
+- Not in this ticket: a web reminder (needs push; the app already has its own daily reminder) and the WhatsApp daily card (needs a Meta-approved template, Rohit's call).

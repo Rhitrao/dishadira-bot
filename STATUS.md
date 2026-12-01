@@ -4,6 +4,11 @@ Updated: 2026-12-01 (Tickets 75–78: the polish list)
 ## The polish list, tickets 75–78 (Rohit, 1 Dec 2026, 19:34: "get done with all the ones that are yours … assume the best for all of ammas & mine")
 Built one ticket per branch, each on top of the one before: 74 (#93) → 75 → 76 → 77 → 78. Assumptions taken for Rohit's and Amma's decisions are listed under ticket 76 and in the hand-off.
 
+## Ticket 77 (branch tarot-first-week, on top of ticket 76, CONTRACT v45, no migration)
+- page.ts: showCard from the collection; weekBox on home; "Since your plan began" on the plan screen. api.ts: /api/card/:id (drawn cards only), planReadings in state.
+- **Checks**: typecheck clean; tarotpolish 8/8, tarothome 15/15.
+- **Left for Rohit's call**: the WhatsApp daily card needs a Meta-approved message template (Meta settings are his); a reminder on the website needs web push.
+
 ## Ticket 76 (branch tarot-the-ask, on top of ticket 75, migration 0032_tarot_polish, CONTRACT v44)
 - page.ts: planNudge after a fresh free reading; plan screen with outcomes, terms, refund line, Not now, WhatsApp reply promise; showThanks after paying; renewal line on home in the last 3 days; showCancelled with an optional reason; seen() counts the plan shown once a day per phone.
 - subs.ts: saveCancelReason, countEvent, remindRenewals (cron, 24-hour window only, once per cycle); api.ts /api/sub/reason and /api/seen; store.ts clears the reason on account delete; report.ts tarotFunnel; payments.ts shows it.
