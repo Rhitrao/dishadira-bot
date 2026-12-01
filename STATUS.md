@@ -4,6 +4,11 @@ Updated: 2026-12-01 (Tickets 75–78: the polish list)
 ## The polish list, tickets 75–78 (Rohit, 1 Dec 2026, 19:34: "get done with all the ones that are yours … assume the best for all of ammas & mine")
 Built one ticket per branch, each on top of the one before: 74 (#93) → 75 → 76 → 77 → 78. Assumptions taken for Rohit's and Amma's decisions are listed under ticket 76 and in the hand-off.
 
+## Ticket 78 (branch tarot-polish, on top of ticket 77, CONTRACT v46, no migration)
+- page.ts: showAbout (footer link), larger-text toggle (html.big, localStorage ddBig), failure screen with WhatsApp, plan wording on used themes.
+- **Checks**: typecheck clean; tarotpolish 9/9, tarotsubs 5/5, tarothome 15/15. Looked at login, welcome, home, plan, About, an opened card and Your details at 390 px in Chromium (API mocked): no script errors.
+- **Next**: Hindi screens and readings (a ticket of its own, with a native speaker's review); the WhatsApp daily card once Rohit approves a Meta template.
+
 ## Ticket 77 (branch tarot-first-week, on top of ticket 76, CONTRACT v45, no migration)
 - page.ts: showCard from the collection; weekBox on home; "Since your plan began" on the plan screen. api.ts: /api/card/:id (drawn cards only), planReadings in state.
 - **Checks**: typecheck clean; tarotpolish 8/8, tarothome 15/15.

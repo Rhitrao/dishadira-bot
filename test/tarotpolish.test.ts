@@ -116,3 +116,11 @@ describe("the first week (ticket 77)", () => {
     for (const words of ["Your week in cards", "A pattern to notice, not a prediction", "function showCard(id)", "Since your plan began: "]) expect(APP_JS).toContain(words);
   });
 });
+
+// ---------- ticket 78: calm pieces everywhere ----------
+describe("polish everywhere (ticket 78)", () => {
+  it("has an About screen with the rules in plain words, larger text, and a person to reach when the page fails", () => {
+    for (const words of ["function showAbout()", "What it will never do", "dishadirahealing@gmail.com", "Tele-MANAS on 14416", "Larger text: on", "html.big", "Still stuck? Message us on WhatsApp"]) expect(APP_JS + pageHtml("910000000000")).toContain(words);
+    for (const banned of ["therapy", "therapist", "Angel Therapy", "Silva", "15+ years"]) expect(APP_JS.toLowerCase()).not.toContain(banned.toLowerCase());
+  });
+});
