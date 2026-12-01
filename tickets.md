@@ -894,3 +894,10 @@ Rohit, 1 Dec 2026, 12:48: "Observe all the changes done so far, I want to launch
 4. **test/site.test.ts**: every link and font resolves; the domain check, number, Udyam number and address stay; the plan's terms are on terms and refund; no therapy, Silva, angel, remote viewing, guarantees, cures, years or "will predict".
 - Not in this ticket: the live flags (ticket 76), the ads themselves (Rohit in Meta Ads Manager), Hindi pages.
 - Rules: no merge or deploy; no Cloudflare, Meta or Razorpay changes; screenshots never committed.
+
+### Ticket 76: the Karmic Coaching launch on live (CONTRACT v44)
+Rohit, 1 Dec 2026, 12:48: "I want to launch my mom as a karmic coach … lets launch it targeting women only". Branch karmic-launch (on top of ticket 75), no migration.
+1. **Live flags**: `KARMIC_FRONT_DOOR = "true"` (the topic menu, the Karmic Clarity Call, the Karmic Coaching answers) and `NEW_SERVICES = "true"` (services the owner turns on in live Settings → Services are offered; none are until she does) under `[env.live.vars]`.
+2. **Order** (docs/GO-LIVE.md §21): services set in live Settings first, then merge and Deploy → live on the day the website (ticket 75) and the profiles change.
+- Women-only is the ads' targeting and the website's voice; the bot books anyone 18+ as before.
+- Pause: either flag back to "false" and Deploy → live.
