@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import type { Env } from "../env";
 import { iso } from "../slots";
 import { applyTarotPay, isTarotLink, tellTarotPayer } from "../tarot/passes";
+import { applySubEvent } from "../tarot/subs";
 import { applyStatus } from "./apply";
 import { applyRefundEvent } from "./refund";
 import { razorpay } from "./razorpay";
@@ -13,7 +14,17 @@ export async function razorpayWebhook(c: C, provider: PaymentProvider = razorpay
   const raw = await c.req.text(); // raw body first; nothing is parsed or stored before the signature check
   const res = await provider.verifyWebhook(raw, c.req.raw.headers);
   if (!res.ok) return res.reason === "SIGNATURE" ? c.text("invalid signature", 401) : c.text("bad payload", 400);
-  if ("ignored" in res) return c.text("ok"); // genuine event we do not act on: acknowledge so Razorpay does not retry it
+  if ("ignored" in res) {
+    // Ticket 74: a verified subscription.* event for the tarot game's autopay (idempotent: each paid cycle is added once).
+    if (/"event"\s*:\s*"subscription\./.test(raw)) {
+      try {
+        await applySubEvent(c.env, raw);
+      } catch {
+        return c.text("retry", 500);
+      }
+    }
+    return c.text("ok"); // genuine event we do not act on: acknowledge so Razorpay does not retry it
+  }
   const db = c.env.DB;
   const refund = "refund" in res ? res.refund : null;
   const ev = "event" in res ? res.event : null;

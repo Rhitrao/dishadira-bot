@@ -23,7 +23,17 @@ export class FakeRazorpay {
   refundStatusOnCreate = "pending";
   failRefundWith: { status: number; description: string } | null = null;
   failLinkCreateOnce = false;
+  // Ticket 74: plans and subscriptions.
+  plans: { id: string; period: string; interval: number; amount: number }[] = [];
+  subs = new Map<string, { id: string; plan_id: string; status: string; paid_count: number; current_end: number | null; notes: Record<string, string>; short_url: string }>();
+  failSubCreateOnce = false;
   private n = 0;
+  paySub(id: string, cycles = 1, endUnix = Math.floor(Date.now() / 1000) + 30 * 86_400) {
+    const s = this.subs.get(id)!;
+    s.status = "active";
+    s.paid_count = cycles;
+    s.current_end = endUnix;
+  }
 
   posts = (path: string) => this.log.filter((c) => c.method === "POST" && c.url.includes(path));
   log: { method: string; url: string; body: Record<string, unknown> | null; auth: string }[] = [];
@@ -69,6 +79,28 @@ export class FakeRazorpay {
     if (method === "GET" && one) {
       const l = [...this.links.values()].find((x) => x.id === one[1]);
       return l ? json(l) : json({ error: { code: "BAD_REQUEST_ERROR" } }, 400);
+    }
+    if (method === "POST" && p === "/plans") {
+      const plan = { id: `plan_FAKE${++this.n}`, period: String(body!.period), interval: Number(body!.interval), amount: Number((body!.item as { amount: number }).amount) };
+      this.plans.push(plan);
+      return json({ ...plan, entity: "plan" });
+    }
+    if (method === "POST" && p === "/subscriptions") {
+      if (this.failSubCreateOnce) {
+        this.failSubCreateOnce = false;
+        return json({ error: { code: "SERVER_ERROR" } }, 500);
+      }
+      const id = `sub_FAKE${++this.n}`;
+      const s = { id, plan_id: String(body!.plan_id), status: "created", paid_count: 0, current_end: null, notes: (body!.notes ?? {}) as Record<string, string>, short_url: `https://rzp.io/rzp/${id}` };
+      this.subs.set(id, s);
+      return json({ ...s, entity: "subscription" });
+    }
+    const subOne = /^\/subscriptions\/([^/]+)(\/cancel)?$/.exec(p);
+    if (subOne) {
+      const s = this.subs.get(subOne[1]);
+      if (!s) return json({ error: { code: "BAD_REQUEST_ERROR" } }, 400);
+      if (method === "POST" && subOne[2]) s.status = "cancelled";
+      return json({ ...s, entity: "subscription" });
     }
     const refundPost = /^\/payments\/([^/]+)\/refund$/.exec(p);
     if (method === "POST" && refundPost) {
@@ -134,3 +166,16 @@ export const refundEvent = (refundId: string | null, status: "processed" | "fail
   },
   created_at: createdAt,
 });
+// Ticket 74: a subscription webhook body.
+export const subEvent = (event: string, subId: string, o: { paidCount?: number; currentEnd?: number; status?: string; paymentId?: string; app?: string } = {}) => ({
+  entity: "event",
+  account_id: "acc_FAKE",
+  event,
+  contains: ["subscription", "payment"],
+  payload: {
+    subscription: { entity: { id: subId, entity: "subscription", status: o.status ?? "active", paid_count: o.paidCount ?? 1, current_end: o.currentEnd ?? Math.floor(Date.now() / 1000) + 30 * 86_400, notes: { app: o.app ?? "tarot" } } },
+    payment: { entity: { id: o.paymentId ?? `pay_${subId}`, entity: "payment", amount: 11_100, currency: "INR", status: "captured" } },
+  },
+  created_at: 1759644000,
+});
+

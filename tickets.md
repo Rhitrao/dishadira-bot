@@ -878,3 +878,11 @@ Rohit, 1 Dec 2026, 09:51: "for now the coach is Shantha Rao, build her profile, 
 - Her photo (sent by Rohit, 1 Dec 10:17): cropped, metadata stripped, on the page, the booking bar and the game's coach tile.
 - Not in this ticket: the disha-dira.com website itself (its source is not in this repository).
 
+### Ticket 74: one plan, ₹111 every 30 days by autopay
+Rohit, 1 Dec 2026, 11:15: "lets keep 111 for 30 days as the only option with autopay, I want the customers to remain paid customers, till they choose to consiously cancel". Branch tarot-autopay (from main f159338), migration 0031_tarot_subs, CONTRACT v42.
+1. **Razorpay Subscriptions**: plan made once (₹111, every 30 days), a subscription per person, payment page on Razorpay; webhook, return check and cron add each paid cycle once.
+2. **Said plainly, cancelled easily**: price, 30 days, auto-renewal and one-tap cancel shown before paying; "Cancel autopay" on the plan screen and in Your details; access kept to the end of the paid days; account delete cancels first.
+3. **Only option**: the four one-off passes are no longer offered on the page.
+- Not in this ticket: Google Play billing in the app; reminders before renewal from us (banks and UPI apps send them).
+- Tests: test/tarotsubs.test.ts; tarotconsole wording.
+

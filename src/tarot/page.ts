@@ -124,6 +124,9 @@ details.art summary::-webkit-details-marker{display:none}
 .msg .card{--card-w:58px}.msg .lbl{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rose)}.msg .nm{font-family:"Cormorant Garamond",serif;font-size:1.15rem;font-weight:600}
 .chip.free{color:#b9e3c6;border-color:rgba(185,227,198,.4);background:rgba(185,227,198,.07)}.chip.lock{color:var(--mist)}
 .section{margin-top:28px}
+.price-card{border:1px solid var(--gold);border-radius:22px;padding:22px;margin:18px 0 10px;background:linear-gradient(160deg,rgba(217,181,108,.12),rgba(255,255,255,.02));box-shadow:0 20px 50px -30px rgba(217,181,108,.5)}
+.price-card .pp{margin-bottom:6px}.price-card .amt{font-family:"Cormorant Garamond",serif;font-size:2.6rem;font-weight:600;color:var(--gold2)}.price-card .per{color:var(--mist)}
+.price-card .btn{width:100%;margin-top:10px}
 button.chip{font:inherit;font-size:.82rem;cursor:pointer}
 .coach-tile{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;text-align:left;margin-top:18px}
 .lotus{width:46px;height:46px;border-radius:50%;background:url(/tarot/web/shantha-face.webp) center/cover;box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(217,181,108,.25)}
@@ -411,32 +414,79 @@ function showMessage(k) {
 }
 // Ticket 61/62: after the free reading in a theme, a pass. On the website (TAROT_PASSES on) the plans and a Razorpay payment; inside the
 // app no prices and no buying (the stores require their own billing): a pass bought on the website works in the app too.
+// Ticket 74: the one paid plan, ₹111 every 30 days by autopay until the person cancels. Said plainly before paying (price, 30 days,
+// renews until cancelled, how to cancel); cancelling is one button here and in Your details; access lasts to the end of what is paid.
 function showPasses(k) {
   clear(); document.body.classList.remove("dawn");
-  app.appendChild(bar("Home", showHome, "Passes"));
-  var d = S.data, t = k ? d.themes[k] : null;
-  app.appendChild(el("h2", { text: d.pass ? "Your pass" : "Keep reading with a pass" }));
-  if (d.pass) app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Active until " + niceDate(d.pass.endsAt) }), el("p", { text: "Every theme and every spread, as often as you like. A new pass adds its days after this one." })]));
-  else app.appendChild(el("p", { class: "muted", text: (t ? "Your free reading in " + t.label + " is used. " : "") + "A pass opens every theme and every spread for a set number of days. It is paid once and never renews by itself." }));
-  var P = d.passes || { on: false, plans: [] };
-  if (P.on) {
-    var err = el("p", { class: "err", role: "alert" });
-    var list = el("div", { class: "plans" });
-    P.plans.forEach(function (p) {
-      list.appendChild(el("button", { class: "plan" + (p.id === "d33" ? " best" : ""), type: "button", on: { click: function () { buy(p, err); } } }, [
-        el("span", { class: "pl", text: p.label }), el("span", { class: "pr", text: "₹" + p.rupees }), el("span", { class: "pn small muted", text: p.note }),
-      ]));
-    });
-    app.appendChild(list); app.appendChild(err);
-    app.appendChild(el("p", { class: "small muted", text: "You pay on Razorpay's secure page (UPI, cards, net banking) and come straight back here. Today's card and today's messages stay free, with or without a pass. Something wrong with a payment? Message us on WhatsApp." }));
+  var d = S.data, t = k ? d.themes[k] : null, sub = d.sub || { state: "none" }, P = d.plan || { on: false, rupees: 111, days: 30 };
+  app.appendChild(bar("Home", showHome, "Your plan"));
+  var err = el("p", { class: "err", role: "alert" });
+  if (sub.state === "running") {
+    app.appendChild(el("h2", { text: "Your plan" }));
+    app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Every theme, every spread" }), el("p", { text: "Renews on " + niceDate(sub.until) + " for ₹" + P.rupees + ", by autopay. Cancel any time; you keep everything until the end of the 30 days you have paid for." })]));
+    app.appendChild(el("div", { class: "actions" }, [cancelBtn(err)])); app.appendChild(err);
+  } else if (sub.state === "ending") {
+    app.appendChild(el("h2", { text: "Your plan" }));
+    app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Ends on " + niceDate(sub.until) }), el("p", { text: "Autopay is off: nothing more will be charged. Every theme stays open until then." })]));
   } else {
-    app.appendChild(el("div", { class: "summary" }, [el("h3", { text: isApp() ? "Passes open soon in the app" : "Passes open soon" }), el("p", { text: "Until then, today's card and today's message in each theme stay free, every day." })]));
+    app.appendChild(el("h2", { text: "Unlimited readings" }));
+    app.appendChild(el("p", { class: "muted", text: (t ? "Your free reading in " + t.label + " is used. " : "") + "One simple plan opens every theme and every spread." }));
+    if (P.on) {
+      app.appendChild(el("div", { class: "price-card" }, [
+        el("div", { class: "pp" }, [el("span", { class: "amt", text: "₹" + P.rupees }), el("span", { class: "per", text: " every " + P.days + " days" })]),
+        el("ul", { class: "ticks" }, [
+          el("li", { text: "Every theme and every spread, as often as you like" }),
+          el("li", { text: "Today's card and today's messages stay free, always" }),
+          el("li", { text: "Renews automatically every " + P.days + " days until you cancel" }),
+          el("li", { text: "Cancel any time here, in one tap; you keep what you have paid for" }),
+          el("li", { text: "Your bank or UPI app tells you before each renewal" }),
+        ]),
+        el("button", { class: "btn", type: "button", text: sub.state === "waiting" ? "Continue to payment" : "Start for ₹" + P.rupees, on: { click: function () { startPlan(err); } } }),
+        sub.state === "waiting" ? el("button", { class: "again", type: "button", text: "I have paid: check now", on: { click: checkPlan } }) : null,
+      ]));
+      app.appendChild(err);
+      app.appendChild(el("p", { class: "small muted", text: "You set up autopay on Razorpay's secure page (UPI Autopay or a card) and come back here. Something wrong with a payment? Message us on WhatsApp." }));
+    } else {
+      app.appendChild(el("div", { class: "summary" }, [el("h3", { text: isApp() ? "Opens soon in the app" : "Opens soon" }), el("p", { text: "Until then, today's card and today's message in each theme stay free, every day." })]));
+    }
   }
   app.appendChild(coachBox());
   app.appendChild(footer());
 }
+function cancelBtn(err) {
+  return twoTap("Cancel autopay", "Tap again to cancel autopay", function () {
+    api("sub/cancel", {}).then(function (r) {
+      if (!r.ok) { err.textContent = "Could not cancel just now. Please try again, or message us on WhatsApp and we will cancel it for you."; return; }
+      load(true).then(function () { showPasses(null); toast("Autopay is cancelled. Nothing more will be charged."); });
+    }).catch(function () { err.textContent = "No connection. Please try again."; });
+  });
+}
+function startPlan(err) {
+  err.textContent = "";
+  api("sub/start", {}).then(function (r) {
+    if (r.ok && /^https:\/\//.test(r.url)) { try { sessionStorage.setItem("ddSub", "1"); } catch (e) {} location.href = r.url; return; }
+    if (r.error === "running") { load(true).then(function () { showPasses(null); }); return; }
+    err.textContent = r.error === "limit" ? "Too many tries today. Please try again tomorrow, or message us on WhatsApp." : "The payment page did not open. Please try again in a minute.";
+  }).catch(function () { err.textContent = "No connection. Please try again."; });
+}
+// Back from Razorpay's page (the person switches back to this tab or app): ask whether the plan has started.
+function checkPlan() {
+  return api("sub/check", {}).then(function (v) {
+    if (v.state === "running") {
+      try { sessionStorage.removeItem("ddSub"); } catch (e) {}
+      return load(true).then(function () { showHome(); toast("Welcome. Every theme is open; your plan renews on " + niceDate(v.until) + "."); });
+    }
+    if (v.state === "none") { try { sessionStorage.removeItem("ddSub"); } catch (e) {} }
+  }).catch(function () {});
+}
+document.addEventListener("visibilitychange", function () {
+  var waiting = false; try { waiting = sessionStorage.getItem("ddSub") === "1"; } catch (e) {}
+  if (document.visibilityState === "visible" && waiting && S.data) checkPlan();
+});
 // Ticket 69: a pass's end, said plainly; on its last two days the words say so, once, without pressing.
 function passLine(endsAt) {
+  var sub = S.data && S.data.sub;
+  if (sub && sub.state === "running") return "Your plan: renews on " + niceDate(sub.until);
   var left = (Date.parse(endsAt) - Date.now()) / 864e5;
   if (left <= 1) return "Your pass ends today, " + niceTime(endsAt);
   if (left <= 2) return "Your pass ends tomorrow, " + niceTime(endsAt);
@@ -507,7 +557,7 @@ function showHome() {
   app.appendChild(el("h2", { class: "section", text: "Your themes today" }));
   app.appendChild(el("p", { class: "muted small", text: "A free message in each theme, every day. Tap a theme to ask your own question." }));
   Object.keys(d.themes).forEach(function (k) { app.appendChild(themeCard(k)); });
-  if (d.pass || (d.passes && d.passes.on)) app.appendChild(el("button", { class: "again", type: "button", text: d.pass ? passLine(d.pass.endsAt) : "See passes", on: { click: function () { showPasses(null); } } }));
+  if (d.pass || (d.plan && d.plan.on)) app.appendChild(el("button", { class: "again", type: "button", text: d.pass ? passLine(d.pass.endsAt) : "Unlimited readings: ₹" + d.plan.rupees + " / " + d.plan.days + " days", on: { click: function () { showPasses(null); } } }));
   var sp = d.today.spread;
   if (sp) app.appendChild(el("button", { class: "tile done", on: { click: function () { showReading(sp); } } }, [
     el("h3", { text: "Your latest reading" }), el("p", { class: "muted small", text: sp.question + " · " + sp.spread }), el("span", { class: "go", text: "›" }),
@@ -593,8 +643,15 @@ function showProfileForm(p) {
   });
   app.appendChild(f);
   if (p) {
+    var sv = S.data && S.data.sub;
+    if (sv && (sv.state === "running" || sv.state === "ending")) {
+      var perr = el("p", { class: "err", role: "alert" });
+      app.appendChild(el("h3", { class: "section", text: "Your plan" }));
+      app.appendChild(el("p", { class: "muted", text: sv.state === "running" ? "₹" + S.data.plan.rupees + " every " + S.data.plan.days + " days, by autopay. Renews on " + niceDate(sv.until) + "." : "Autopay is off. Your plan ends on " + niceDate(sv.until) + "." }));
+      if (sv.state === "running") { app.appendChild(el("div", { class: "actions" }, [cancelBtn(perr)])); app.appendChild(perr); }
+    }
     app.appendChild(el("h3", { class: "section", text: "Your data" }));
-    var del = twoTap("Delete my account", S.data && S.data.pass ? "Tap again: this also ends your pass" : "Tap again to delete everything", function () {
+    var del = twoTap("Delete my account", S.data && S.data.sub && S.data.sub.state === "running" ? "Tap again: this also cancels your plan" : S.data && S.data.pass ? "Tap again: this also ends your pass" : "Tap again to delete everything", function () {
       api("account/delete", {}).then(function () { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} S.data = null; showLogin(false); toast("Your account and readings are deleted."); });
     });
     app.appendChild(el("div", { class: "actions" }, [deleteHistoryBtn(), el("button", { class: "btn ghost", text: "Delete my details", on: { click: function () { api("profile/delete", {}).then(function () { toast("Your details are deleted."); load(); }); } } }), del]));

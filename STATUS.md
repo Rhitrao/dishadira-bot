@@ -3,6 +3,15 @@ Updated: 2026-12-01 (Ticket 68: pass thank-you)
 
 
 
+
+## Ticket 74 (branch tarot-autopay, from main f159338, migration 0031_tarot_subs, CONTRACT v42)
+Rohit, 1 Dec 2026, 11:15: "lets keep 111 for 30 days as the only option with autopay … till they choose to consiously cancel".
+- **src/tarot/subs.ts**: plan (made once, kept in tarot_kv), startSub, applySub (each paid cycle → tarot_orders "<sub>#<n>" + tarot_passes, once), checkSub, cancelSub, applySubEvent (verified subscription.* webhooks with notes.app "tarot"), reconcileSubs (cron). Webhook: src/pay/webhook.ts hands signed subscription events to it. API: /api/sub/start, /check, /cancel; state has plan and sub; account delete cancels first.
+- **Page**: "Unlimited readings" screen with ₹111 every 30 days and the plain terms; "Cancel autopay" there and in Your details; the return from Razorpay is checked when the person comes back to the tab.
+- **Checks**: typecheck clean; tarotsubs 5/5, tarotpasses 8/8, tarothome 15/15, tarot 19/19, pay 34/34, tarotconsole 4/4, tarotapp 9/9, release 15/15 (one at a time). Looked at the plan screen at phone width.
+- **For Rohit before it works (Razorpay dashboard, his call)**: Subscriptions must be enabled on the account (test mode first); the webhook must also send subscription.activated, subscription.charged, subscription.pending, subscription.halted, subscription.cancelled and subscription.completed; and for live, Razorpay's written yes that the account may sell this subscription (docs/GO-LIVE.md §20 step 6).
+
+
 ## Ticket 73 (branch tarot-coach-page, on top of ticket 72, CONTRACT v41, no migration)
 - **src/coach.ts**: /coach, Shantha Rao's page (static, no script). Reference studied: lp.trigyaanstapowon.in (TinyFish read the text; its browser run had no wallet balance, so Firecrawl took a full-page screenshot and its colours and fonts). Kept: the section order and the honest-fit and FAQ ideas. Left out: the 5-minute countdown, "Regularly ₹2,999", "1000s transformed", "4.9/5 1,200+ reviews", cure stories.
 - **page.ts**: the game's coach tile and page now name Shantha Rao (no price) with "Her full profile" → /coach.
