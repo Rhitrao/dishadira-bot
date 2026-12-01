@@ -1,5 +1,14 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 67: review fixes)
+Updated: 2026-12-01 (Ticket 68: pass thank-you)
+
+## Overnight, 30 Nov – 1 Dec: how to merge
+PRs #81 → #82 → #83 → #84 → #85 → #86 → #87, in that order (each branch is built on the one before; GitHub shows only the new part once the earlier one is merged). CI is green on the latest commit of every branch; the Android app builds on each, the iOS app on the top one. Then Deploy → test (applies 0029 and 0030), try it, then the docs/GO-LIVE.md §20 steps and Deploy → live.
+
+## Ticket 68 (branch tarot-receipt, on top of ticket 67, CONTRACT v36, no migration)
+- A short WhatsApp thank-you with the pass's end date when a pass starts, only inside the 24-hour window, once per order (src/tarot/passes.ts tellTarotPayer; src/pay/webhook.ts, api.ts /api/pass/check, the cron).
+- **Checks**: typecheck clean; tarotpasses 8/8, pay 34/34, tarothome 13/13 (one at a time).
+
+
 
 ## Ticket 67 (branch tarot-review, on top of ticket 66, CONTRACT v35, no migration)
 - Reviewing tickets 61–66 route by route found that Razorpay's return address /tarot/?paid=… answered 404 (the game lives at /tarot without a slash). Fixed on ticket 62's branch (PR #81) and merged up through every branch; tarotpasses now checks the page answers 200.
@@ -10,7 +19,7 @@ Updated: 2026-12-01 (Ticket 67: review fixes)
 
 ## Ticket 66 (branch tarot-ios, on top of ticket 65, CONTRACT v34, no migration)
 - **app/ios** added (Capacitor 8.6.2, Swift Package Manager, the four plugins, icons, display name, encryption flag). **iOS app** workflow: unsigned simulator build on macos-15.
-- **Checks**: the iOS app workflow's result is recorded below once it ran on this branch.
+- **Checks**: the "iOS app" workflow built the app for the simulator (run 46487083630, macos-latest, on the top branch). macos-15 had no free runner and macos-14 is no longer offered, so the job uses macos-latest, one build at a time.
 - Next: the morning summary for Rohit.
 
 

@@ -370,7 +370,7 @@ tarot.post("/api/pass/check", async (c) => {
   if (conv === null) return c.json({ error: "login" }, 401);
   const b = await body(c);
   if (!b || typeof b.link !== "string") return c.json({ error: "bad" }, 400);
-  return c.json({ state: await checkOrder(c.env.DB, razorpay(c.env), conv, b.link) });
+  return c.json({ state: await checkOrder(c.env.DB, razorpay(c.env), conv, b.link, Date.now(), c.env) });
 });
 
 tarot.post("/api/history/delete", async (c) => {

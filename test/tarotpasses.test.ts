@@ -122,6 +122,31 @@ describe("buying on the website", () => {
   });
 });
 
+describe("the thank-you on WhatsApp (ticket 68)", () => {
+  it("goes once when the pass starts, only inside the 24-hour window", async () => {
+    const { id, cookie } = await personIn();
+    await w.db.prepare("UPDATE conversations SET last_user_at = ?2, locale = 'en' WHERE id = ?1").bind(id, new Date().toISOString()).run();
+    const r = (await (await post("/tarot/api/pass/buy", { plan: "d33" }, cookie)).json()) as { link: string };
+    w.fake.markPaid(r.link);
+    const before = w.sent().length;
+    expect((await webhook(paidEvent(r.link, { amount: 11_100 }))).status).toBe(200);
+    expect((await webhook(paidEvent(r.link, { amount: 11_100, paymentId: "pay_AGAIN" }))).status).toBe(200);
+    const notes = w.sent().slice(before);
+    expect(notes).toHaveLength(1);
+    expect(notes[0].text.body).toMatch(/^Thank you\. Your Disha Dira Tarot pass \(33 days\) is active until /);
+    expect(notes[0].text.body).toContain(`${ORIGIN}/tarot`);
+    // Outside the window: the pass still starts, and nothing is sent.
+    const other = await personIn();
+    await w.db.prepare("UPDATE conversations SET last_user_at = ?2 WHERE id = ?1").bind(other.id, new Date(Date.now() - 25 * 3_600_000).toISOString()).run();
+    const r2 = (await (await post("/tarot/api/pass/buy", { plan: "d1" }, other.cookie)).json()) as { link: string };
+    w.fake.markPaid(r2.link);
+    const mid = w.sent().length;
+    expect(await (await post("/tarot/api/pass/check", { link: r2.link }, other.cookie)).json()).toEqual({ state: "paid" });
+    expect(w.sent().length).toBe(mid);
+    expect(await w.count("SELECT COUNT(*) AS n FROM attention WHERE kind = 'OUTSIDE_WINDOW'")).toBe(0);
+  });
+});
+
 describe("where passes are not sold", () => {
   it("not inside the app, and not while the flag is off; a pass bought on the website still counts in the app", async () => {
     const { id, cookie } = await personIn();
