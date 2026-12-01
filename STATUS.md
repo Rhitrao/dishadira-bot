@@ -1,6 +1,11 @@
 # STATUS
 Updated: 2026-12-01 (Ticket 68: pass thank-you)
 
+## Ticket 69 (branch tarot-comforts, on top of ticket 68, CONTRACT v37, no migration)
+Rohit, 1 Dec 2026, 05:10: "Think of few more subtle things that we need that improves things and continue building".
+- New-day reload on visibilitychange; double-tap guard on start and pick (a double tap on "turn them over" showed an error and reloaded); card names as alt text; a pass's last two days said plainly.
+- **Checks**: typecheck clean; tarothome 13/13; checked in a browser that cards carry names and back navigation still works.
+
 ## Overnight, 30 Nov – 1 Dec: how to merge
 PRs #81 → #82 → #83 → #84 → #85 → #86 → #87, in that order (each branch is built on the one before; GitHub shows only the new part once the earlier one is merged). CI is green on the latest commit of every branch; the Android app builds on each, the iOS app on the top one. Then Deploy → test (applies 0029 and 0030), try it, then the docs/GO-LIVE.md §20 steps and Deploy → live.
 

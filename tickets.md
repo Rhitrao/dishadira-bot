@@ -845,3 +845,10 @@ Rohit, 30 Nov 2026 (more tickets overnight). Branch tarot-receipt (on top of tic
 1. **tellTarotPayer** (src/tarot/passes.ts): one text in English or Hindi, inside the 24-hour window only, once per order; called from the webhook, the page's check and the cron when a pass starts.
 - Tests: tarotpasses.test.ts (once, the words, the link; outside the window nothing is sent and no attention is raised).
 
+### Ticket 69: small comforts
+Rohit, 1 Dec 2026, 05:10: "Think of few more subtle things that we need that improves things and continue building". Branch tarot-comforts (on top of ticket 68), CONTRACT v37, no migration.
+1. **New day**: the page notices the IST day turned while it was open and reloads (fresh card and messages).
+2. **Double taps**: a pile or "turn them over" tapped twice no longer shows "Something went wrong".
+3. **Screen readers**: card pictures carry the card's name.
+4. **Pass's last days**: "Your pass ends tomorrow, 9:30 am", nothing pushier.
+
