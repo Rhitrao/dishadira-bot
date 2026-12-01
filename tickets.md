@@ -784,7 +784,7 @@ Rohit, 25 Nov 2026, on the app plan: "start now". Step one of the plan's groundw
 - Not in this ticket: Google Play billing for Plus, the release key and Play listing, offline cards, the home-screen widget, iOS.
 - Tests: codes (alphabet, spread, once, secret, expiry, ceiling); the routes (start, poll, cookie, Origin); delete account; the chat (link, old code, first message, game off).
 
-## Ticket 61: the tarot home screen, free readings and passes, history, tester PIN, voice and layout fixes
+### Ticket 61: the tarot home screen, free readings and passes, history, tester PIN, voice and layout fixes
 Rohit, 26 Nov 2026, eleven asks after trying the Android app (screenshot). Branch tarot-home, migration 0029_tarot_home, CONTRACT v29.
 1. **Themes on home**, each with **Today's message** (one free card per theme per day) and an "Ask the cards" button to its spreads.
 2. **Free and paid**: the daily card and messages always free; the first reading in each theme free once; then a pass (table only; "Passes open soon"; 402 from the API). Testers unlimited.
@@ -795,3 +795,12 @@ Rohit, 26 Nov 2026, eleven asks after trying the Android app (screenshot). Branc
 7. **Page**: sticky top bar with a big back button, safe-area padding, the voice fetched early and stopped when hidden; the app's system bars.
 - Not in this ticket: selling passes (Razorpay on the web, Google Play billing in the app), WhatsApp or email one-time codes, the ₹888 session price.
 - Tests: test/tarothome.test.ts (messages, access, passes, history delete, wipe, PIN, email, love spreads, page pieces); tarot.test.ts and tarotprofile.test.ts updated.
+
+### Ticket 62: tarot passes on the website (Razorpay)
+Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live", after the pass proposal of 26 Nov. Branch tarot-passes, migration 0030_tarot_orders, CONTRACT v30.
+1. **Plans**: 1 day ₹11, 11 days ₹55, 33 days ₹111, 111 days ₹333; paid once, never renewed; passes add up.
+2. **Buying**: /tarot/api/pass/buy makes a Razorpay payment link with our "tp_" reference and a callback to /tarot?paid=…; /api/pass/check reads it on return; the webhook and the cron do the same. One pass per paid order, exact amount only.
+3. **Not in the app**: no prices or buying inside the Android/iOS app (user agent DishaDiraApp); passes bought on the web count there.
+4. **Flag** TAROT_PASSES: test "true", live "false" until Razorpay confirms tarot passes are covered by the live account.
+- Not in this ticket: Google Play billing in the app, refunds from the console, GST invoices.
+- Tests: test/tarotpasses.test.ts (plans, link, callback, webhook once, return check, cron, stacking, underpayment, expiry, limits, app and flag off).

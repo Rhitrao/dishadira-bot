@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { Env } from "../env";
 import { iso } from "../slots";
+import { applyTarotPay, isTarotLink } from "../tarot/passes";
 import { applyStatus } from "./apply";
 import { applyRefundEvent } from "./refund";
 import { razorpay } from "./razorpay";
@@ -28,6 +29,7 @@ export async function razorpayWebhook(c: C, provider: PaymentProvider = razorpay
   }
   try {
     if (refund) await applyRefundEvent(c.env, refund.refundId, refund.status);
+    else if (isTarotLink(ev!.linkId)) await applyTarotPay(db, ev!); // ticket 62: a tarot pass, not a booking
     else await applyStatus(c.env, provider, ev!);
     await db.prepare("UPDATE events SET status = 'PROCESSED', error = NULL, processed_at = ?2 WHERE provider = 'razorpay' AND event_key = ?1").bind(key, iso(Date.now())).run();
     return c.text("ok");

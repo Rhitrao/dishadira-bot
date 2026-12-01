@@ -62,6 +62,9 @@ export type Env = {
   // Ticket 59: "true" reads that explanation aloud with Workers AI (Deepgram Aura 2) through the AI binding; anything else: the page uses the
   // phone's own voice. Top level and live "false", test "true".
   TAROT_VOICE?: string;
+  // Ticket 62 (CONTRACT v30): "true" sells tarot passes on the website through Razorpay payment links (never inside the Android or iOS
+  // app); anything else: the passes screen says "Passes open soon". Top level and live "false", test "true".
+  TAROT_PASSES?: string;
   // Ticket 59: the Workers AI binding ([ai] in wrangler.toml), used only for the tarot voice.
   AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
   // Minutes after a person's last message that their chat text is wiped: live "10080" (7 days), test "10".
