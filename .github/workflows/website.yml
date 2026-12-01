@@ -1,0 +1,44 @@
+name: Website
+# Ticket 75. Manual only: publishes site/ (disha-dira.com) to its Cloudflare Pages project.
+# "preview" gives a private preview address to look at first; "live" replaces disha-dira.com.
+# Every run also saves the site as a download (Artifacts → website), which can be uploaded by hand in Cloudflare instead.
+on:
+  workflow_dispatch:
+    inputs:
+      where:
+        description: Preview first, or live on disha-dira.com
+        type: choice
+        options: [preview, live]
+        default: preview
+      project:
+        description: Cloudflare Pages project name (Cloudflare → Workers & Pages → the project that has disha-dira.com)
+        type: string
+        default: disha-dira
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run test/site.test.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: site/
+      - name: Publish (${{ inputs.where }})
+        run: npx wrangler pages deploy site --project-name "${{ inputs.project }}" --branch "${{ inputs.where == 'live' && 'main' || 'preview' }}" --commit-dirty=true

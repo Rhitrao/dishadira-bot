@@ -273,3 +273,19 @@ Before you run **Deploy → live** (in this order):
 **Deploy → live** applies migrations 0025–0030. Then send TAROT from your own phone to the live number and play once.
 
 **How to pause it.** Set `TAROT_GAME = "false"` under `[env.live.vars]` and Deploy → live: /tarot becomes a 404 and TAROT goes back to the CARD test. Readings stay in the database (and are wiped on the usual 90 days).
+
+### 21. The new website and the Karmic Coaching launch (tickets 75 and 76)
+**The website (ticket 75)** now lives in `site/` and is published by **Actions → Website**.
+- [ ] 1. Find the Pages project: Cloudflare → **Workers & Pages** → the project whose **Custom domains** shows `disha-dira.com`. Note its name.
+- [ ] 2. If that project says **"Connected to Git"**, wrangler cannot publish to it: create a new Pages project instead (**Create → Pages → Upload assets**, name `disha-dira-site`, upload the `website` download from step 4), then move the `disha-dira.com` custom domain from the old project to the new one. If it was made by uploading files, use it as it is.
+- [ ] 3. The `CLOUDFLARE_API_TOKEN` GitHub secret needs **Account → Cloudflare Pages → Edit** as well as its Workers rights (My Profile → API Tokens → edit the token → add the permission). Nothing else changes.
+- [ ] 4. **Actions → Website → where: preview**, project name from step 1. Open the preview address it prints (`https://preview.<project>.pages.dev`), on your phone too.
+- [ ] 5. If it looks right: **Actions → Website → where: live**. Check disha-dira.com, the six policy pages and that the "Book a call" and "Draw today's card" buttons open WhatsApp.
+- If the workflow can't publish: download **Artifacts → website** from the run and upload it by hand (Pages project → **Create deployment**).
+- Meta's domain check tag and the Udyam number are kept on every page; Razorpay and Meta read them.
+
+**The launch (ticket 76)**: `KARMIC_FRONT_DOOR` and `NEW_SERVICES` "true" on live, the same day the website goes live:
+- [ ] 6. In live /app → **Settings → Services**, turn on only the services Amma will take from day one, with her prices and daily limits.
+- [ ] 7. Merge ticket 76, **Deploy → live**, then from your own phone send "Hi" to the live number: the topic menu, the Karmic Clarity Call and (if you turned any on) the services.
+- [ ] 8. Same day: WhatsApp Business profile, Instagram bio and Facebook page say "Karmic Coaching for women with Shantha Rao" and link disha-dira.com.
+- **How to pause it**: set either flag back to "false" under `[env.live.vars]` and Deploy → live; the menus go back exactly as before.

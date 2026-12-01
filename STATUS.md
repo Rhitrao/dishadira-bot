@@ -1,8 +1,17 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 68: pass thank-you)
+Updated: 2026-12-01 (Ticket 75: the website for Karmic Coaching)
 
 
 
+
+## Ticket 75 (branch website-karmic, from main a18f04e, CONTRACT v43, no migration, no Worker change)
+Rohit, 1 Dec 2026, 12:48: launch Shantha Rao as a karmic coach, upgrade the website in the tarot/coach look, target women.
+- **site/**: disha-dira.com rebuilt as static files (home + about, contact, terms, privacy, refund, delivery, 404, robots, sitemap, _headers, og.jpg 1200×630). Home written for women; the facts are those already on disha-dira.com and /coach (no new years, titles, results or reviews). The old site's Google Ads placeholder script is gone; Meta's domain-verification tag is kept.
+- **Policies**: terms and refund now cover the pathways and the ₹111 every 30 days autopay plan (cancel any time, access to the end of the paid days, no part refunds, charged-but-not-started refunded); privacy adds Disha Dira Tarot (GO-LIVE §20 wording, updated for autopay), the "Came for" topic and the unkept screening answers.
+- **.github/workflows/website.yml**: manual; preview or live; needs the Pages project name and Pages:Edit on CLOUDFLARE_API_TOKEN (GO-LIVE §21). Saves the site as a download every run.
+- **Checks**: typecheck clean; test/site.test.ts 5/5 (and it fails on a broken link, tried); pages looked at in Chromium at 390 px and 1280 px, no sideways scroll, no failed requests.
+- **Open questions**: which Pages project serves disha-dira.com, and whether it is connected to Git (GO-LIVE §21 step 2); Hindi pages (not in this ticket); whether "Is this only for women?" (anyone 18+ may book) is the answer Rohit wants.
+- **Next step**: ticket 76, the live flags for the launch.
 
 ## Ticket 74 (branch tarot-autopay, from main f159338, migration 0031_tarot_subs, CONTRACT v42)
 Rohit, 1 Dec 2026, 11:15: "lets keep 111 for 30 days as the only option with autopay … till they choose to consiously cancel".

@@ -1,0 +1,172 @@
+/* disha-dira.com: Karmic Coaching with Shantha Rao. Same look as the karmic coach page (/coach) and the tarot game. */
+@font-face{font-family:"Jost";font-weight:400;font-display:swap;src:url(/fonts/jost-latin-400.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-weight:500;font-display:swap;src:url(/fonts/jost-latin-500.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-weight:500;font-display:swap;src:url(/fonts/cormorant-garamond-latin-500.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-weight:600;font-display:swap;src:url(/fonts/cormorant-garamond-latin-600.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans Devanagari";font-weight:400;font-display:swap;src:url(/fonts/noto-sans-devanagari-400.woff2) format("woff2")}
+
+:root{--cream:#fbf6ee;--paper:#fffdf8;--ink:#1d1640;--soft:#4b4569;--mist:#6f6987;--gold:#b8873b;--gold2:#d9b56c;--rose:#9b3d4a;--rose2:#7f2f3b;--night:#140f2e;--line:rgba(29,22,64,.12);--blush:#f6e6e4}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.62 Jost,"Noto Sans Devanagari",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 .5em;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(2.35rem,7.4vw,3.9rem)}
+h2{font-size:clamp(1.95rem,5.6vw,2.8rem)}
+h3{font-size:1.45rem}
+p{text-wrap:pretty}
+em{font-style:italic;color:var(--rose)}
+a{color:var(--rose)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+img{max-width:100%}
+.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;z-index:20;background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:10;background:rgba(251,246,238,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Cormorant Garamond",serif;font-size:1.35rem;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:50%}
+.top nav{display:none}
+.top nav a{color:var(--soft);text-decoration:none;font-size:.92rem}
+.top nav a:hover{color:var(--rose)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;background:var(--rose);color:#fff8ef;font:500 1.02rem Jost,sans-serif;text-decoration:none;text-align:center;box-shadow:0 14px 30px -14px rgba(155,61,74,.7);transition:background .18s,transform .1s}
+.btn:hover{background:var(--rose2)}.btn:active{transform:translateY(1px)}
+.btn.small{min-height:40px;padding:0 18px;font-size:.92rem;box-shadow:none}
+.btn.gold{background:var(--gold);box-shadow:0 14px 30px -14px rgba(184,135,59,.8)}.btn.gold:hover{background:#a5762f}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(29,22,64,.35);box-shadow:none}.btn.ghost:hover{background:var(--paper)}
+.under{font-size:.86rem;color:var(--mist);margin:.7em 0 0}
+.pill{display:inline-block;border:1px solid rgba(155,61,74,.35);color:var(--rose);border-radius:999px;padding:4px 14px;font-size:.82rem;letter-spacing:.02em;background:#fff}
+.eyebrow{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--rose);margin:0 0 .8em;font-weight:500}
+section{padding:72px 0}
+
+/* hero */
+.hero{padding:40px 0 56px;background:radial-gradient(90% 60% at 100% 0%,#efe2f2 0%,rgba(239,226,242,0) 60%),radial-gradient(70% 50% at 0% 100%,#f7e6cf 0%,rgba(247,230,207,0) 60%)}
+.hero .grid{display:grid;gap:36px;align-items:center}
+.hero p.lead{font-size:1.12rem;color:var(--soft);max-width:34em}
+.ticks{list-style:none;padding:0;margin:20px 0 26px}
+.ticks li{position:relative;padding:5px 0 5px 28px;color:var(--soft)}
+.ticks li:before{content:"✦";position:absolute;left:4px;color:var(--gold)}
+.ticks b{color:var(--ink);font-weight:500}
+.portrait{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:4/5;max-width:440px;justify-self:center;width:100%;background:radial-gradient(80% 60% at 50% 30%,#3a2a66 0%,#1a1433 70%);box-shadow:0 40px 80px -40px rgba(29,22,64,.6)}
+.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.namecard{position:absolute;left:18px;right:18px;bottom:18px;background:var(--paper);border-radius:18px;padding:14px 18px;box-shadow:0 18px 40px -20px rgba(0,0,0,.5)}
+.namecard b{display:block;font-family:"Cormorant Garamond",serif;font-size:1.5rem;font-weight:600}
+.namecard span{font-size:.88rem;color:var(--mist)}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-top:8px}
+.facts div{background:var(--paper);padding:18px}
+.facts b{display:block;font-family:"Cormorant Garamond",serif;font-size:1.6rem;font-weight:600;line-height:1.05}
+.facts span{font-size:.86rem;color:var(--mist)}
+
+/* cards */
+.cards{display:grid;gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:24px}
+.card .n{float:right;font-family:"Cormorant Garamond",serif;color:var(--mist)}
+.card .ic{font-size:1.4rem;color:var(--rose);line-height:1}
+.card h3{margin-top:.4em}
+.card p{color:var(--soft);margin:.3em 0 0}
+.quote-line{font-family:"Cormorant Garamond",serif;font-size:clamp(1.6rem,4.6vw,2.2rem);line-height:1.25;text-align:center;max-width:22em;margin:0 auto}
+
+/* dark band */
+.dark{background:var(--night);color:#f3ecdf}
+.dark h2,.dark h3{color:#fbf4e6}.dark .eyebrow{color:var(--gold2)}.dark em{color:var(--gold2)}
+.dark p.sub{color:#c9c2dc;max-width:34em}
+.phase{border:1px solid rgba(217,181,108,.25);border-radius:22px;padding:26px;background:rgba(255,255,255,.03)}
+.phase .num{font-family:"Cormorant Garamond",serif;font-size:3.2rem;line-height:1;color:var(--gold2)}
+.phase h3{margin:.35em 0 .3em}.phase p{color:#c9c2dc;margin:0}.phase .tags{margin-top:14px;font-size:.86rem;color:var(--gold2)}
+
+/* daily card */
+#daily{overflow:hidden}
+.daily{display:grid;gap:34px;align-items:center}
+.fan{position:relative;height:330px;max-width:420px;width:100%;justify-self:center}
+.fan img{position:absolute;bottom:0;left:50%;width:150px;border-radius:12px;box-shadow:0 24px 44px -22px rgba(20,15,46,.7);border:5px solid #fffdf8;transform-origin:50% 120%}
+.fan img:nth-child(1){transform:translateX(-50%) rotate(-14deg) translateX(-62px)}
+.fan img:nth-child(2){transform:translateX(-50%) translateY(-18px);z-index:2}
+.fan img:nth-child(3){transform:translateX(-50%) rotate(14deg) translateX(62px)}
+.free{display:inline-block;background:var(--gold);color:#fff;border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:500;margin-left:6px;vertical-align:middle}
+
+/* coach */
+.guide{display:grid;gap:32px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.chips span{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 12px;font-size:.84rem}
+blockquote{margin:22px 0 0;padding:6px 0 6px 20px;border-left:2px solid var(--rose);font-family:"Cormorant Garamond",serif;font-style:italic;font-size:1.45rem;line-height:1.35}
+blockquote cite{display:block;font:400 .9rem Jost,sans-serif;font-style:normal;color:var(--mist);margin-top:8px}
+
+/* fit */
+.fit{display:grid;gap:16px}.fit .card h3{font-size:1.3rem;margin-top:0}
+.fit ul{list-style:none;padding:0;margin:10px 0 0}
+.fit li{padding:7px 0 7px 28px;position:relative;color:var(--soft);border-top:1px solid var(--line)}
+.fit li:first-child{border-top:0}
+.yes li:before{content:"✓";position:absolute;left:4px;color:#3d7a55;font-weight:600}
+.no li:before{content:"✕";position:absolute;left:5px;color:var(--rose)}
+
+/* steps */
+.steps{counter-reset:s;display:grid;gap:16px}
+.step{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:24px 24px 24px 76px;position:relative}
+.step:before{counter-increment:s;content:counter(s);position:absolute;left:22px;top:22px;width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-family:"Cormorant Garamond",serif;font-size:1.3rem}
+.step h3{margin:0 0 .2em}
+.step p{color:var(--soft);margin:.2em 0 0}
+
+/* prices */
+.prices{background:var(--paper);border:1px solid var(--line);border-radius:28px;padding:28px;max-width:620px;margin:0 auto;box-shadow:0 30px 60px -40px rgba(29,22,64,.45)}
+.row{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row b{font-weight:500}.row small{display:block;color:var(--mist);font-size:.84rem}
+.row .p{font-family:"Cormorant Garamond",serif;font-size:1.5rem;font-weight:600;white-space:nowrap}
+.row.main .p{color:var(--rose);font-size:2.1rem}
+
+/* questions */
+details{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:0 20px;margin:10px 0}
+summary{cursor:pointer;list-style:none;padding:18px 28px 18px 0;font-weight:500;position:relative}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";position:absolute;right:0;top:14px;font-size:1.4rem;color:var(--rose)}
+details[open] summary:after{content:"–"}
+details p{margin:0 0 18px;color:var(--soft)}
+.end{text-align:center;background:radial-gradient(80% 70% at 50% 100%,#f3dfc6 0%,rgba(243,223,198,0) 70%)}
+
+/* footer and dock */
+footer.site{background:var(--night);color:#c9c2dc;padding:44px 0 120px;font-size:.88rem}
+footer.site b{color:#fbf4e6;font-family:"Cormorant Garamond",serif;font-size:1.4rem;font-weight:600}
+footer.site a{color:var(--gold2)}
+footer.site .links{line-height:2}
+footer.site .fine{font-size:.8rem;color:#a7a0bd;max-width:62em}
+.dock{position:fixed;left:12px;right:12px;bottom:12px;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:8px 8px 8px 20px;box-shadow:0 20px 40px -18px rgba(29,22,64,.45)}
+.dock span{font-size:.9rem;line-height:1.25;flex:1;min-width:0}
+.dock .face{width:44px;height:44px;border-radius:50%;margin-left:-12px;flex:0 0 auto}
+.dock b{font-family:"Cormorant Garamond",serif;font-size:1.2rem}
+
+/* policy pages */
+.doc{padding:48px 0 72px}
+.doc .wrap{max-width:760px}
+.doc h1{font-size:clamp(2.1rem,6vw,3rem)}
+.doc h2{font-size:1.7rem;margin:1.6em 0 .4em}
+.doc p,.doc li{color:var(--soft)}
+.doc li{margin:.35em 0}
+.doc .updated{color:var(--mist);font-size:.9rem}
+.doc .short{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:14px;padding:16px 20px;margin:20px 0}
+.doc .short p{margin:0;color:var(--ink)}
+.doc dl{margin:20px 0}
+.doc dl div{padding:14px 0;border-top:1px solid var(--line)}
+.doc dt{font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--rose);font-weight:500}
+.doc dd{margin:.2em 0 0;color:var(--soft)}
+
+@media (min-width:820px){
+  .top nav{display:flex;gap:22px;margin-left:auto;margin-right:8px}
+  .hero .grid{grid-template-columns:1.1fr .9fr}
+  .facts{grid-template-columns:repeat(4,1fr)}
+  .cards.four{grid-template-columns:repeat(2,1fr)}
+  .cards.three{grid-template-columns:repeat(3,1fr)}
+  .cards.six{grid-template-columns:repeat(3,1fr)}
+  .guide{grid-template-columns:.85fr 1.15fr}
+  .daily{grid-template-columns:1fr 1fr}
+  .fit{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:repeat(3,1fr)}
+  .dock{left:auto;right:24px;bottom:24px;max-width:430px}
+  footer.site{padding-bottom:56px}
+}
+@media (min-width:560px) and (max-width:819px){.cards.six{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:440px){.dock{padding-left:16px}.dock b{font-size:1.05rem;white-space:nowrap}.dock span{font-size:.84rem}}
+@media (max-width:380px){.fan img{width:124px}.fan{height:280px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+@media print{.top,.dock{display:none}body{background:#fff}}
