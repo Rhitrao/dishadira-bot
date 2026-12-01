@@ -394,6 +394,7 @@ export const tarotWipeStmts = (db: D1Database, convId: number): D1PreparedStatem
   db.prepare("DELETE FROM tarot_messages WHERE conversation_id = ?1").bind(convId), // ticket 61
   db.prepare("DELETE FROM tarot_free WHERE conversation_id = ?1").bind(convId),
   db.prepare("DELETE FROM tarot_passes WHERE conversation_id = ?1").bind(convId),
+  db.prepare("UPDATE tarot_subs SET cancel_reason = NULL WHERE conversation_id = ?1").bind(convId), // ticket 76: the payment record stays, their words go
 ];
 
 // The daily wipe: everything of a person whose last reading is older than KEEP_DAYS, and expired logins and sessions.

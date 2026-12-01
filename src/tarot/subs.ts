@@ -10,6 +10,8 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { config } from "../config";
 import type { Env } from "../env";
 import { contactFor, keyMode } from "../pay/razorpay";
+import { sendMessage } from "../send";
+import { istDay } from "../slots";
 import { botAudit } from "../safety";
 
 export const SUB = { paise: 11_100, days: 30, plan: "sub30", totalCycles: 120, grace: 86_400_000 } as const;
@@ -218,4 +220,56 @@ export async function reconcileSubs(env: Env, nowMs = Date.now()): Promise<numbe
     }
   }
   return n;
+}
+
+// Ticket 76: why a person cancelled, if they choose to say (four plain choices and, optionally, their own words).
+export const CANCEL_REASONS = ["price", "unused", "fit", "other"] as const;
+export async function saveCancelReason(db: D1Database, convId: number, reason: string, words: string): Promise<boolean> {
+  if (!(CANCEL_REASONS as readonly string[]).includes(reason)) return false;
+  const s = await latestSub(db, convId);
+  if (!s || !s.cancelled_at) return false;
+  const clean = words.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+  await db.prepare("UPDATE tarot_subs SET cancel_reason = ?2 WHERE id = ?1").bind(s.id, clean ? `${reason}: ${clean}` : reason).run();
+  return true;
+}
+
+// Ticket 76: the plan was shown (the card after a reading, or the plan screen): one count per day, for the owner's numbers.
+export const EVENTS = ["plan_card", "plan_screen"] as const;
+export async function countEvent(db: D1Database, what: string, nowMs = Date.now()): Promise<boolean> {
+  if (!(EVENTS as readonly string[]).includes(what)) return false;
+  await db.prepare("INSERT INTO tarot_events (day, what, n) VALUES (?1, ?2, 1) ON CONFLICT (day, what) DO UPDATE SET n = n + 1").bind(istDay(nowMs), what).run();
+  return true;
+}
+
+// Ticket 76: a calm note three days before a renewal, on WhatsApp, only inside the 24-hour window (a free reply-time message, never a
+// template), once per cycle. Banks and UPI apps send their own notice too; this one says how to cancel, in plain words.
+const REMIND = {
+  en: (when: string, rupees: number, url: string) => `A gentle note: your Disha Dira Tarot plan renews on ${when} for ₹${rupees}, by autopay. Nothing to do if you would like to keep it.\n\nTo cancel, open your cards and tap Your plan, then Cancel autopay: ${url}`,
+  hi: (when: string, rupees: number, url: string) => `एक छोटी सी सूचना: आपका Disha Dira Tarot प्लान ${when} को ₹${rupees} में ऑटोपे से रिन्यू होगा। इसे जारी रखना हो तो कुछ करने की ज़रूरत नहीं।\n\nरद्द करने के लिए अपने कार्ड खोलिए, Your plan पर टैप कीजिए, फिर Cancel autopay: ${url}`,
+};
+export async function remindRenewals(env: Env, nowMs = Date.now()): Promise<number> {
+  const base = (env.PUBLIC_URL ?? "").trim().replace(/\/$/, "");
+  if (!/^https:\/\//.test(base)) return 0;
+  const rows = await env.DB
+    .prepare(
+      `SELECT s.id, s.conversation_id AS conv, s.current_end AS endAt, s.paid_count AS paid, c.locale, c.last_user_at AS lastUserAt
+       FROM tarot_subs s JOIN conversations c ON c.id = s.conversation_id
+       WHERE s.status IN ('active', 'pending') AND s.cancelled_at IS NULL AND s.paid_count > s.reminded_cycle AND s.current_end > ?1 AND s.current_end <= ?2
+       ORDER BY s.current_end LIMIT 20`,
+    )
+    .bind(iso(nowMs), iso(nowMs + 3 * 86_400_000))
+    .all<{ id: number; conv: number; endAt: string; paid: number; locale: string | null; lastUserAt: string | null }>();
+  let sent = 0;
+  for (const r of rows.results) {
+    if (!r.lastUserAt || nowMs - Date.parse(r.lastUserAt) >= config.windowHours * 3_600_000) continue;
+    const hi = r.locale === "hi";
+    const when = new Date(r.endAt).toLocaleDateString(hi ? "hi-IN" : "en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+    const text = REMIND[hi ? "hi" : "en"](when, SUB.paise / 100, `${base}/tarot`);
+    const res = await sendMessage(env, r.conv, { type: "text", text }, `tarot-renew:${r.id}#${r.paid}`).catch(() => "FAILED" as const);
+    if (res === "SENT") {
+      await env.DB.prepare("UPDATE tarot_subs SET reminded_cycle = ?2 WHERE id = ?1").bind(r.id, r.paid).run();
+      sent++;
+    }
+  }
+  return sent;
 }
