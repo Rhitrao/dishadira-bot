@@ -3,7 +3,9 @@
 // person's own readings; the voice comes from Workers AI when it is on, and is a 404 (the phone's voice) when it is off. Synthetic data only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../src/index";
-import { audioBytes, plainStory, speakable, storyIsSafe, STORY } from "../src/tarot/story";
+import { audioBytes, plainStory, speakable, storyIsSafe, STORY, VOICE_PART_CHARS, voiceParts } from "../src/tarot/story";
+import { APP_JS, pageHtml } from "../src/tarot/page";
+import { MANIFEST } from "../src/tarot/web";
 import { finishReading, newLoginLink, readingById, saveProfile, startReading } from "../src/tarot/store";
 import { Wa } from "./wa";
 
@@ -109,3 +111,37 @@ describe("the voice", () => {
     expect(speakable('You asked: "Why?"\n\nBreathe.')).toBe("You asked: Why? … Breathe.");
   });
 });
+
+describe("ticket 72: the voice in short parts, the coach, and no names", () => {
+  it("cuts a reading into parts of about 400 characters, at paragraph or sentence ends", () => {
+    const para = (n: number) => Array.from({ length: n }, (_, i) => `Sentence ${i} is here.`).join(" ");
+    const parts = voiceParts([para(5), para(5), para(40), "Last."].join("\n\n"));
+    expect(parts.length).toBeGreaterThanOrEqual(3);
+    for (const p of parts) expect(p.length).toBeLessThanOrEqual(VOICE_PART_CHARS);
+    expect(parts.join(" ").replace(/\s+/g, " ")).toBe([para(5), para(5), para(40), "Last."].join(" "));
+    expect(voiceParts("Short.")).toEqual(["Short."]);
+  });
+  it("serves part n with the number of parts, and a moment of silence for the tap", async () => {
+    const { cookie, readingId } = await person();
+    const run = vi.fn(async () => new Uint8Array([0x49, 0x44, 0x33]));
+    const r0 = await get(`/tarot/api/voice/${readingId}?part=0`, cookie, { TAROT_VOICE: "true", AI: { run } });
+    expect(r0.status).toBe(200);
+    const total = Number(r0.headers.get("X-Parts"));
+    expect(total).toBeGreaterThanOrEqual(1);
+    expect((await get(`/tarot/api/voice/${readingId}?part=${total}`, cookie, { TAROT_VOICE: "true", AI: { run } })).status).toBe(404);
+    expect((await get(`/tarot/api/voice/${readingId}?part=-1`, cookie, { TAROT_VOICE: "true", AI: { run } })).status).toBe(404);
+    const sil = await get("/tarot/web/silence.mp3", "");
+    expect(sil.headers.get("Content-Type")).toBe("audio/mpeg");
+    expect((await sil.arrayBuffer()).byteLength).toBeGreaterThan(100);
+  });
+  it("names no one and shows no price in the game; the coach page says where the price and name are shown", () => {
+    for (const text of [APP_JS, pageHtml("910000000000"), MANIFEST]) {
+      expect(text).not.toMatch(/Shantha|शांता|₹99/);
+    }
+    expect(APP_JS).toContain("function showCoach()");
+    expect(APP_JS).toContain("Your coach's name, the time and the price are shown on WhatsApp before you pay.");
+    expect(APP_JS).not.toContain("% lit");
+    expect(APP_JS).toContain(" of 78 cards");
+  });
+});
+

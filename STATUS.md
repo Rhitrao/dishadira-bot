@@ -1,6 +1,16 @@
 # STATUS
 Updated: 2026-12-01 (Ticket 68: pass thank-you)
 
+
+## Ticket 72 (branch tarot-coach, from main 6ebc73e, CONTRACT v40, no migration)
+Rohit, 1 Dec 2026, 09:27 (screenshots from his phone; #81–#90 were merged at 07:28 and deployed to test at 08:13).
+- **Names and prices out of the game** (page.ts login line, meta and Open Graph text, web.ts manifest, bot.ts TAROT message, story.ts brief). **coachBox()** after readings, on the passes screen and on home; **showCoach()**: the karmic coach page (facts from disha-dira.com only: certified Pranic Healer, MCKS Pranic Healing®, many years in Bengaluru, no-touch, by phone, English/Hindi, her website quote shown as "Your coach"; plus tarot, Akashic Records and Moksha Patam from the Understand pathway). "Book a first call on WhatsApp" opens the bot's usual booking, which shows the name and ₹99 before payment.
+- **Header**: chips say "N days in a row" and "N of 78 cards" and explain on a tap; the moon line says "Waning moon · a time to rest and let go" (no quarter names or percentages).
+- **Voice**: story.ts voiceParts (≤420 characters) and SILENCE_MP3; api.ts /api/voice/<id>?part=n with X-Parts, cached per part; page.ts one player unlocked from the tap, parts fetched ahead, phone voice after 6 s. Checked in Chromium with autoplay limits on: Preparing… → Pause (part 0, part 1 fetched while it played) → Listen.
+- Not checked: how long Workers AI takes on the test Worker, or whether the Free plan's daily allowance is used up (either one would explain the long "Preparing…"; the 6-second switch to the phone's voice now covers both).
+- **Checks**: typecheck clean; tarotstory 10/10, tarot 19/19, tarothome 15/15, tarotpasses 8/8, tarotapp 9/9 (one at a time). Looked at the home header and the coach page at phone width.
+- **For Rohit**: the Play listing doc still says "with Shantha Rao" in its short and full descriptions; updated in the doc on 1 Dec to match.
+
 ## Ticket 71 (branch tarot-oops, on top of ticket 70, CONTRACT v39, no migration)
 - POST /tarot/api/oops and the page's report(): errors to the Worker's logs and audit_log (TAROT_PAGE_ERROR, 50 a day, digits masked). Checked in a browser: a broken state and a thrown error each arrived as a report; the page said "Something went wrong" with Reload.
 - **Found on the way and fixed on ticket 65's branch (PR #84), carried up**: the back-button code had reused the name BACK, the card back's picture, so face-down cards would have drawn blank; a test now fails on any name declared twice. Also removed 9 generated iOS files that slipped into #84.

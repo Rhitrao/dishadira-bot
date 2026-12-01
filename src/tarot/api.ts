@@ -8,7 +8,7 @@
 //   POST /tarot/api/check       is a typed question one we can read for (not a crisis, a prediction of health or death, a spell)
 //   POST /tarot/api/pick        the cards picked from the fan become the reading
 //   GET  /tarot/api/story/<id>  "What this means for you": the reading in plain words (ticket 59)
-//   GET  /tarot/api/voice/<id>  the same words read aloud (MP3), or 404 when the voice is off (the page then uses the phone's voice)
+//   GET  /tarot/api/voice/<id>?part=<n>  the same words read aloud, one short part (MP3; X-Parts = how many), or 404 when the voice is off
 //   POST /tarot/api/note        the person's own note on a reading
 //   POST /tarot/api/code/start  a WhatsApp login code for this device (ticket 60); /code/poll asks whether it has been sent yet
 //   POST /tarot/api/account/delete  everything the game keeps about the person (ticket 60; the app stores require it)
@@ -32,7 +32,7 @@ import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passe
 import { botAudit, detectSafety } from "../safety";
 import { classifyWithoutAI, readingSafety } from "../gate";
 import { insights, personalLines, type Insights } from "./profile";
-import { aiStory, plainStory, tarotVoiceOn, voiceMp3 } from "./story";
+import { aiStory, plainStory, SILENCE_MP3, tarotVoiceOn, voiceMp3, voiceParts } from "./story";
 import { cardView, isSpread, isTheme, spreadFits, SPREADS, summarize, THEMES, type Drawn, type SpreadId, type ThemeId } from "./reading";
 import {
   activePass, deleteHistory, markFreeUsed, pinLogin, testerNumbers, themeAccess, todayMessages, FREE_READINGS_PER_THEME,
@@ -75,6 +75,7 @@ tarot.get("/art/:file", (c) => {
 // Ticket 70: the web app's manifest, its icons and the link preview picture.
 tarot.get("/manifest.webmanifest", () => new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=86400" } }));
 tarot.get("/web/:file", (c) => {
+  if (c.req.param("file") === "silence.mp3") return new Response(SILENCE_MP3, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=604800" } }); // ticket 72
   const body = Object.hasOwn(WEB_FILES, c.req.param("file") ?? "") ? WEB_FILES[c.req.param("file")!] : undefined;
   if (!body) return c.text("Not found", 404);
   return new Response(body, { headers: { "Content-Type": c.req.param("file")!.endsWith(".jpg") ? "image/jpeg" : "image/png", "Cache-Control": "public, max-age=604800" } });
@@ -306,24 +307,29 @@ tarot.get("/api/voice/:id", async (c) => {
   if (conv === null) return c.json({ error: "login" }, 401);
   if (!tarotVoiceOn(c.env)) return c.json({ error: "off" }, 404);
   const id = Number(c.req.param("id"));
-  if (!Number.isInteger(id) || id < 1) return c.json({ error: "bad" }, 404);
-  const key = new Request(`https://tarot-voice.internal/${conv}/${id}`);
+  const part = Number(c.req.query("part") ?? "0");
+  if (!Number.isInteger(id) || id < 1 || !Number.isInteger(part) || part < 0 || part > 11) return c.json({ error: "bad" }, 404);
+  // Ticket 72: one short part at a time; X-Parts says how many there are.
+  const key = new Request(`https://tarot-voice.internal/v2/${conv}/${id}/${part}`);
   const cache = typeof caches !== "undefined" ? (caches as unknown as { default: Cache }).default : null;
   const hit = cache ? await cache.match(key) : undefined;
-  if (hit) return new Response(hit.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400" } });
+  if (hit) return new Response(hit.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400", "X-Parts": hit.headers.get("X-Parts") ?? "1" } });
   const s = await storyFor(c, conv, id);
   if (!s) return c.json({ error: "bad" }, 404);
-  const mp3 = await voiceMp3(c.env, s.text);
+  const parts = voiceParts(s.text);
+  if (part >= parts.length) return c.json({ error: "bad" }, 404);
+  const mp3 = await voiceMp3(c.env, parts[part]);
   if (!mp3) return c.json({ error: "voice" }, 503);
+  const headers = { "Content-Type": "audio/mpeg", "X-Parts": String(parts.length) };
   if (cache) {
-    const put = cache.put(key, new Response(mp3, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "max-age=86400" } }));
+    const put = cache.put(key, new Response(mp3, { headers: { ...headers, "Cache-Control": "max-age=86400" } }));
     try {
       c.executionCtx.waitUntil(put);
     } catch {
       await put;
     }
   }
-  return new Response(mp3, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400" } });
+  return new Response(mp3, { headers: { ...headers, "Cache-Control": "private, max-age=86400" } });
 });
 
 tarot.post("/api/note", async (c) => {

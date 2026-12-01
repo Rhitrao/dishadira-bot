@@ -13,8 +13,8 @@ export const isTarotWord = (text: string): boolean => TAROT_WORDS.has(normalize(
 export const tarotGameOn = (env: Env) => env.TAROT_GAME === "true";
 
 const BODY: Record<Lang, string> = {
-  en: "Your daily tarot is ready: one calm reading a day, with Shantha Rao.\n\nThe button opens your private page. The link works once, for 15 minutes; send TAROT again any time for a new one.\n\nA reflection tool for calm moments. Not advice or prediction.",
-  hi: "आपका रोज़ का टैरो तैयार है: हर दिन एक शांत रीडिंग, शांता राव जी के साथ।\n\nबटन आपका निजी पेज खोलता है। लिंक एक बार, 15 मिनट तक चलता है; नया लिंक पाने के लिए कभी भी फिर से TAROT भेजिए।\n\nशांत पलों के लिए एक चिंतन का साधन। यह सलाह या भविष्यवाणी नहीं है।",
+  en: "Your daily tarot is ready: one calm reading a day.\n\nThe button opens your private page. The link works once, for 15 minutes; send TAROT again any time for a new one.\n\nA reflection tool for calm moments. Not advice or prediction.",
+  hi: "आपका रोज़ का टैरो तैयार है: हर दिन एक शांत रीडिंग।\n\nबटन आपका निजी पेज खोलता है। लिंक एक बार, 15 मिनट तक चलता है; नया लिंक पाने के लिए कभी भी फिर से TAROT भेजिए।\n\nशांत पलों के लिए एक चिंतन का साधन। यह सलाह या भविष्यवाणी नहीं है।",
 };
 const LABEL: Record<Lang, string> = { en: "Open your cards", hi: "अपने कार्ड खोलें" };
 

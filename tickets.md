@@ -865,3 +865,9 @@ Rohit, 1 Dec 2026 ("few more subtle things"). Branch tarot-oops (on top of ticke
 2. **Honest message**: a crash on loading says "Something went wrong" with Reload, instead of blaming the connection.
 - Why: the app's home-screen crash (found while making store screenshots) and the card-back name clash both showed only as "No connection" or a blank card.
 
+### Ticket 72: no names or prices in the game, a karmic coach page, plainer header, a faster voice
+Rohit, 1 Dec 2026, 09:27, with three phone screenshots: "1. The booking is still 99 and i dont want to show shantha raos name, I will then show at the time of payment that the booking is with Shantha Rao, (create a beautiful karmic coach profile, for people to be impressed and pay). 2. I DONT understand last quarter 60% and 32/78 3. It says preparing and takes too long for audio to load, not sure it works." Branch tarot-coach (from main 6ebc73e), CONTRACT v40, no migration.
+1. **No name, no price** in the game; **"Your karmic coach"** page from the website's own facts; booking on WhatsApp shows name and price before payment.
+2. **Header**: "✦ 6 days in a row", "9 of 78 cards" (tap to explain); moon line in plain words.
+3. **Voice**: short parts, first part fetched early, a player unlocked by the tap, the phone's voice after 6 seconds.
+
