@@ -62,6 +62,7 @@ export const CONSOLE = {
     title: (day: string) => `Cancel ${day}?`,
     effect:
       "Each person below gets a kind WhatsApp message: Shantha Rao is unwell and can't make it, with a button to pick a new time (free) or ask for a refund. Someone whose WhatsApp window is closed can't be messaged: they're listed for you to call. The day then becomes a day off.",
+    confirmEffect: "The messages go now, and the day becomes a day off.",
     willTell: "Gets the message",
     mustCall: "WhatsApp window closed: call her",
     none: "Nothing is booked that day. Confirming only marks it as a day off.",
@@ -78,6 +79,7 @@ export const CONSOLE = {
     title: (day: string) => `${day} रद्द करें?`,
     effect:
       "नीचे हर व्यक्ति को WhatsApp पर एक नरम संदेश जाएगा: शांता राव जी की तबीयत ठीक नहीं है, साथ में नया समय चुनने (मुफ़्त) या रिफ़ंड का बटन। जिनकी WhatsApp विंडो बंद है उन्हें संदेश नहीं जा सकता: उन्हें आपको कॉल करना होगा, वे सूची में हैं। फिर यह दिन छुट्टी का दिन बन जाएगा।",
+    confirmEffect: "संदेश अभी जाएँगे, और यह दिन छुट्टी का दिन बन जाएगा।",
     willTell: "संदेश जाएगा",
     mustCall: "WhatsApp विंडो बंद: कॉल करें",
     none: "उस दिन कुछ बुक नहीं है। पक्का करने पर सिर्फ़ छुट्टी का दिन लग जाएगा।",

@@ -53,7 +53,7 @@ dayCancel.get("/", async (c) => {
   const bookings = (await bookingsOn(c.env.DB, ymd)).filter((b) => mine(m, b));
   const list = await Promise.all(bookings.map(async (b) => line(b, inWindow((await person(b.convId)).lastUserAt, nowMs) ? k.willTell : k.mustCall)));
   const confirm = confirmStep({
-    label: k.confirm, effect: k.effect, confirm: k.confirm,
+    label: k.confirm, effect: k.confirmEffect, confirm: k.confirm,
     post: { action: "/app/day-cancel", csrf: await memberCsrf(c.get("jwt"), m, `daycancel:${ymd}`), fields: { day: ymd } },
   });
   const body = html`<header class="screen"><h1>${k.title(dayText)}</h1></header><div class="card"><p class="effect">${k.effect}</p>${
