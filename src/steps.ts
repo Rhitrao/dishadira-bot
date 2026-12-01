@@ -52,7 +52,7 @@ export async function openStep(db: D1Database, convId: number, nowMs = Date.now(
 export function repromptOut(cp: Copy, open: OpenStep, afterQuestion = false): Out {
   const line = afterQuestion ? cp.repromptQuestion : cp.reprompt(open.step === "day" || open.step === "time" ? cp.hintDays : "");
   const out = open.out;
-  if (out.type === "template") return out;
+  if (out.type === "template" || out.type === "image" || out.type === "audio") return out;
   if (out.type === "text") return { ...out, text: `${line}\n\n${out.text}` };
   return { ...out, body: `${line}\n\n${out.body}` };
 }
@@ -261,7 +261,7 @@ export async function typedTime(db: D1Database, open: OpenStep, text: string, no
 // The open step again with a line above it (an answer from src/router.ts), or null when it would not fit WhatsApp's 1024 characters.
 export function stepWithLine(open: OpenStep, line: string): Out | null {
   const out = open.out;
-  if (out.type === "template" || out.type === "text") return null;
+  if (out.type === "template" || out.type === "text" || out.type === "image" || out.type === "audio") return null;
   const body = `${line}\n\n${out.body}`;
   return body.length <= config.whatsapp.buttonBodyMax ? { ...out, body } : null;
 }

@@ -12,6 +12,7 @@ import { nameWords } from "./export";
 import { langOf, rupees, type Lang } from "./copy";
 import { offeredServices } from "./catalogue";
 import { frontDoorOn } from "./frontdoor";
+import { callerNumber } from "./warm";
 import { KNOWLEDGE, KNOWLEDGE_KARMIC } from "./knowledge";
 import { LABELS, noSellActive } from "./noise";
 import { creditBalance, hadFirstCall } from "./packages";
@@ -67,13 +68,17 @@ export type Facts = {
   openStep: string | null; // the booking step waiting for a tap (conversations.pending_step), if any
   // Ticket 56: only while KARMIC_FRONT_DOOR is "true" (absent otherwise, so the prompt and the facts are exactly as before): the assistant also
   // gets docs/KNOWLEDGE.md §18, and the catalogue services it may name as bookable (active, public and NEW_SERVICES on; src/catalogue.ts).
-  karmic?: { services: { nameEn: string; nameHi: string; pathway: string; minutes: number; pricePaise: number }[] };
+  // Ticket 77: callerShown when CALLER_NUMBER_DISPLAY is set, so the confirmations name the number (§18 Q13); the number itself never goes to the AI.
+  karmic?: { services: { nameEn: string; nameHi: string; pathway: string; minutes: number; pricePaise: number }[]; callerShown?: true };
 };
 
 // Ticket 56: the Karmic part of the facts for this request, or undefined while the front door is off.
-export const karmicFacts = (env: { KARMIC_FRONT_DOOR?: string; NEW_SERVICES?: string }): Facts["karmic"] =>
+export const karmicFacts = (env: { KARMIC_FRONT_DOOR?: string; NEW_SERVICES?: string; CALLER_NUMBER_DISPLAY?: string }): Facts["karmic"] =>
   frontDoorOn(env)
-    ? { services: offeredServices(env).map((s) => ({ nameEn: s.nameEn, nameHi: s.nameHi, pathway: s.pathway, minutes: s.minutes, pricePaise: s.pricePaise })) }
+    ? {
+        services: offeredServices(env).map((s) => ({ nameEn: s.nameEn, nameHi: s.nameHi, pathway: s.pathway, minutes: s.minutes, pricePaise: s.pricePaise })),
+        ...(callerNumber(env) ? { callerShown: true as const } : {}),
+      }
     : undefined;
 const PATHWAY_WORDS: Record<string, string> = { RELEASE: "Release", UNDERSTAND: "Understand", REWIRE: "Rewire" };
 export function bookableLine(k: NonNullable<Facts["karmic"]>): string {
@@ -110,6 +115,7 @@ export function factsText(f: Facts): string {
     n ? `- Next booking: ${n.kind} on ${n.day} at ${n.time} (India time), status ${n.status}, call in ${n.callLanguage}` : "- Next booking: none",
     f.openStep ? `- open_step: ${f.openStep} (${STEP_WORDS[f.openStep] ?? "a booking step"})` : "- open_step: none",
     ...(f.karmic ? [bookableLine(f.karmic)] : []),
+    ...(f.karmic?.callerShown ? ["- Calling number (§18 Q13): in the booking confirmation"] : []), // ticket 77
   ].join("\n");
 }
 

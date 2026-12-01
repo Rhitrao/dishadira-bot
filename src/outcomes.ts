@@ -7,6 +7,7 @@ import { SESSION_KEY } from "./catalogue";
 import { config } from "./config";
 import { freeCallSlots } from "./booking";
 import { copyFor, langOf, rupees } from "./copy";
+import { withCaller } from "./warm";
 import type { Env } from "./env";
 import { bookingsOpen, sendsOn } from "./switches";
 import { sessionOfferOut } from "./packages";
@@ -327,7 +328,7 @@ export async function rescheduleChoice(env: Env, choice: string | null, convId: 
   const now = nowIso();
   await db.prepare("INSERT INTO audit_log (at, actor, action, target, detail) VALUES (?1, 'system', 'RESCHEDULED', ?2, ?3)").bind(now, `intro:${introId}`, m[2]).run();
   const p = formatIstLang(m[2], langOf(conv.locale));
-  await send({ type: "text", text: cp.rescheduled(p.day, p.time) }, "done");
+  await send({ type: "text", text: withCaller(env, langOf(conv.locale), cp.rescheduled(p.day, p.time)) }, "done"); // ticket 77: the calling number, when set
   return true;
 }
 
