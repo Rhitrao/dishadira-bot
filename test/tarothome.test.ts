@@ -202,3 +202,19 @@ describe("the installable web app and link previews (ticket 70)", () => {
   });
 });
 
+describe("the page's error reports (ticket 71)", () => {
+  it("keep the message (digits masked), the screen and the line, at most 50 a day, from the page's own origin only", async () => {
+    const send = (b: unknown, origin = ORIGIN) =>
+      app.request(`${ORIGIN}/tarot/api/oops`, { method: "POST", body: JSON.stringify(b), headers: { "Content-Type": "application/json", Origin: origin } }, env());
+    expect((await send({ msg: "x is undefined near 9876543210", where: "Your question", line: 412, app: true })).status).toBe(200);
+    const row = await w.db.prepare("SELECT target, detail FROM audit_log WHERE action = 'TAROT_PAGE_ERROR'").first<{ target: string; detail: string }>();
+    expect(row!.target).toBe("page");
+    expect(JSON.parse(row!.detail)).toEqual({ msg: "x is undefined near #", where: "Your question", line: 412, app: true });
+    expect((await send({ msg: "boom" }, "https://evil.example")).status).toBe(400);
+    for (let i = 0; i < 60; i++) await send({ msg: `boom ${i}`, line: i });
+    expect(await w.count("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'TAROT_PAGE_ERROR'")).toBe(50);
+    expect(APP_JS).toContain('window.addEventListener("unhandledrejection"');
+    expect(APP_JS).toContain('report(e, "load")');
+  });
+});
+

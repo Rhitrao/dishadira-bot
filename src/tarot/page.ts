@@ -201,6 +201,24 @@ function wait(ms) { return new Promise(function (r) { setTimeout(r, REDUCED ? 0 
 function toast(t) { var x = el("div", { class: "toast", role: "status", text: t }); document.body.appendChild(x); setTimeout(function () { x.remove(); }, 2600); }
 function waLink(text) { return "https://wa.me/" + WA + "?text=" + encodeURIComponent(text); }
 
+// Ticket 71: the page's own script errors are reported (three per visit at most): the message, the screen and the line. No names,
+// numbers or readings. A lost connection is not an error worth reporting.
+var REPORTS = 0;
+function netError(msg) { return /Failed to fetch|Load failed|NetworkError|network/i.test(String(msg || "")); }
+function report(e, where) {
+  try {
+    if (REPORTS >= 3) return;
+    var msg = e && e.message ? e.message : String(e || "");
+    if (!msg || netError(msg)) return;
+    REPORTS++;
+    var t = document.querySelector(".bar .title");
+    fetch("/tarot/api/oops", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ msg: msg.slice(0, 200), where: (where || (t ? t.textContent : ON_HOME ? "home" : "page")).slice(0, 40), line: e && e.lineno ? e.lineno : null, app: isApp() }) }).catch(function () {});
+  } catch (x) {}
+}
+window.addEventListener("error", function (ev) { report({ message: ev.message, lineno: ev.lineno }); });
+window.addEventListener("unhandledrejection", function (ev) { report(ev.reason); });
+
 function api(path, body) {
   var opt = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" } : { credentials: "same-origin" };
   return fetch("/tarot/api/" + path, opt).then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
@@ -905,7 +923,12 @@ function load(quiet, paid) {
     S.data = d; if (quiet) return;
     if (paid) return afterPay(paid);
     if (!d.profile) showProfileForm(null); else showHome();
-  }).catch(function () { clear(); app.appendChild(el("div", { class: "stage" }, [el("p", { text: "No connection. Please check your internet and reload." })])); });
+  }).catch(function (e) {
+    report(e, "load"); clear();
+    var net = netError(e && e.message);
+    app.appendChild(el("div", { class: "stage" }, [el("p", { text: net ? "No connection. Please check your internet and reload." : "Something went wrong on this page. We have been told; please reload." }),
+      el("button", { class: "btn ghost", type: "button", text: "Reload", on: { click: function () { location.reload(); } } })]));
+  });
 }
 
 var PAID = (/[?&]paid=(tp_[a-z0-9]{16})/.exec(location.search) || [])[1] || null;
