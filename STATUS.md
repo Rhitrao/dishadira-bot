@@ -2,7 +2,7 @@
 Updated: 2026-12-01 (Ticket 81: the website, more personal and in Hindi)
 
 ## Ticket 81 (branch site-plus, on top of ticket 76 / PR #95, CONTRACT v49, no migration)
-- **Every WhatsApp link has a source code**: "Book a call · web", "TAROT · web", "Hi · web" (home and policy pages, 404); on the Hindi page "Book a call · web-hi", "TAROT · web-hi", "Hi · web-hi". The bot reads them only once ticket 77 is in: **merge 77 before (or with) 81**, or "TAROT · web" will not be recognised as TAROT.
+- **Every WhatsApp link has a source code**: "Book a call · web", "TAROT · web", "Hi · web" (home and policy pages, 404); on the Hindi page "Book a call · webhi", "TAROT · webhi", "Hi · webhi". The bot reads them only once ticket 77 is in: **merge 77 before (or with) 81**, or "TAROT · web" will not be recognised as TAROT.
 - **Home pages**: "What your 15 minutes look like" (before How it works); "Next free call: today / tomorrow / <weekday>, <time>" under the hero button.
 - **GET /api/next-free** (src/nextfree.ts): earliest bookable ₹99 call within 7 days from availableSlots (hours, lead, days off, time off, caps, holds, bookings), null while bookings are paused; edge-cached 5 min; CORS only disha-dira.com and www; no personal data.
 - **site/hi/index.html** (/hi/): all home sections in Hindi, own title/description/OG, hreflang, EN | हिं switch on both pages; policy pages stay English (said in its footer). Devanagari headings use the Noto file through a unicode-range face.
@@ -23,7 +23,7 @@ Updated: 2026-12-01 (Ticket 81: the website, more personal and in Hindi)
 
 ### Open questions
 - Should the Hindi page have its own Hindi pause recording (set-it-down-hi.mp3)?
-- Ticket 77's code list: does it accept "web-hi" and "Hi · web"?
+- Ticket 77's code list: does it accept "webhi" and "Hi · web"?
 
 ### Needs a native Hindi read (every Hindi string, site/hi/index.html and site/site.js)
 - महिलाओं के लिए कार्मिक कोचिंग, शांता राव जी के साथ · दिशा दिरा

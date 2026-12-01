@@ -80,10 +80,10 @@ describe("website", () => {
 });
 
 describe("ticket 81", () => {
-  it("every WhatsApp link says where it came from: web on the English pages, web-hi on the Hindi page", () => {
+  it("every WhatsApp link says where it came from: web on the English pages, webhi on the Hindi page", () => {
     let n = 0;
     for (const f of pages) {
-      const code = f.startsWith("hi/") ? "web-hi" : "web";
+      const code = f.startsWith("hi/") ? "webhi" : "web";
       for (const [, href] of read(f).matchAll(/href="(https:\/\/wa\.me\/[^"]*)"/g)) {
         n++;
         const url = new URL(href);
@@ -96,8 +96,8 @@ describe("ticket 81", () => {
     expect(n).toBeGreaterThan(20);
     expect(read("index.html")).toContain("?text=Book%20a%20call%20%C2%B7%20web\"");
     expect(read("index.html")).toContain("?text=TAROT%20%C2%B7%20web\"");
-    expect(read("hi/index.html")).toContain("?text=Book%20a%20call%20%C2%B7%20web-hi\"");
-    expect(read("hi/index.html")).toContain("?text=TAROT%20%C2%B7%20web-hi\"");
+    expect(read("hi/index.html")).toContain("?text=Book%20a%20call%20%C2%B7%20webhi\"");
+    expect(read("hi/index.html")).toContain("?text=TAROT%20%C2%B7%20webhi\"");
     for (const f of ["about.html", "terms.html", "privacy.html", "refund.html", "delivery.html", "contact.html"])
       expect(read(f), f).toMatch(/class="btn small" href="https:\/\/wa\.me\/916366199009\?text=Book%20a%20call%20%C2%B7%20web"/);
   });

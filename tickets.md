@@ -904,7 +904,7 @@ Rohit, 1 Dec 2026, 12:48: "I want to launch my mom as a karmic coach … lets la
 
 ### Ticket 81: the website, more personal and in Hindi (CONTRACT v49)
 Rohit, 1 Dec 2026 (through the coordinator). Branch site-plus (on top of ticket 76, PR #95), no migration.
-1. **Source codes** on every WhatsApp link: "Book a call · web", "TAROT · web", "Hi · web" (English pages); "Book a call · web-hi", "TAROT · web-hi", "Hi · web-hi" (Hindi page). The bot reads them in ticket 77.
+1. **Source codes** on every WhatsApp link: "Book a call · web", "TAROT · web", "Hi · web" (English pages); "Book a call · webhi", "TAROT · webhi", "Hi · webhi" (Hindi page). The bot reads them in ticket 77.
 2. **"What your 15 minutes look like"** on both home pages, before How it works: 0–1 hello by name; 1–7 you talk, she listens; 7–10 she reflects your words and names the pattern; 10–12 one small thing to try this week; 12–14 a pathway, suggested once, yours to decide; 14–15 a warm close. "About right", not a script.
 3. **Hear Shantha** (welcome-en.mp3 on the English page and /coach, welcome-hi.mp3 on the Hindi page) and **a free 3-minute pause** (set-it-down.mp3, no sign-up): hidden until the file is in site/audio/ (site/audio/README.md).
 4. **Her story** and **kind words** (three, first name and city): hidden sections with placeholders; Rohit sends the real words, Claude pastes them and removes `hidden`.
