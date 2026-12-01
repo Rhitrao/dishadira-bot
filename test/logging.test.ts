@@ -153,6 +153,7 @@ describe("logging", () => {
         'src/social.ts: console.log("social send failed", reason);',
         'src/social.ts: console.log("social public reply failed", reason);',
         'src/social.ts: console.log("social webhook ignored", reason);',
+        'src/tarot/api.ts: console.error("tarot-page-error", detail);', // ticket 71: the page's own script error, digits masked
       ].sort(),
     );
   });
