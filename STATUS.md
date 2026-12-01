@@ -1,5 +1,13 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 79: Gift a Clarity Call)
+Updated: 2026-12-01 (Ticket 80: a kind way to cancel a day)
+
+## Ticket 80 (branch kind-cancel, on top of ticket 79 / branch gift-call, CONTRACT v48, migration 0035_day_cancels)
+- **src/daycancel.ts** (the words, who may, the button, her taps) and **src/daycancel-page.ts** (the confirm and result screens at /app/day-cancel): "Can't take calls today" on Today and "Can't take calls this day" on the Calendar's day view; confirm → the kind message inside the window with [Pick a new time] [Refund instead], the rest listed to call (DAY_CANCEL_CALL items), the day off, audit DAY_CANCELLED. **src/mybookings.ts**: moveSession `free` (no 3-hour rule, not counted), cancelCredit / cancelSingle `anyTime`. Refund reason DAY_CANCELLED.
+- **Decisions where the ticket was silent**: no reschedule template exists, so closed windows are always listed for the team to call (no template is used); "unwell" wording is the ticket's own, shown before confirming; the practitioner cancels only her own bookings (the day off is the one calendar's, as days off already are); a later day says "on <day>" instead of "today"; a paid catalogue service is refunded like a single session.
+- **Needs a native Hindi read**: DAY_CANCEL_COPY.hi and CONSOLE.hi in src/daycancel.ts (the message, its buttons, refund and package lines, the console's button, confirm and result words).
+- **Open question for Rohit**: should "unwell" be the only reason? (A neutral line, "Shantha Rao can't take calls today", would fit other days off too.)
+- **Checks**: typecheck clean; daycancel 6/6, packages 47/47, today 31/31, calendar 17/17, holidays 11/11, logging 6/6, release 15/15, pay 34/34 (one at a time; CI runs the full suite).
+
 
 ## Ticket 79 (branch gift-call, on top of ticket 78 / branch after-call, CONTRACT v47, migration 0034_gifts)
 - **src/gift.ts**: "Gift a call to someone" in Sessions & packages (front door on), the typed first name (step gift_name), the ₹99 link ("Disha Dira gift call", gf_ reference), applyGiftPay (webhook, src/pay/webhook.ts) and reconcileGifts (cron) make the code once and send the buyer the note; "GIFT <code>" (src/whatsapp.ts, also as a first message) redeems once; src/booking.ts books the held call with the gift (bookWithGift → src/pay/apply.ts bookGiftIntro: the same paid-call code). Payments → "Gift calls" (src/payments.ts). Wipe: the note's name goes with the buyer's name.

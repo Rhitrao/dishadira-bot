@@ -917,3 +917,10 @@ Branch gift-call (on top of ticket 78, branch after-call), migration 0034_gifts.
 3. **Console**: Payments → "Gift calls": sold this month (count, ₹), used this month, not used yet, not used in 90 days, and each unused gift (buyer, number, until/expired, link to Razorpay).
 4. Tests: test/gift.test.ts. Docs: CONTRACT v47, docs/AGENT.md §3.1b5, STATUS.md; site/terms.html and site/refund.html say how gifts work.
 - Rules: no merge or deploy; no Meta, Cloudflare or Razorpay changes; synthetic data only.
+
+### Ticket 80: a kind way to cancel a day (CONTRACT v48)
+Branch kind-cancel (on top of ticket 79, branch gift-call), migration 0035_day_cancels.
+1. **Console** (owner, and the practitioner for her own calendar: set_hours, as days off; never staff): "Can't take calls today" on Today, and "Can't take calls this day" on the Calendar's day view (today up to 60 days ahead, not on a day off already) → a confirm screen listing that day's bookings and whether each person can be messaged → confirm: each customer gets, inside the 24-hour window, "Shantha Rao is unwell today and can't make your call. We're sorry. Pick a new time — it's free." [Pick a new time] [Refund instead] ("session" for a session; "on <day>" for a later day). No approved template fits (there is no reschedule template), so a customer whose window is closed is listed for the team to call (a DAY_CANCEL_CALL item each, and on the result screen). Then the day becomes a day off. Audit DAY_CANCELLED (counts only). A second confirm tells nobody twice.
+2. **Pick a new time**: the bot's day and time steps; free, not counted (a call keeps its one reschedule, a single session its one move), no 3-hour rule. **Refund instead**: the ₹99 call → CANCELLED_BY_US and its payment refunded (reason DAY_CANCELLED); a paid session cancelled and refunded; a package session back to the package. Once per booking.
+3. Tests: test/daycancel.test.ts. Docs: CONTRACT v48, docs/AGENT.md §3.1b6, STATUS.md.
+- Rules: no merge or deploy; no Meta, Cloudflare or Razorpay changes; synthetic data only.

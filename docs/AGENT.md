@@ -132,6 +132,9 @@ With the env flag `KARMIC_FRONT_DOOR` "true" (the test bot; live "false"), the p
 2. **Paid** (webhook or cron): "Thank you, your gift is paid … can be used until <day>", then the note to forward: "A 15-minute Karmic Clarity Call with Shantha Rao, a gift from <name> … https://wa.me/<business>?text=GIFT%20<code>".
 3. **"GIFT <code>"** (typed, any case, with or without a dash; as a first message it is answered after the language tap): welcome ("It is already paid. Let's choose a time."), then `book_call`'s steps; the time tap books it with the gift (no pay step). Unknown / used / expired: one line each, nothing else.
 
+### 3.1b6 A day we cancel (ticket 80, src/daycancel.ts)
+After the team confirms "Can't take calls today" in /app, each customer of that day whose 24-hour window is open gets "Shantha Rao is unwell today and can't make your call. We're sorry. Pick a new time — it's free." [Pick a new time] (`dc_mv_<id>` → `dc_dy_<id>_<day>` → `dc_tm_<id>_<time>`: the usual day and time lists; the move is free and not counted) [Refund instead] (`dc_rf_<id>`: the whole payment back, or the package session returned). The rest are called by the team. Each booking once; a later tap says it has already been changed.
+
 ### 3.1c Re-prompts during booking
 If a typed message arrives while a booking step is open (language, age, service, who for, day, time, pay, soft gate, my bookings), and it isn't a safety, handoff, opt-out or menu word:
 - Before the AI (ticket 12): resend that step with `reprompt(hint)`. For the day and time steps the hint is `hintDays`; otherwise there's no hint.

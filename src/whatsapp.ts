@@ -29,6 +29,7 @@ import { formatIstLang, iso, istDay } from "./slots";
 import { clearStep, noteReprompt, openStep, repromptHelpOut, repromptOut, sendStep, stepWithLine, typedChoice, typedTime, type OpenStep, type TypedTime } from "./steps";
 import { takeHandback } from "./watch";
 import { isTakeawayChoice, stopCheckins, takeawayChoice } from "./takeaway";
+import { dayCancelChoice } from "./daycancel";
 import { giftChoice, giftCodeIn, giftNameText, redeemedOut, redeemGift } from "./gift";
 import { razorpay } from "./pay/razorpay";
 
@@ -768,6 +769,7 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
       return;
     }
     if (choice === "menu_book" || choice === "book_call" || /^(pk|go|gate|cat|tp)_/.test(choice ?? "")) await db.prepare("UPDATE person_state SET book_tap_at = ?2 WHERE conversation_id = ?1").bind(conv!.id, nowIso()).run(); // a buying tap (warm leads in the digest)
+    if (await dayCancelChoice(env, choice, conv!.id, m.id)) return; // ticket 80: a day we cancelled (src/daycancel.ts)
     if (await giftChoice(env, choice, conv!.id, m.id)) return; // ticket 79: "Gift a call to someone" (src/gift.ts)
     if (await takeawayChoice(env, choice, conv!.id, m.id)) return; // ticket 78: the call's takeaway and the day-3 check-in (src/takeaway.ts)
     if (await intentChoice(env, choice, conv!.id)) return; // ticket 41: the questions after a paid ₹99 call
