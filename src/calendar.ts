@@ -14,6 +14,7 @@ import { minutesFor, otherServiceLabel, otherServiceName } from "./catalogue";
 import { maySeeNotes } from "./notes";
 import { INTAKE_LINE } from "./offer";
 import { cameFor, clarityLabel } from "./frontdoor";
+import { cameFrom } from "./warm";
 import { appPage, auditStmt, refused, type ConsoleCtx, type ConsoleVars } from "./console";
 import { addTimeOff, bookingsInBlock, clockText, parseBlock, removeTimeOff, TIMEOFF_COPY, upcomingTimeOff } from "./timeoff";
 import { dayCancelButton } from "./daycancel";
@@ -47,6 +48,7 @@ export type Entry = {
   packSize: number | null; packNo: number | null; serviceKey: string | null; // ticket 48: the catalogue row (NULL before 0021)
   intake: string | null; // ticket 49: their answer to the service's question after payment (owner and practitioner only)
   topic: string | null; // ticket 52: the topic tapped at the front door (owner and practitioner only)
+  source: string | null; // ticket 77: where she came from (owner only)
 };
 // A booking that still holds its time (or held it: done, missed), and a hold that hasn't lapsed. Cancelled and expired ones free the time.
 const CALL_STATES = "('PAID','RESCHEDULED','CALLED_SESSION','CALLED_NOT_FIT','MISSED','RUDE')";
@@ -56,7 +58,7 @@ const LIVE_HOLD = "(x.state = 'HELD' AND s.state = 'HELD' AND s.hold_until > ?4 
 export async function entriesBetween(env: Env, fromUtc: string, toUtc: string, practitionerId: number | null, nowMs: number): Promise<Entry[]> {
   const common = `s.start_utc AS startUtc, s.end_utc AS endUtc, x.state, CASE WHEN x.state = 'HELD' THEN s.hold_until END AS holdUntil,
     c.id AS convId, c.display_name AS name, c.wa_id AS waId, x.service, x.for_whom AS forWhom, COALESCE(x.practitioner_id, s.practitioner_id) AS practitionerId,
-    COALESCE(x.service_key, s.service_key) AS serviceKey, x.topic`;
+    COALESCE(x.service_key, s.service_key) AS serviceKey, x.topic, x.source`;
   const scope = "(?3 IS NULL OR COALESCE(x.practitioner_id, s.practitioner_id) = ?3) AND s.start_utc >= ?1 AND s.start_utc < ?2";
   const [calls, sessions] = await env.DB.batch([
     env.DB.prepare(
@@ -397,13 +399,16 @@ function entryRow(e: Entry, m: Member, cc: ConsoleCopy, many: Map<number, string
     status: bookingChip(e.state, m.locale),
     call: full ? callButton(e.waId, cc.call) : "",
     action: { label: cc.open, href: personHref(e), kind: "secondary" }, // ticket 47: the booking chosen for a note
-    extra: maySeeNotes(m, e.practitionerId) ? aboutLines(e, lang) : "", // ticket 49 (their question), ticket 52 (what they came for)
+    // ticket 49 (their question), ticket 52 (what they came for), ticket 77 (where she came from: the owner only)
+    extra: aboutLines(e, lang, maySeeNotes(m, e.practitionerId), m.role === "OWNER"),
   });
 }
 
-const aboutLines = (e: Entry, lang: "en" | "hi") => {
-  const came = cameFor(e.topic, lang);
-  return html`${came ? html`<p class="muted about">${came}</p>` : ""}${e.intake ? html`<p class="muted about">${INTAKE_LINE[lang](e.intake)}</p>` : ""}`;
+const aboutLines = (e: Entry, lang: "en" | "hi", notes: boolean, owner: boolean) => {
+  const came = notes ? cameFor(e.topic, lang) : null;
+  const from = owner ? cameFrom(e.source, lang) : null;
+  const line = [came, from].filter(Boolean).join(" · ");
+  return html`${line ? html`<p class="muted about">${line}</p>` : ""}${notes && e.intake ? html`<p class="muted about">${INTAKE_LINE[lang](e.intake)}</p>` : ""}`;
 };
 
 type DayArgs = { ymd: string; entries: Entry[]; busy: { startUtc: string; endUtc: string }[]; m: Member; cc: ConsoleCopy; nowMs: number; p: number | null; many: Map<number, string> | null; holiday: boolean };

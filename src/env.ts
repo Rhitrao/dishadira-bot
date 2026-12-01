@@ -65,6 +65,12 @@ export type Env = {
   // Ticket 62 (CONTRACT v30): "true" sells tarot passes on the website through Razorpay payment links (never inside the Android or iOS
   // app); anything else: the passes screen says "Passes open soon". Top level and live "false", test "true".
   TAROT_PASSES?: string;
+  // Ticket 77 (CONTRACT v45), used only while KARMIC_FRONT_DOOR is "true" (src/warm.ts); unset by default, and then nothing changes.
+  // Amma's own recorded welcome, an https link to an audio file WhatsApp accepts (MP3, M4A/AAC, OGG Opus), per language (docs/GO-LIVE.md §21).
+  WELCOME_AUDIO_URL_EN?: string;
+  WELCOME_AUDIO_URL_HI?: string;
+  // The number Shantha Rao calls from, as customers should read it ("+91 98000 00101"). Set as a Worker secret, never in git (the repo is public).
+  CALLER_NUMBER_DISPLAY?: string;
   // Ticket 59: the Workers AI binding ([ai] in wrangler.toml), used only for the tarot voice.
   AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
   // Minutes after a person's last message that their chat text is wiped: live "10080" (7 days), test "10".

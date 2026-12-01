@@ -30,6 +30,7 @@ export class Wa {
   newServices = "false"; // ticket 49: the NEW_SERVICES env flag
   frontDoor: string | undefined = undefined; // ticket 52: the KARMIC_FRONT_DOOR env flag (unset: off, as on live)
   tarotGame: string | undefined = undefined; // ticket 57: the TAROT_GAME env flag (unset: off, as on live)
+  extra: Record<string, string> = {}; // ticket 77: more env values (WELCOME_AUDIO_URL_EN, CALLER_NUMBER_DISPLAY …), reset by start()
   key = "sk-ant-test-key";
   // What the fake Anthropic API answers; set per test.
   ai: AiReply = {};
@@ -40,7 +41,7 @@ export class Wa {
     ({
       DB: this.db, SENDS: this.sends, AI_REPLIES: this.aiFlag, ANTHROPIC_API_KEY: this.key, NEW_BOOKINGS: "true", NEW_SERVICES: this.newServices, KARMIC_FRONT_DOOR: this.frontDoor, TAROT_GAME: this.tarotGame, WA_APP_SECRET: SECRET, WA_VERIFY_TOKEN: "v", WA_TOKEN: "tok",
       WA_PHONE_ID: "1000", CHAT_RETENTION_MINUTES: "10", DIGEST_TO: "ops@example.invalid", PUBLIC_URL: "https://bot.example.test",
-      EMAIL: { send: async (m: Email) => void this.emails.push(m) }, ...rzpEnv(),
+      EMAIL: { send: async (m: Email) => void this.emails.push(m) }, ...rzpEnv(), ...this.extra,
     }) as never;
   sent = (): Json[] => this.fetchMock.mock.calls.filter((c: unknown[]) => String(c[0]).includes("graph.facebook.com")).map((c: unknown[]) => JSON.parse((c[1] as { body: string }).body));
   last = (): Json => this.sent().at(-1);
@@ -87,6 +88,7 @@ export class Wa {
     this.newServices = "false";
     this.frontDoor = undefined;
     this.tarotGame = undefined;
+    this.extra = {};
     this.key = "sk-ant-test-key";
     this.emails = [];
     this.fake = new FakeRazorpay();
