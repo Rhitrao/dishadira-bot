@@ -5,12 +5,14 @@ import appleIcon from "../../images/tarot-web/apple-touch-icon.png";
 import icon192 from "../../images/tarot-web/icon-192.png";
 import icon512 from "../../images/tarot-web/icon-512.png";
 import preview from "../../images/tarot-web/preview.jpg";
+import coachFace from "../../images/coach/shantha-face.webp";
 
 export const WEB_FILES: Record<string, ArrayBuffer> = {
   "apple-touch-icon.png": appleIcon,
   "icon-192.png": icon192,
   "icon-512.png": icon512,
   "preview.jpg": preview,
+  "shantha-face.webp": coachFace, // ticket 73: the coach's photo in the game
 };
 
 export const MANIFEST = JSON.stringify({

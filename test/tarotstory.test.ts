@@ -134,14 +134,36 @@ describe("ticket 72: the voice in short parts, the coach, and no names", () => {
     expect(sil.headers.get("Content-Type")).toBe("audio/mpeg");
     expect((await sil.arrayBuffer()).byteLength).toBeGreaterThan(100);
   });
-  it("names no one and shows no price in the game; the coach page says where the price and name are shown", () => {
-    for (const text of [APP_JS, pageHtml("910000000000"), MANIFEST]) {
-      expect(text).not.toMatch(/Shantha|शांता|₹99/);
-    }
+  it("shows no price in the game; the coach is Shantha Rao (ticket 73), with her full page a tap away", () => {
+    for (const text of [APP_JS, pageHtml("910000000000"), MANIFEST]) expect(text).not.toMatch(/₹99/);
     expect(APP_JS).toContain("function showCoach()");
-    expect(APP_JS).toContain("Your coach's name, the time and the price are shown on WhatsApp before you pay.");
+    expect(APP_JS).toContain('el("h1", { text: "Shantha Rao" })');
+    expect(APP_JS).toContain('href: "/coach"');
+    expect(APP_JS).toContain("The time and the price are shown on WhatsApp before you pay.");
     expect(APP_JS).not.toContain("% lit");
     expect(APP_JS).toContain(" of 78 cards");
+  });
+});
+
+describe("ticket 73: Shantha Rao's page", () => {
+  it("is a public static page with her pathways, the real prices and honest limits, and no script", async () => {
+    const r = await app.request("https://bot.example.test/coach", {}, {} as never);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
+    expect(r.headers.get("Content-Security-Policy")).not.toContain("script-src");
+    const html = await r.text();
+    expect(html).not.toMatch(/<script/i);
+    for (const s of ["Shantha Rao", "Release", "Understand", "Rewire", "Pranic Healing®", "₹99", "₹799", "₹5,000", "₹9,000", "Tele-MANAS on 14416", "does not diagnose, treat or cure", "wa.me/916366199009?text=Book%20a%20call"]) expect(html, s).toContain(s);
+    for (const s of ["15+ years", "therapy", "therapist", "Angel", "Silva", "guarantee", "cure your"]) expect(html.toLowerCase(), s).not.toContain(s.toLowerCase());
+    expect((await app.request("https://bot.example.test/coach/fonts/jost-latin-400.woff2", {}, {} as never)).headers.get("Content-Type")).toBe("font/woff2");
+    expect((await app.request("https://bot.example.test/coach/lotus.png", {}, {} as never)).headers.get("Content-Type")).toBe("image/png");
+    expect((await app.request("https://bot.example.test/coach/fonts/nope", {}, {} as never)).status).toBe(404);
+    for (const f of ["shantha.webp", "shantha-face.webp"]) {
+      const img = await app.request(`https://bot.example.test/coach/${f}`, {}, {} as never);
+      expect(img.headers.get("Content-Type"), f).toBe("image/webp");
+      expect(new TextDecoder().decode(new Uint8Array(await img.arrayBuffer()).slice(8, 12))).toBe("WEBP");
+    }
+    expect(html).toContain('src="/coach/shantha.webp" alt="Shantha Rao');
   });
 });
 
