@@ -886,3 +886,11 @@ Rohit, 1 Dec 2026, 11:15: "lets keep 111 for 30 days as the only option with aut
 - Not in this ticket: Google Play billing in the app; reminders before renewal from us (banks and UPI apps send them).
 - Tests: test/tarotsubs.test.ts; tarotconsole wording.
 
+
+### Ticket 75: first touch and first reading
+Rohit, 1 Dec 2026, 19:34, on the polish list (Claude Doc "Disha Dira Tarot: the polish list"): "get done with all the ones that are yours and assume the one for mine, assume the best for all of ammas & mine". Branch tarot-first-reading (on top of ticket 74), CONTRACT v43, no migration.
+1. **Login screen**: the coach's photo (no name), "A quiet minute with the cards, just for you."; a "Hear a short welcome" button appears only once images/tarot-web/welcome.mp3 is added to WEB_FILES.
+2. **Welcome form**: name and birth date (and the 18+ consent) only; birth time, time zone, place and email folded under "Add birth time and place". "See my first card" goes straight into today's card.
+3. **Personal from the first word**: the explanation opens with the first name (assistant and rule-built); one fact about the person early; one or two small things to do today; ends on a question to sit with.
+4. **Waiting**: a small breathing circle while the explanation is written.
+- Tests: tarotpolish.test.ts; tarotstory.test.ts (opener).

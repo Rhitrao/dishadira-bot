@@ -33,11 +33,13 @@ const upright = (d: Drawn) => (d.r ? "upside down" : "upright");
 
 // The rule-built explanation: plain words from the same library, in the same order a reader would speak.
 // (The "For you" lines are shown in their own box under it, so they are not repeated here.)
-export function plainStory(e: JournalEntry, _ins: Insights | null, _past: Drawn[]): string {
+// Ticket 75: it opens with the person's first name, so the first words are theirs.
+export function plainStory(e: JournalEntry, ins: Insights | null, _past: Drawn[]): string {
   const s = SPREADS[e.spread];
   const parts: string[] = [];
-  if (e.kind === "daily") parts.push("Here is your card for today, in simple words.");
-  else parts.push(`You asked: "${e.question}". Here is what your cards are saying, in simple words.`);
+  const hi = ins?.firstName ? `${ins.firstName}, ` : "";
+  if (e.kind === "daily") parts.push(`${hi ? hi + "here" : "Here"} is your card for today, in simple words.`);
+  else parts.push(`${hi ? hi + "you" : "You"} asked: "${e.question}". Here is what your cards are saying, in simple words.`);
   e.cards.forEach((d, i) => {
     const c = BY_ID.get(d.id)!;
     const lead = e.kind === "daily" ? `${c.name}${d.r ? ", upside down" : ""}.` : `${s.positions[i].frame}: ${c.name}${d.r ? ", upside down" : ""}.`;
@@ -55,7 +57,7 @@ Explain one finished tarot reading to a person who knows nothing about tarot, so
 Rules:
 - Use only the card meanings given below. Do not add other tarot lore, astrology, or anything you were not given.
 - Speak to them as "you", warmly and simply: short sentences, everyday words, like a kind elder sister. No jargon: never say "Major Arcana", "suit", "court card", "reversed" or "spread". If a card is upside down, say "upside down" and what that means in plain words.
-- Answer their question directly first, in one or two sentences. Then walk through each card in its place, one or two sentences each, saying how it touches their question. Then give two or three small, practical, kind suggestions. End with one gentle question for them to think about.
+- Begin with their first name, if you are given it, and answer their question directly in one or two sentences (for a daily card, say what the card brings to their day). If one of the facts about this person fits, weave it in early, lightly, so they feel the reading is theirs. Then walk through each card in its place, one or two sentences each, saying how it touches their question. Then give one or two small, practical, kind things they could do today. End with one gentle question for them to sit with, so they leave calm and thoughtful.
 - This is reflection, never prediction. Never say what will happen. Never speak of health, illness, death, pregnancy, exams, court cases, money won or lost. Never mention spells, curses, black magic or the evil eye. Never promise anything. Never frighten.
 - When a place in the reading is about another person (their feelings, their intention, their message), say what the card suggests about them as a gentle possibility ("the card suggests", "it may be that"), never as a fact, and always bring it back to what the person themselves can feel, say or do. Never tell them whether someone will come back, leave, marry or cheat.
 - When a place is a month or a stretch of time, speak of the energy to work with in that time, never of events that will happen or exact dates.
@@ -71,6 +73,7 @@ const TOOL = {
 function readingFacts(e: JournalEntry, ins: Insights | null, past: Drawn[]): string {
   const s = SPREADS[e.spread];
   const lines = [
+    ...(ins?.firstName ? [`Their first name: ${ins.firstName}`] : []),
     e.kind === "daily" ? "This is their card for the day (no question)." : `Their question: ${e.question}`,
     e.theme ? `Theme: ${THEMES[e.theme].label}` : "",
     `Layout: ${s.label}`,

@@ -61,7 +61,7 @@ const waDigits = () => config.businessNumber.replace(/\D/g, "");
 
 tarot.get("/", (c) => {
   c.header("Cache-Control", "no-store");
-  return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin));
+  return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin, Object.hasOwn(WEB_FILES, "welcome.mp3")));
 });
 
 tarot.get("/app.js", () => new Response(APP_JS, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } }));
@@ -79,7 +79,7 @@ tarot.get("/web/:file", (c) => {
   if (c.req.param("file") === "silence.mp3") return new Response(SILENCE_MP3, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=604800" } }); // ticket 72
   const body = Object.hasOwn(WEB_FILES, c.req.param("file") ?? "") ? WEB_FILES[c.req.param("file")!] : undefined;
   if (!body) return c.text("Not found", 404);
-  return new Response(body, { headers: { "Content-Type": c.req.param("file")!.endsWith(".jpg") ? "image/jpeg" : c.req.param("file")!.endsWith(".webp") ? "image/webp" : "image/png", "Cache-Control": "public, max-age=604800" } });
+  return new Response(body, { headers: { "Content-Type": c.req.param("file")!.endsWith(".mp3") ? "audio/mpeg" : c.req.param("file")!.endsWith(".jpg") ? "image/jpeg" : c.req.param("file")!.endsWith(".webp") ? "image/webp" : "image/png", "Cache-Control": "public, max-age=604800" } });
 });
 
 tarot.get("/fonts/:file", (c) => {
