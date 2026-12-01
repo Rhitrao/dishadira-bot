@@ -911,3 +911,11 @@ Same request (polish list). Branch tarot-first-week (on top of ticket 76), CONTR
 2. **Your week in cards**: with 3+ readings in the last 7 days, home names the kind of card that came most, in plain words, "a pattern to notice, not a prediction".
 3. **Your month**: the plan screen says how many readings since the plan began and how many of the 78 cards met.
 - Not in this ticket: a web reminder (needs push; the app already has its own daily reminder) and the WhatsApp daily card (needs a Meta-approved template, Rohit's call).
+
+### Ticket 78: polish everywhere
+Same request (polish list). Branch tarot-polish (on top of ticket 77), CONTRACT v46, no migration.
+1. **About**: from every footer: what it is, what it will never do (the content rules in plain words, Tele-MANAS), your details, a person on WhatsApp or by email.
+2. **Larger text**: in Your details, remembered on the phone.
+3. **When the page fails**: Reload, and "Still stuck? Message us on WhatsApp".
+4. **Wording**: "See the plan" and "With the plan" on a used theme (no more "passes").
+- Not in this ticket: Hindi screens and readings (needs Amma's or a native speaker's review of tone before it goes out).

@@ -16,7 +16,8 @@ const FONT_CSS = FONTS.map(([f, file, w]) => `@font-face{font-family:"${f}";font
 const CSS = `${FONT_CSS}
 :root{--night:#120f26;--night2:#1d1740;--violet:#3a2c6b;--gold:#d9b56c;--gold2:#f0d79b;--rose:#e9a7a0;--ivory:#f5eee1;--mist:#b9b0cf;--line:rgba(217,181,108,.35);--card-w:min(27vw,120px)}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;background:var(--night);color:var(--ivory);font-family:Jost,system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}html.big{font-size:18.5px}
+html,body{min-height:100%;background:var(--night);color:var(--ivory);font-family:Jost,system-ui,sans-serif;font-size:1rem;line-height:1.5;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(120% 60% at 50% -10%,#3b2a6e 0%,rgba(58,44,107,0) 60%),radial-gradient(90% 50% at 50% 110%,#4a2340 0%,rgba(74,35,64,0) 60%),var(--night);background-attachment:fixed;transition:background .9s}
 body.dawn{background:radial-gradient(120% 60% at 50% -10%,#6b3a5e 0%,rgba(107,58,94,0) 60%),radial-gradient(90% 60% at 50% 110%,#a65d4f 0%,rgba(166,93,79,0) 65%),#24163a;background-attachment:fixed}
 .stars{position:fixed;inset:0;pointer-events:none;opacity:.55;z-index:0}
@@ -297,7 +298,31 @@ function header() {
     ]),
   ]);
 }
-function footer() { return el("p", { class: "note", text: "A reflection tool for calm moments. Not advice or prediction." }); }
+function footer() {
+  return el("div", { class: "note" }, [el("p", { text: "A reflection tool for calm moments. Not advice or prediction." }),
+    el("button", { class: "again", style: "margin:6px auto 0", type: "button", text: "About Disha Dira Tarot", on: { click: showAbout } })]);
+}
+// Ticket 78: what this is and is not, who is behind it, the rules it keeps, your data, and how to reach a person.
+function showAbout() {
+  clear(); document.body.classList.remove("dawn");
+  app.appendChild(bar(S.data ? "Home" : "Back", function () { if (S.data) showHome(); else showLogin(false); }, "About"));
+  app.appendChild(el("div", { class: "coach-hero" }, [el("div", { class: "lotus big", "aria-hidden": "true" }), el("h1", { text: "Disha Dira Tarot" }),
+    el("p", { class: "muted", text: "A quiet minute with the cards, from Disha Dira, a karmic coaching practice in Bengaluru." })]));
+  app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "What it is" }), el("ul", { class: "ticks" }, [
+    el("li", { text: "A daily card and your own questions, explained in plain, kind words, with your numbers and stars woven in." }),
+    el("li", { text: "A mirror for reflection: something to notice and a small step to take, never a verdict." }),
+  ])]));
+  app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "What it will never do" }), el("ul", { class: "ticks" }, [
+    el("li", { text: "Predict health, illness, death, pregnancy, exams, court cases or exact dates, or say whether someone will come back." }),
+    el("li", { text: "Talk about curses, black magic or the evil eye, or sell a remedy for them." }),
+    el("li", { text: "Frighten you into paying. Today's card and today's messages stay free, always." }),
+    el("li", { text: "Replace a doctor, lawyer or financial adviser. If you are in crisis, call Tele-MANAS on 14416, or 112 in an emergency." }),
+  ])]));
+  app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Your details" }), el("p", { text: "Only for your readings. Never sold, never used for adverts. You can delete your history, your details or your whole account at any time, in Your details." })]));
+  app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Talk to a person" }), el("p", { text: "Message us on WhatsApp, Monday to Saturday; we reply within one working day. Or write to dishadirahealing@gmail.com." }),
+    el("div", { class: "actions" }, [el("a", { class: "btn ghost", href: waLink("Hello, a question about Disha Dira Tarot"), rel: "noopener", text: "Message us on WhatsApp" })])]));
+  app.appendChild(el("p", { class: "note", text: "For adults 18 and over. A reflection tool for calm moments. Not advice or prediction." }));
+}
 
 function showLogin(old) {
   clearBack();
@@ -402,7 +427,7 @@ function accessLine(k) {
 }
 function themeCard(k) {
   var t = S.data.themes[k], m = S.data.messages ? S.data.messages[k] : null, a = S.data.access ? S.data.access[k] : "free";
-  var chip = { tester: ["chip", "Tester"], pass: ["chip", "Pass active"], free: ["chip free", "1 free reading"], locked: ["chip lock", "Pass needed"] }[a];
+  var chip = { tester: ["chip", "Tester"], pass: ["chip", "Pass active"], free: ["chip free", "1 free reading"], locked: ["chip lock", "With the plan"] }[a];
   var card = el("div", { class: "theme-card" }, [el("div", { class: "head" }, [el("h3", { text: t.label }), el("span", { class: chip[0], text: chip[1] })]), el("p", { class: "muted small", text: t.blurb })]);
   if (m) {
     var ce = cardEl(m.id, m.reversed, true, m.name);
@@ -410,7 +435,7 @@ function themeCard(k) {
       el("div", { class: "lbl", text: "Today's message" }), el("div", { class: "nm", text: m.name + (m.reversed ? " (upside down)" : "") }), el("p", { class: "small", text: m.theme }),
     ])]));
   }
-  card.appendChild(el("div", { class: "actions", style: "margin:4px 0 0" }, [el("button", { class: a === "locked" ? "btn ghost" : "btn", type: "button", text: a === "locked" ? "See passes" : "Ask the cards", on: { click: function () {
+  card.appendChild(el("div", { class: "actions", style: "margin:4px 0 0" }, [el("button", { class: a === "locked" ? "btn ghost" : "btn", type: "button", text: a === "locked" ? "See the plan" : "Ask the cards", on: { click: function () {
     S.theme = k; if (a === "locked") showPasses(k); else showSpreads();
   } } })]));
   return card;
@@ -464,7 +489,7 @@ function showPasses(k) {
         el("ul", { class: "ticks small" }, [
           el("li", { text: "Renews automatically every " + P.days + " days until you cancel" }),
           el("li", { text: "Cancel any time here, in one tap; you keep what you have paid for" }),
-          el("li", { text: "Your bank or UPI app tells you before each renewal, and so do we" }),
+          el("li", { text: "Your bank or UPI app tells you before each renewal, and we remind you here too" }),
           el("li", { text: "Changed your mind? Within 3 days of your first payment, message us for a full refund" }),
           el("li", { text: "Today's card and today's messages stay free, always" }),
         ]),
@@ -787,6 +812,14 @@ function showProfileForm(p) {
       app.appendChild(el("p", { class: "muted", text: sv.state === "running" ? "₹" + S.data.plan.rupees + " every " + S.data.plan.days + " days, by autopay. Renews on " + niceDate(sv.until) + "." : "Autopay is off. Your plan ends on " + niceDate(sv.until) + "." }));
       if (sv.state === "running") { app.appendChild(el("div", { class: "actions" }, [cancelBtn(perr)])); app.appendChild(perr); }
     }
+    // Ticket 78: larger text, remembered on this phone.
+    var big = false; try { big = localStorage.getItem("ddBig") === "1"; } catch (e) {}
+    var bigBtn = el("button", { class: "btn ghost", type: "button", "aria-pressed": big ? "true" : "false", text: big ? "Larger text: on" : "Larger text: off", on: { click: function () {
+      big = !big; document.documentElement.classList.toggle("big", big); try { if (big) localStorage.setItem("ddBig", "1"); else localStorage.removeItem("ddBig"); } catch (e) {}
+      bigBtn.textContent = big ? "Larger text: on" : "Larger text: off"; bigBtn.setAttribute("aria-pressed", big ? "true" : "false");
+    } } });
+    app.appendChild(el("h3", { class: "section", text: "Reading comfort" }));
+    app.appendChild(el("div", { class: "actions" }, [bigBtn]));
     app.appendChild(el("h3", { class: "section", text: "Your data" }));
     var del = twoTap("Delete my account", S.data && S.data.sub && S.data.sub.state === "running" ? "Tap again: this also cancels your plan" : S.data && S.data.pass ? "Tap again: this also ends your pass" : "Tap again to delete everything", function () {
       api("account/delete", {}).then(function () { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} S.data = null; showLogin(false); toast("Your account and readings are deleted."); });
@@ -1202,11 +1235,13 @@ function load(quiet, paid) {
     report(e, "load"); clear();
     var net = netError(e && e.message);
     app.appendChild(el("div", { class: "stage" }, [el("p", { text: net ? "No connection. Please check your internet and reload." : "Something went wrong on this page. We have been told; please reload." }),
-      el("button", { class: "btn ghost", type: "button", text: "Reload", on: { click: function () { location.reload(); } } })]));
+      el("button", { class: "btn", type: "button", text: "Reload", on: { click: function () { location.reload(); } } }),
+      el("a", { class: "btn ghost", href: waLink("Hello, the tarot page is not opening for me"), rel: "noopener", text: "Still stuck? Message us on WhatsApp" })]));
   });
 }
 
 var PAID = (/[?&]paid=(tp_[a-z0-9]{16})/.exec(location.search) || [])[1] || null;
 if (location.search) history.replaceState(null, "", "/tarot" + (/link=old/.test(location.search) ? "?link=old" : ""));
+try { if (localStorage.getItem("ddBig") === "1") document.documentElement.classList.add("big"); } catch (e) {}
 stars(); load(false, PAID);
 })();`;
