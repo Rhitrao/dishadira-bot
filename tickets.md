@@ -814,3 +814,11 @@ Rohit, 30 Nov 2026: "Go ahead and lets do everything to take this to live". Bran
 - Not in this ticket: Google Play billing, the Play Console steps themselves (Rohit/Amma), iOS.
 - Tests: release.test.ts (tarot flags, live AI binding, the release workflow and gradle signing, the app's user agent); tarothome.test.ts (PIN length on live, the reviewer's chat).
 
+### Ticket 64: the tarot game in the console
+Rohit, 30 Nov 2026: "go on a do some more tickets ... I will then merge them all together". Branch tarot-console (on top of ticket 63), CONTRACT v32, no migration.
+1. **Numbers** on Payments (owner): played in the last 7 days, readings today, passes running, passes sold this month and their money.
+2. **Paid passes** of the month, each linking to Razorpay (refund there).
+3. **Give a tarot pass** by WhatsApp number and plan, audited.
+- Not in this ticket: refunds from the console, tarot money in the CSV and month totals.
+- Tests: test/tarotconsole.test.ts.
+
