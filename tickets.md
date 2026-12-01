@@ -894,3 +894,13 @@ Rohit, 1 Dec 2026, 19:34, on the polish list (Claude Doc "Disha Dira Tarot: the 
 3. **Personal from the first word**: the explanation opens with the first name (assistant and rule-built); one fact about the person early; one or two small things to do today; ends on a question to sit with.
 4. **Waiting**: a small breathing circle while the explanation is written.
 - Tests: tarotpolish.test.ts; tarotstory.test.ts (opener).
+
+### Ticket 76: the ask at the right moment, and leaving well
+Same request (polish list, Rohit 1 Dec 19:34). Branch tarot-the-ask (on top of ticket 75), migration 0032_tarot_polish, CONTRACT v44.
+1. **After a finished free reading** in a theme (not on replays, not for testers, once a day): "Would you like to keep going?", the price and terms in one sentence, "See the plan" and an equal "Not now".
+2. **Plan screen**: what you get (three outcomes), then the terms plainly, a full refund on request within 3 days of the first payment, "Not now", and "we reply within one working day" on WhatsApp.
+3. **After paying**: a "Welcome in" screen (what is open, when it renews, how to cancel).
+4. **Before renewing**: home says "Your plan renews on …" in the last 3 days; a WhatsApp note 3 days ahead, inside the 24-hour window only, once per cycle (cron).
+5. **After cancelling**: a kind goodbye and one optional question (four choices, 200 characters of their own words); cleared with the account.
+6. **Owner's Payments screen**: plan shown, plans started, renewals paid, cancelled, and the reasons as counts.
+- Assumed for Rohit (his "assume the best"): the 3-day full refund on request, and a one-working-day reply on WhatsApp.

@@ -29,7 +29,7 @@ import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
 import { razorpay } from "../pay/razorpay";
 import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passes";
-import { cancelSub, checkSub, startSub, SUB, subView } from "./subs";
+import { cancelSub, checkSub, countEvent, saveCancelReason, startSub, SUB, subView } from "./subs";
 import { botAudit, detectSafety } from "../safety";
 import { classifyWithoutAI, readingSafety } from "../gate";
 import { insights, personalLines, type Insights } from "./profile";
@@ -397,6 +397,23 @@ tarot.post("/api/sub/cancel", async (c) => {
   const r = await cancelSub(c.env, conv);
   if (r === "error") return c.json({ error: "pay" }, 502);
   return c.json({ ok: true, sub: await subView(c.env.DB, conv) });
+});
+
+// Ticket 76: why someone cancelled (optional, after cancelling), and the plan having been shown (a count per day, nothing about who).
+tarot.post("/api/sub/reason", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const b = await body(c);
+  if (!b || typeof b.reason !== "string") return c.json({ error: "bad" }, 400);
+  const ok = await saveCancelReason(c.env.DB, conv, b.reason, typeof b.words === "string" ? b.words : "");
+  return ok ? c.json({ ok: true }) : c.json({ error: "bad" }, 400);
+});
+tarot.post("/api/seen", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const b = await body(c);
+  if (!b || typeof b.what !== "string" || !(await countEvent(c.env.DB, b.what))) return c.json({ error: "bad" }, 400);
+  return c.json({ ok: true });
 });
 
 // Ticket 62: buying a pass (website only) and checking it after Razorpay sends the payer back. Ticket 74: no longer offered on the page.

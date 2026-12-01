@@ -4,6 +4,13 @@ Updated: 2026-12-01 (Tickets 75–78: the polish list)
 ## The polish list, tickets 75–78 (Rohit, 1 Dec 2026, 19:34: "get done with all the ones that are yours … assume the best for all of ammas & mine")
 Built one ticket per branch, each on top of the one before: 74 (#93) → 75 → 76 → 77 → 78. Assumptions taken for Rohit's and Amma's decisions are listed under ticket 76 and in the hand-off.
 
+## Ticket 76 (branch tarot-the-ask, on top of ticket 75, migration 0032_tarot_polish, CONTRACT v44)
+- page.ts: planNudge after a fresh free reading; plan screen with outcomes, terms, refund line, Not now, WhatsApp reply promise; showThanks after paying; renewal line on home in the last 3 days; showCancelled with an optional reason; seen() counts the plan shown once a day per phone.
+- subs.ts: saveCancelReason, countEvent, remindRenewals (cron, 24-hour window only, once per cycle); api.ts /api/sub/reason and /api/seen; store.ts clears the reason on account delete; report.ts tarotFunnel; payments.ts shows it.
+- **Checks**: typecheck clean; tarotpolish 6/6, tarotsubs 5/5, tarotconsole 4/4, tarothome 15/15, release 15/15, logging 6/6 (one at a time).
+- **Assumed (Rohit: "assume the best")**: full refund on request within 3 days of the first payment; a reply on WhatsApp within one working day. Change either by telling me; both are single lines on the plan screen.
+- **Deploy**: migration 0032 applies with Deploy → test (as 0031 did).
+
 ## Ticket 75 (branch tarot-first-reading, on top of ticket 74, CONTRACT v43, no migration)
 - page.ts: login with the coach's photo and one plain line; welcome form asks name, birth date and consent, the rest folded; "See my first card" → today's card at once; breathing circle while the explanation is written; welcome-voice button only when welcome.mp3 is in WEB_FILES (api.ts serves .mp3).
 - story.ts: first name passed to the assistant and used first; plainStory opens "Asha, …"; the prompt asks for a personal fact early, one or two small things to do today, and a closing question.

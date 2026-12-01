@@ -140,6 +140,8 @@ button.chip{font:inherit;font-size:.82rem;cursor:pointer}
 .plan .pl{font-family:"Cormorant Garamond",serif;font-size:1.2rem;font-weight:600;color:var(--gold2)}.plan .pr{font-size:1.5rem;font-weight:500}.plan.best{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 10px 30px rgba(217,181,108,.15)}.danger{color:var(--rose)!important;border-color:rgba(233,167,160,.45)!important}
 .breath.sm{width:46px;height:46px;margin:6px auto}
 details.more{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.03)}details.more summary{cursor:pointer;color:var(--gold2)}details.more[open] summary{margin-bottom:12px}details.more .field{margin-top:12px}
+.reasons{display:flex;flex-direction:column;gap:8px;margin:12px 0}.reasons button.on{border-color:var(--gold);background:rgba(217,181,108,.14)}
+.nudge{border-color:var(--gold);background:linear-gradient(160deg,rgba(217,181,108,.12),rgba(233,167,160,.06))}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
@@ -449,18 +451,29 @@ function showPasses(k) {
     if (P.on) {
       app.appendChild(el("div", { class: "price-card" }, [
         el("div", { class: "pp" }, [el("span", { class: "amt", text: "₹" + P.rupees }), el("span", { class: "per", text: " every " + P.days + " days" })]),
+        // Ticket 76: what you get first (outcomes, in three lines), then the terms, all before the button.
+        el("p", { class: "eyebrow", style: "margin-top:10px", text: "What you get" }),
         el("ul", { class: "ticks" }, [
           el("li", { text: "Every theme and every spread, as often as you like" }),
-          el("li", { text: "Today's card and today's messages stay free, always" }),
+          el("li", { text: "Each reading explained for you in plain words, and read aloud" }),
+          el("li", { text: "Your journal and your collection of the 78 cards keep growing" }),
+        ]),
+        el("p", { class: "eyebrow", style: "margin-top:12px", text: "The terms, plainly" }),
+        el("ul", { class: "ticks small" }, [
           el("li", { text: "Renews automatically every " + P.days + " days until you cancel" }),
           el("li", { text: "Cancel any time here, in one tap; you keep what you have paid for" }),
-          el("li", { text: "Your bank or UPI app tells you before each renewal" }),
+          el("li", { text: "Your bank or UPI app tells you before each renewal, and so do we" }),
+          el("li", { text: "Changed your mind? Within 3 days of your first payment, message us for a full refund" }),
+          el("li", { text: "Today's card and today's messages stay free, always" }),
         ]),
         el("button", { class: "btn", type: "button", text: sub.state === "waiting" ? "Continue to payment" : "Start for ₹" + P.rupees, on: { click: function () { startPlan(err); } } }),
+        el("button", { class: "btn ghost", type: "button", style: "width:100%;margin-top:10px", text: "Not now", on: { click: showHome } }),
         sub.state === "waiting" ? el("button", { class: "again", type: "button", text: "I have paid: check now", on: { click: checkPlan } }) : null,
       ]));
       app.appendChild(err);
-      app.appendChild(el("p", { class: "small muted", text: "You set up autopay on Razorpay's secure page (UPI Autopay or a card) and come back here. Something wrong with a payment? Message us on WhatsApp." }));
+      app.appendChild(el("p", { class: "small muted", text: "You set up autopay on Razorpay's secure page (UPI Autopay or a card) and come back here." }));
+      app.appendChild(el("p", { class: "small muted" }, ["Questions about a payment? ", el("a", { href: waLink("A question about my tarot plan"), rel: "noopener", style: "color:var(--gold2)", text: "Message us on WhatsApp" }), "; we reply within one working day."]));
+      seen("plan_screen");
     } else {
       app.appendChild(el("div", { class: "summary" }, [el("h3", { text: isApp() ? "Opens soon in the app" : "Opens soon" }), el("p", { text: "Until then, today's card and today's message in each theme stay free, every day." })]));
     }
@@ -472,9 +485,60 @@ function cancelBtn(err) {
   return twoTap("Cancel autopay", "Tap again to cancel autopay", function () {
     api("sub/cancel", {}).then(function (r) {
       if (!r.ok) { err.textContent = "Could not cancel just now. Please try again, or message us on WhatsApp and we will cancel it for you."; return; }
-      load(true).then(function () { showPasses(null); toast("Autopay is cancelled. Nothing more will be charged."); });
+      load(true).then(function () { showCancelled(); });
     }).catch(function () { err.textContent = "No connection. Please try again."; });
   });
+}
+// Ticket 76: after cancelling, a kind goodbye and one optional question (four choices and room for their own words). Skipping is fine.
+function showCancelled() {
+  clear(); document.body.classList.remove("dawn");
+  var sub = S.data.sub || {};
+  app.appendChild(bar("Home", showHome, "Your plan"));
+  app.appendChild(el("h2", { text: "Autopay is cancelled" }));
+  app.appendChild(el("p", { text: "Nothing more will be charged." + (sub.until ? " Every theme stays open until " + niceDate(sub.until) + "." : "") + " Today's card stays free, and you can come back any time." }));
+  app.appendChild(el("h3", { class: "section", text: "If you'd like to tell us: what would have made it better?" }));
+  var chosen = null, box = el("div", { class: "reasons list" });
+  [["price", "It costs too much for me"], ["unused", "I didn't use it enough"], ["fit", "The readings didn't feel right for me"], ["other", "Something else"]].forEach(function (o) {
+    var b = el("button", { type: "button", text: o[1], "aria-pressed": "false", on: { click: function () {
+      chosen = o[0]; Array.prototype.forEach.call(box.children, function (x) { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); }); b.classList.add("on"); b.setAttribute("aria-pressed", "true");
+    } } });
+    box.appendChild(b);
+  });
+  var words = el("textarea", { "aria-label": "In your own words (optional)", maxlength: "200", placeholder: "In your own words, if you like (optional)" });
+  app.appendChild(box); app.appendChild(words);
+  app.appendChild(el("div", { class: "actions" }, [
+    el("button", { class: "btn", type: "button", text: "Send", on: { click: function () {
+      if (!chosen) { showHome(); return; }
+      api("sub/reason", { reason: chosen, words: words.value }).catch(function () {}).then(function () { showHome(); toast("Thank you. That helps us."); });
+    } } }),
+    el("button", { class: "btn ghost", type: "button", text: "Skip", on: { click: showHome } }),
+  ]));
+  app.appendChild(footer());
+}
+// Ticket 76: the plan having been shown, counted once a day per phone (no names), for the owner's numbers.
+function seen(what) {
+  var k = "ddSeen:" + what, d = istToday();
+  try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch (e) {}
+  api("seen", { what: what }).catch(function () {});
+}
+// Ticket 76: after a person's free reading in a theme, once a day at most and only straight after the reading, a gentle card: what the
+// plan is, its price and its terms in one line, and a plain "Not now".
+function planNudge(r) {
+  var d = S.data, P = d.plan || {};
+  if (!P.on || d.tester || !d.access || r.kind !== "spread" || d.access[r.theme] !== "locked") return null;
+  if (d.sub && d.sub.state !== "none" && d.sub.state !== "waiting") return null;
+  try { if (localStorage.getItem("ddAsk") === istToday()) return null; localStorage.setItem("ddAsk", istToday()); } catch (e) {}
+  var t = d.themes[r.theme];
+  var card = el("div", { class: "summary nudge" }, [
+    el("h3", { text: "Would you like to keep going?" }),
+    el("p", { text: "That was your free reading in " + t.label + ". With the plan, every theme and every spread stays open, as often as you like: ₹" + P.rupees + " every " + P.days + " days. It renews by itself, and you can cancel in one tap." }),
+  ]);
+  card.appendChild(el("div", { class: "actions" }, [
+    el("button", { class: "btn", type: "button", text: "See the plan", on: { click: function () { showPasses(r.theme); } } }),
+    el("button", { class: "btn ghost", type: "button", text: "Not now", on: { click: function () { card.remove(); } } }),
+  ]));
+  seen("plan_card");
+  return card;
 }
 function startPlan(err) {
   err.textContent = "";
@@ -489,10 +553,23 @@ function checkPlan() {
   return api("sub/check", {}).then(function (v) {
     if (v.state === "running") {
       try { sessionStorage.removeItem("ddSub"); } catch (e) {}
-      return load(true).then(function () { showHome(); toast("Welcome. Every theme is open; your plan renews on " + niceDate(v.until) + "."); });
+      return load(true).then(function () { showThanks(v.until); });
     }
     if (v.state === "none") { try { sessionStorage.removeItem("ddSub"); } catch (e) {} }
   }).catch(function () {});
+}
+// Ticket 76: the first minute after paying: a warm welcome in, what is open now, and when it renews.
+function showThanks(until) {
+  clearBack(); clear(); document.body.classList.add("dawn");
+  var P = S.data.plan || { rupees: 111, days: 30 };
+  app.appendChild(el("div", { class: "stage" }, [
+    el("div", { class: "lotus big", "aria-hidden": "true" }),
+    el("h1", { text: "Welcome in" }),
+    el("p", { text: "Every theme and every spread is open for you now. Ask what is on your heart, as often as you like." }),
+    el("p", { class: "small muted", text: "Your plan renews on " + niceDate(until) + " for ₹" + P.rupees + ". We remind you a few days before, and you can cancel in Your plan at any time." }),
+    el("p", { class: "serif", style: "font-size:1.2rem;font-style:italic;color:var(--rose)", text: "Thank you for trusting us with your quiet minutes." }),
+    el("button", { class: "btn", type: "button", text: "Open my cards", on: { click: showHome } }),
+  ]));
 }
 document.addEventListener("visibilitychange", function () {
   var waiting = false; try { waiting = sessionStorage.getItem("ddSub") === "1"; } catch (e) {}
@@ -572,6 +649,11 @@ function showHome() {
   app.appendChild(el("h2", { class: "section", text: "Your themes today" }));
   app.appendChild(el("p", { class: "muted small", text: "A free message in each theme, every day. Tap a theme to ask your own question." }));
   Object.keys(d.themes).forEach(function (k) { app.appendChild(themeCard(k)); });
+  // Ticket 76: three days before a renewal, said calmly on home, with the way to manage it.
+  if (d.sub && d.sub.state === "running" && d.sub.until && Date.parse(d.sub.until) - Date.now() < 3 * 864e5) {
+    app.appendChild(el("div", { class: "summary" }, [el("p", { text: "Your plan renews on " + niceDate(d.sub.until) + " for ₹" + d.plan.rupees + ". Nothing to do if you'd like to keep it." }),
+      el("button", { class: "again", style: "margin:6px 0 0", type: "button", text: "Manage or cancel", on: { click: function () { showPasses(null); } } })]));
+  }
   if (d.pass || (d.plan && d.plan.on)) app.appendChild(el("button", { class: "again", type: "button", text: d.pass ? passLine(d.pass.endsAt) : "Unlimited readings: ₹" + d.plan.rupees + " / " + d.plan.days + " days", on: { click: function () { showPasses(null); } } }));
   var sp = d.today.spread;
   if (sp) app.appendChild(el("button", { class: "tile done", on: { click: function () { showReading(sp); } } }, [
@@ -853,7 +935,7 @@ function reveal(reading) {
   table.cards.forEach(function (ce, i) {
     p = p.then(function () { ce.classList.add("flipped"); tick(); if (i === 0) document.body.classList.add("dawn"); t.textContent = reading.cards[i].name + (reading.cards[i].reversed ? ", upside down" : ""); return skipped ? null : wait(gap); });
   });
-  p.then(function () { return skipped ? null : wait(700); }).then(function () { load(true).then(function () { showReading(reading); }); });
+  p.then(function () { return skipped ? null : wait(700); }).then(function () { load(true).then(function () { showReading(reading, true); }); });
 }
 
 // "What this means for you": the reading in plain words, and a Listen button (a warm recorded voice when the server has one, else the phone's).
@@ -942,7 +1024,7 @@ function phoneVoice(text, done, label) {
   window.speechSynthesis.speak(u);
 }
 
-function showReading(r) {
+function showReading(r, fresh) {
   clear(); document.body.classList.add("dawn");
   app.appendChild(bar("Home", showHome, r.kind === "daily" ? "Today's card" : S.data.themes[r.theme].label));
   app.appendChild(el("h2", { text: r.kind === "daily" ? "Today's card" : r.question }));
@@ -984,6 +1066,7 @@ function showReading(r) {
     el("button", { class: "btn ghost", text: "Save my note", on: { click: function () { api("note", { id: r.id, note: ta.value }).then(function (x) { toast(x.ok ? "Saved to your journal." : "Could not save."); if (x.ok) { r.note = ta.value; load(true); } }); } } }),
     el("button", { class: "btn ghost", text: "Share this card", on: { click: function () { share(r.cards[0]); } } }),
   ]));
+  var nudge = fresh ? planNudge(r) : null; if (nudge) app.appendChild(nudge);
   app.appendChild(coachBox());
   app.appendChild(footer());
 }
