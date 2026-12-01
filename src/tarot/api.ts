@@ -29,6 +29,7 @@ import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
 import { razorpay } from "../pay/razorpay";
 import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passes";
+import { cancelSub, checkSub, startSub, SUB, subView } from "./subs";
 import { botAudit, detectSafety } from "../safety";
 import { classifyWithoutAI, readingSafety } from "../gate";
 import { insights, personalLines, type Insights } from "./profile";
@@ -174,6 +175,9 @@ tarot.get("/api/state", async (c) => {
     freePerTheme: FREE_READINGS_PER_THEME,
     // Ticket 62: what the passes screen may offer. Never a price or a buy button inside the app.
     passes: { on: passesOn(c.env) && !fromApp(c.req.header("User-Agent")), plans: PLANS.map((p) => ({ id: p.id, label: p.label, rupees: p.paise / 100, note: p.note })) },
+    // Ticket 74: the one plan on sale (₹111 every 30 days, autopay until cancelled) and where this person stands with it.
+    plan: { on: passesOn(c.env) && !fromApp(c.req.header("User-Agent")), rupees: SUB.paise / 100, days: SUB.days },
+    sub: await subView(c.env.DB, conv, now),
     messages: Object.fromEntries(Object.entries(msgs).map(([th, d]) => [th, cardView(d, th as ThemeId)])),
     day: istDay(now),
     profile,
@@ -362,12 +366,40 @@ tarot.post("/api/account/delete", async (c) => {
   const conv = await who(c);
   if (conv === null) return c.json({ error: "login" }, 401);
   if (!(await body(c))) return c.json({ error: "bad" }, 400);
+  await cancelSub(c.env, conv).catch(() => "error"); // ticket 74: no more charges after the account is gone
   await c.env.DB.batch(tarotWipeStmts(c.env.DB, conv));
   deleteCookie(c, COOKIE, { path: "/tarot", secure: true });
   return c.json({ ok: true });
 });
 
-// Ticket 62: buying a pass (website only) and checking it after Razorpay sends the payer back.
+// Ticket 74: the autopay plan (website only): start, check on return, cancel.
+tarot.post("/api/sub/start", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  if (!passesOn(c.env) || fromApp(c.req.header("User-Agent"))) return c.json({ error: "off" }, 404);
+  if (!(await body(c))) return c.json({ error: "bad" }, 400);
+  const r = await startSub(c.env, conv);
+  if (r === "running") return c.json({ error: "running" }, 409);
+  if (r === "limit") return c.json({ error: "limit" }, 429);
+  if (r === "error") return c.json({ error: "pay" }, 502);
+  return c.json({ ok: true, url: r.url });
+});
+tarot.post("/api/sub/check", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  if (!(await body(c))) return c.json({ error: "bad" }, 400);
+  return c.json(await checkSub(c.env, conv));
+});
+tarot.post("/api/sub/cancel", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  if (!(await body(c))) return c.json({ error: "bad" }, 400);
+  const r = await cancelSub(c.env, conv);
+  if (r === "error") return c.json({ error: "pay" }, 502);
+  return c.json({ ok: true, sub: await subView(c.env.DB, conv) });
+});
+
+// Ticket 62: buying a pass (website only) and checking it after Razorpay sends the payer back. Ticket 74: no longer offered on the page.
 tarot.post("/api/pass/buy", async (c) => {
   const conv = await who(c);
   if (conv === null) return c.json({ error: "login" }, 401);

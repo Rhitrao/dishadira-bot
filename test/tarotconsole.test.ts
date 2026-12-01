@@ -45,7 +45,7 @@ describe("the Payments screen", () => {
     h.vars = { TAROT_GAME: "true" };
     const html = await page();
     expect(html).toContain("Tarot game");
-    expect(html).toContain("Passes sold this month (2)");
+    expect(html).toContain("Tarot payments this month (2)");
     expect(html).toContain("₹122");
     expect(html).toContain("Tarot pass, 33 days");
     expect(html).toContain("Asha");

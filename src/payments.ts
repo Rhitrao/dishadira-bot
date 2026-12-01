@@ -77,8 +77,8 @@ const en = {
   tarotPlayers: "Played in the last 7 days",
   tarotToday: "Readings today",
   tarotActive: "Passes running now",
-  tarotSold: (n: number) => `Passes sold this month (${n})`,
-  tarotNote: "Passes are paid on the website through Razorpay; they are not part of the money above. To refund one, open it in Razorpay.",
+  tarotSold: (n: number) => `Tarot payments this month (${n})`,
+  tarotNote: "The ₹111 plan (autopay every 30 days) and any older passes, paid on the website through Razorpay; not part of the money above. To refund or cancel one, open it in Razorpay.",
   tarotNone: "No tarot passes paid this month.",
   tarotPlan: (label: string) => `Tarot pass, ${label}`,
   giftTitle: "Give a tarot pass",
@@ -146,7 +146,7 @@ const hi: Words = {
   tarotPlayers: "पिछले 7 दिनों में खेले",
   tarotToday: "आज की रीडिंग",
   tarotActive: "अभी चल रहे पास",
-  tarotSold: (n) => `इस महीने बिके पास (${n})`,
+  tarotSold: (n) => `इस महीने टैरो के पेमेंट (${n})`,
   tarotNote: "पास वेबसाइट पर Razorpay से ख़रीदे जाते हैं; ये ऊपर की रक़म में शामिल नहीं हैं। रिफ़ंड के लिए उसे Razorpay में खोलिए।",
   tarotNone: "इस महीने कोई टैरो पास नहीं बिका।",
   tarotPlan: (label) => `टैरो पास, ${label}`,
@@ -347,7 +347,7 @@ async function tarotSection(c: ConsoleCtx, ym: string, a: string, b: string, now
   const lang = m.locale;
   const [n, orders] = await Promise.all([tarotNumbers(c.env.DB, a, b, now), tarotOrders(c.env.DB, a, b)]);
   const stat = (k: string, v: string) => html`<div class="stat"><p class="k">${k}</p><p class="v">${v}</p></div>`;
-  const label = (id: string) => planById(id)?.label ?? id;
+  const label = (id: string) => (id === "sub30" ? (lang === "hi" ? "30 दिन, ऑटोपे" : "30 days, autopay") : planById(id)?.label ?? id); // ticket 74
   const list = orders.length
     ? rows(
         orders.map((o) =>
