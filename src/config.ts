@@ -281,6 +281,11 @@ export const config = {
     // Ticket 52 (CONTRACT v20, docs/TEMPLATES.md 12): the confirmation of a catalogue service (a Tarot reading …) paid when the 24-hour window
     // has closed. A draft, not submitted. While it is false the bot sends nothing then and the team gets the OUTSIDE_WINDOW item (ticket 49).
     booking_confirmed: { approved: false, language: "en", hi: { name: "booking_confirmed_hi", approved: false, language: "hi" } },
+    // Ticket 78 (CONTRACT v46, docs/TEMPLATES.md 13 and 14): drafts, not submitted. The call's takeaway once the 24-hour window has closed
+    // (false: the console says it can't be sent now, shows the text and raises TAKEAWAY_UNSENT), and the day-3 check-in she agreed to
+    // (false: skipped, nothing sent, no item).
+    call_takeaway: { approved: false, language: "en", hi: { name: "call_takeaway_hi", approved: false, language: "hi" } },
+    gentle_checkin: { approved: false, language: "en", hi: { name: "gentle_checkin_hi", approved: false, language: "hi" } },
   },
   languages: ["en", "hi"],
   faqIds: ["what_is_this", "how_it_works", "price", "timings", "refund", "privacy"],
@@ -513,6 +518,14 @@ export const config = {
     googleReviewUrl: "",
     // What a friend's first message says when they open the shared link (wa.me to config.businessNumber).
     referralText: "Hi, I was referred by a friend",
+  },
+  // Ticket 78 (src/takeaway.ts): the takeaway after a Karmic Clarity Call, the day-3 check-in she agreed to, and forward to a friend.
+  takeaway: {
+    lineMaxChars: 200, // each of the two lines ("The pattern, in one line", "One small step for this week")
+    sendDays: 7, // the form is offered until this many days after the call
+    checkinDays: 3, // the check-in goes this many days after she tapped "Yes, check in on me" ...
+    checkinLastDays: 7, // ... inside the working hours (config.hours, India time); not sent by this many days after it was due: dropped
+    friendText: "Book a call · friend", // what a friend's first message says when she opens the forwarded link (ticket 77 reads it)
   },
   // Ticket 45 (src/alerts.ts, src/push.ts): the team's phone alerts (Web Push) when a customer books and pays. The VAPID subject is
   // mailto: social.contactEmail (the business's contact address). The practitioner's alerts wait out the quiet hours (India time).

@@ -5,6 +5,7 @@ import { loadPrices } from "./business";
 import { setFrontDoorWords } from "./copy";
 import { amma } from "./amma";
 import { cleanAfterCall, reviewAsks, sessionReminders } from "./aftercall";
+import { takeawayCheckins } from "./takeaway";
 import { pushSoon, sendPushAlerts, serveAlertsJs, serveSw } from "./alerts";
 import { cleanFollowUps, whatsappFollowUps } from "./followup";
 import { serveBrand, serveManifest } from "./brand";
@@ -132,7 +133,7 @@ const scheduled = async (event: { cron: string; scheduledTime?: number }, env: E
   for (const job of [applyDueOutcomes, retryRefunds, reconcile, reconcileTarot]) await job(env, provider).catch(() => 0);
   await reconcileSubs(env).catch(() => 0); // ticket 74: tarot autopay subscriptions not heard of for 6 hours
   for (const job of [raiseAwayItems, raiseTapReminders, returnStaleHumans, sendAlerts, wipeChats, nudgeWaitingChats, mailOpenRequests, nudgeUnpaidHolds, resendSkippedPaid, sendRefundNotices, cleanSocial,
-    whatsappFollowUps, socialFollowUps, cleanFollowUps, sessionReminders, reviewAsks, cleanAfterCall, sendPushAlerts, makeGists]) await job(env).catch(() => 0);
+    whatsappFollowUps, socialFollowUps, cleanFollowUps, sessionReminders, reviewAsks, cleanAfterCall, takeawayCheckins, sendPushAlerts, makeGists]) await job(env).catch(() => 0);
   await runDailyJobs(env, event.scheduledTime ?? Date.now()).catch(() => undefined);
 };
 

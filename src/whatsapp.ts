@@ -28,6 +28,7 @@ import { raiseAttention, sendMessage, type Out, type SendResult } from "./send";
 import { formatIstLang, iso, istDay } from "./slots";
 import { clearStep, noteReprompt, openStep, repromptHelpOut, repromptOut, sendStep, stepWithLine, typedChoice, typedTime, type OpenStep, type TypedTime } from "./steps";
 import { takeHandback } from "./watch";
+import { isTakeawayChoice, stopCheckins, takeawayChoice } from "./takeaway";
 
 // The tests (and the rest of the code) read these from here.
 export { isMenuWord, plainWord };
@@ -266,7 +267,9 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
   if (!conv) throw new Error("conversation missing");
   await ensureState(db, conv.id);
 
-  const choice = m.interactive?.button_reply?.id ?? m.interactive?.list_reply?.id ?? null;
+  // Ticket 78: a Quick reply on our takeaway or check-in template carries the button's id as its payload.
+  const payload = m.type === "button" && isTakeawayChoice(m.button?.payload) ? m.button!.payload! : null;
+  const choice = m.interactive?.button_reply?.id ?? m.interactive?.list_reply?.id ?? payload;
   let text = m.type === "text" ? (m.text?.body ?? "") : null;
   // A chat opened from an Instagram or Messenger reply carries "(ref: IGK7Q2M)" in the text we prefilled (src/social.ts): the code links
   // the two (to count bookings that started there) and is taken out before anything stores or reads the message.
@@ -345,6 +348,7 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
     }
 
     case "OPT_OUT": {
+      await stopCheckins(db, conv.id); // ticket 78: STOP ends the day-3 check-in for good
       const claim = await db.prepare("UPDATE person_state SET opted_out_at = ?2 WHERE conversation_id = ?1 AND opted_out_at IS NULL").bind(conv.id, nowIso()).run();
       if (claim.meta.changes) {
         await botAudit(db, "OPT_OUT", `conv:${conv.id}`);
@@ -737,6 +741,7 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
       return;
     }
     if (choice === "menu_book" || choice === "book_call" || /^(pk|go|gate|cat|tp)_/.test(choice ?? "")) await db.prepare("UPDATE person_state SET book_tap_at = ?2 WHERE conversation_id = ?1").bind(conv!.id, nowIso()).run(); // a buying tap (warm leads in the digest)
+    if (await takeawayChoice(env, choice, conv!.id, m.id)) return; // ticket 78: the call's takeaway and the day-3 check-in (src/takeaway.ts)
     if (await intentChoice(env, choice, conv!.id)) return; // ticket 41: the questions after a paid ₹99 call
     if (await frontDoorChoice(env, choice, conv!.id, m.id)) return; // ticket 52: a topic at the front door (src/frontdoor.ts)
     if (await offerChoice(env, choice, conv!.id, m.id)) return; // ticket 49: a catalogue service (src/offer.ts), before the call's age ids

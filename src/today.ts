@@ -28,6 +28,7 @@ import { razorpay } from "./pay/razorpay";
 import { decideRequest, openRequests, REQUEST_ACTION, requestById, targetId, type Decided, type RequestRow } from "./requests";
 import { iso, istDay, istMinutes } from "./slots";
 import { bookingsOpen } from "./switches";
+import { takeawayBox } from "./takeaway";
 import {
   appointmentRow, banner, bookingChip, button, callButton, callLangText, clock, confirmStep, consoleFrame, dayName, emptyState, firstName,
   forWhomText, ledger, listRow, phoneHtml, roleName, rows as rowList, screenHead, section, statusChip,
@@ -284,6 +285,8 @@ async function bookingRow(c: ConsoleCtx, b: Booking, now: number, hero = false) 
   const slink = b.kind === "CALL" ? await sessionLinkButton(c.env, m, b.convId) : "";
   if (slink) extra = html`${extra}<div class="acts">${slink}</div>`;
   extra = html`${extra}${await todayAddNote(c, b)}`; // ticket 47 (src/notes.ts)
+  // Ticket 78: after a Karmic Clarity Call that took place, the takeaway for her (src/takeaway.ts).
+  if (b.kind === "CALL") extra = html`${extra}${await takeawayBox(c, { introId: b.id, convId: b.convId, practitionerId: b.practitionerId, state: b.state, startUtc: b.startUtc }, `/app#b-intro-${b.id}`)}`;
   return html`<div class="bk" id="b-${kindKey(b)}-${b.id}">${appointmentRow({
     time: clock(b.startUtc, lang),
     name: firstName(b.name, t.noName),

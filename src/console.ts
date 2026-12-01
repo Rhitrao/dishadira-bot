@@ -20,6 +20,7 @@ import { settings } from "./settings";
 import { team } from "./team";
 import { servicesPage } from "./services-page";
 import { today } from "./today";
+import { takeawayApp } from "./takeaway";
 import { CONSOLE_CSP, consoleFrame, emptyState, plainFrame, type TabId } from "./ui";
 
 // accent and business (the workspace name): Settings → Business, read once per request
@@ -157,7 +158,8 @@ consoleApp.route("/settings/team", team);
 consoleApp.route("/settings/services", servicesPage); // ticket 48: the service catalogue (src/services-page.ts)
 consoleApp.route("/settings", settings); // ticket 24 (src/settings.ts)
 consoleApp.route("/notes", notes); // ticket 47: notes for each customer (src/notes.ts)
-consoleApp.route("/gist", gist); // ticket 47: the chat gist's Refresh and its Settings switch (src/gist.ts)
+consoleApp.route("/gist", gist);
+consoleApp.route("/takeaway", takeawayApp); // ticket 78: the takeaway after a Karmic Clarity Call (src/takeaway.ts) // ticket 47: the chat gist's Refresh and its Settings switch (src/gist.ts)
 
 // ---- the language switch in the page frame (ticket 20): every member may choose English or Hindi for their own console ----
 // The frame's form sends csrf (languageCsrf below), locale (the language to switch to) and back (the page it was on).

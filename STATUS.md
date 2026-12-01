@@ -1,5 +1,18 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 76: the Karmic Coaching launch on live)
+Updated: 2026-12-01 (Ticket 78: the takeaway after a Clarity Call, a day-3 check-in, forward to a friend)
+
+
+
+
+## Ticket 78 (branch after-call, on top of ticket 76 / PR #95, CONTRACT v46, migration 0033_takeaways)
+- **src/takeaway.ts**: the takeaway form on the call's card (Today, the person page; owner and the call's practitioner; KARMIC_FRONT_DOOR on; once the call is marked done; 7 days), sending (window → messages; else `call_takeaway` if approved; else UNSENT + TAKEAWAY_UNSENT item, text shown, "Send now" later), her taps (`ta_*`: Book this, Not now, Yes/No check-in, It helped / Not yet / Talk to Shantha), the day-3 check-in on the 2-minute cron (working hours, window or `gentle_checkin`, else skipped), forward to a friend (wa.me "Book a call · friend"), STOP. Table `takeaways` (0033), deleted by Remove their data.
+- **src/send.ts**: a template can carry Quick reply payloads; `record` keeps a label in the chat history instead of the takeaway's words (staff and the gist never read them). **src/whatsapp.ts**: a template Quick reply whose payload is a `ta_` id is that tap; STOP stops pending check-ins.
+- **config**: `takeaway` (lines ≤200, 7 days to send, check-in after 3 days, dropped a week late, the friend text); templates `call_takeaway`, `gentle_checkin` `approved: false`.
+- **Decisions where the ticket was silent**: "done" = the outcome "Session" or "Not right fit", applied (as "only after the first call"); with a suggestion the check-in question is a second message (WhatsApp allows 3 reply buttons; the template has all four); suggestions list only what the bot can book (the ₹799 session and services Offered by the bot), so [Book this] always starts a booking; the review link only after a call that ended in "Session"; the check-in counts 3 days from her "yes"; "working hours" = config.hours (Mon–Sat 2–7 pm, not a day off); the chat history shows "[The takeaway from the call: on the person page]" instead of the lines; the friend message is sent right after "It helped" (once per call).
+- **Needs a native Hindi read** (src/takeaway.ts TAKEAWAY_COPY.hi and TAKEAWAY_CONSOLE.hi; docs/TEMPLATES.md 13–14 Hindi): शांता राव जी के साथ आपकी कॉल से · पैटर्न · इस हफ़्ते का एक छोटा कदम · अगला सुझाया गया कदम … · यह बुक करें · अभी नहीं · क्या आप चाहेंगे कि हम 3 दिन बाद एक छोटा-सा हालचाल पूछें? … · हाँ, हालचाल पूछें · नहीं, धन्यवाद · कोई बात नहीं। जब चाहें, यह यहीं है। · धन्यवाद। हम … को हालचाल पूछेंगे … · ज़रूर। अपना ध्यान रखें। · दिशा दिरा की ओर से नमस्ते … · मदद मिली · शांता जी से बात · बताने के लिए धन्यवाद … · कोई बात नहीं। छोटे कदमों में समय लगता है … · ज़रूर। आप यहाँ शांता राव जी के साथ समय बुक कर सकते हैं … · the forward message · the console's form and status lines.
+- **For Rohit**: submit `call_takeaway` and `gentle_checkin` (docs/TEMPLATES.md 13–14) only if you want them; the call is by phone, so most takeaways will be outside the 24-hour window and wait for her next message until `call_takeaway` is approved. Meta may file `call_takeaway` as Marketing (it can name a paid next step). Set `config.afterCall.googleReviewUrl` for the review sentence.
+- **Checks**: typecheck clean; test files one at a time (below).
+
 
 
 
