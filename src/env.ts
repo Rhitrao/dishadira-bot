@@ -71,6 +71,9 @@ export type Env = {
   CHAT_RETENTION_MINUTES: string;
   // The Worker's public address, for links in emails to Rohit (https://bot.disha-dira.com); unset: a relative /admin link.
   PUBLIC_URL?: string;
+  // Ticket 81: the website's address (https://disha-dira.com). /coach shows "Hear Shantha" once site/audio/welcome-en.mp3 is published
+  // there (src/coach.ts asks at most once an hour); unset: /coach never asks.
+  SITE_URL?: string;
   // Cloudflare send_email binding (optional: without it, emails are logged and skipped).
   EMAIL?: { send(message: { to: string; from: string; subject: string; text: string }): Promise<unknown> };
 } & Record<SecretName, string>;
