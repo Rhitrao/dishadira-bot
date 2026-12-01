@@ -27,6 +27,7 @@ import { istDay } from "../slots";
 import { ART } from "./art";
 import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
+import { BY_ID } from "./deck";
 import { razorpay } from "../pay/razorpay";
 import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passes";
 import { cancelSub, checkSub, countEvent, saveCancelReason, startSub, SUB, subView } from "./subs";
@@ -178,6 +179,7 @@ tarot.get("/api/state", async (c) => {
     // Ticket 74: the one plan on sale (₹111 every 30 days, autopay until cancelled) and where this person stands with it.
     plan: { on: passesOn(c.env) && !fromApp(c.req.header("User-Agent")), rupees: SUB.paise / 100, days: SUB.days },
     sub: await subView(c.env.DB, conv, now),
+    planReadings: await planReadings(c.env.DB, conv), // ticket 77: readings since the plan began, for "your month" on the plan screen
     messages: Object.fromEntries(Object.entries(msgs).map(([th, d]) => [th, cardView(d, th as ThemeId)])),
     day: istDay(now),
     profile,
@@ -189,6 +191,22 @@ tarot.get("/api/state", async (c) => {
     themes: themesView(),
   });
 });
+
+// Ticket 77: a card from the person's collection, opened: only a card they have already drawn.
+tarot.get("/api/card/:id", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const id = c.req.param("id");
+  const card = BY_ID.get(id);
+  if (!card || !(await c.env.DB.prepare("SELECT 1 FROM tarot_seen WHERE conversation_id = ?1 AND card_id = ?2").bind(conv, id).first())) return c.json({ error: "none" }, 404);
+  return c.json({ ok: true, card: { id: card.id, name: card.name, keywords: card.up, meaning: card.meaning, reversed: card.reversed, ask: card.ask } });
+});
+async function planReadings(db: D1Database, conv: number): Promise<number | null> {
+  const s = await db.prepare("SELECT created_at FROM tarot_subs WHERE conversation_id = ?1 AND paid_count >= 1 ORDER BY id DESC LIMIT 1").bind(conv).first<{ created_at: string }>();
+  if (!s) return null;
+  const r = await db.prepare("SELECT COUNT(*) AS n FROM tarot_readings WHERE conversation_id = ?1 AND done_at IS NOT NULL AND done_at >= ?2").bind(conv, s.created_at).first<{ n: number }>();
+  return r?.n ?? 0;
+}
 
 tarot.post("/api/profile", async (c) => {
   const conv = await who(c);

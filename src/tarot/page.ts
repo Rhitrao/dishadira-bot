@@ -84,7 +84,8 @@ textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--li
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .note{font-size:.82rem;color:var(--mist);text-align:center;margin-top:28px}
 .grid{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-top:10px}
-.grid div{aspect-ratio:.575;border-radius:3px;border:1px solid rgba(217,181,108,.22);background:rgba(255,255,255,.03);overflow:hidden}
+.grid button{padding:0;cursor:pointer;color:inherit;font:inherit}.grid button:focus-visible{outline:2px solid var(--gold)}
+.grid div,.grid button{aspect-ratio:.575;border-radius:3px;border:1px solid rgba(217,181,108,.22);background:rgba(255,255,255,.03);overflow:hidden}
 .grid img{width:100%;height:100%;object-fit:cover;display:block}
 .jitem{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;color:inherit;font:inherit;text-align:left}
 .jitem img{width:34px;border-radius:4px}
@@ -441,6 +442,7 @@ function showPasses(k) {
   if (sub.state === "running") {
     app.appendChild(el("h2", { text: "Your plan" }));
     app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Every theme, every spread" }), el("p", { text: "Renews on " + niceDate(sub.until) + " for ₹" + P.rupees + ", by autopay. Cancel any time; you keep everything until the end of the 30 days you have paid for." })]));
+    if (d.planReadings !== null && d.planReadings !== undefined) app.appendChild(el("p", { class: "muted", text: "Since your plan began: " + d.planReadings + (d.planReadings === 1 ? " reading" : " readings") + ", and " + d.seen.length + " of the 78 cards met." }));
     app.appendChild(el("div", { class: "actions" }, [cancelBtn(err)])); app.appendChild(err);
   } else if (sub.state === "ending") {
     app.appendChild(el("h2", { text: "Your plan" }));
@@ -676,6 +678,7 @@ function showHome() {
   }
   var rb = reminderBox(); if (rb) app.appendChild(rb);
   app.appendChild(coachBox());
+  var wk = weekBox(); if (wk) app.appendChild(wk);
   if (d.journal.length) {
     app.appendChild(el("h2", { text: "Your journal", style: "margin-top:26px" }));
     app.appendChild(el("p", { class: "muted small", text: "Your readings from the last 7 days." }));
@@ -693,10 +696,43 @@ function showHome() {
   app.appendChild(el("h2", { text: "Your collection", style: "margin-top:26px" }));
   app.appendChild(el("p", { class: "muted small", text: d.seen.length + " of 78 cards found. Each card you draw joins your deck." }));
   var g = el("div", { class: "grid" }); var seen = {}; d.seen.forEach(function (x) { seen[x] = 1; });
-  allIds().forEach(function (id) { var b = el("div", { title: seen[id] ? id : "Not found yet" }); if (seen[id]) b.appendChild(el("img", { src: "/tarot/art/" + id + ".webp", alt: "", loading: "lazy" })); g.appendChild(b); });
+  // Ticket 77: a found card opens: its name, what it means and the question it asks.
+  allIds().forEach(function (id) {
+    if (!seen[id]) { g.appendChild(el("div", { title: "Not found yet" })); return; }
+    g.appendChild(el("button", { type: "button", "aria-label": "Open a card from your collection", on: { click: function () { showCard(id); } } }, [el("img", { src: "/tarot/art/" + id + ".webp", alt: "", loading: "lazy" })]));
+  });
   app.appendChild(g);
   app.appendChild(el("div", { class: "actions", style: "justify-content:center;margin-top:26px" }, [el("button", { class: "btn ghost", on: { click: logout }, text: "Log out" })]));
   app.appendChild(footer());
+}
+function showCard(id) {
+  clear(); document.body.classList.add("dawn");
+  app.appendChild(bar("Home", showHome, "Your collection"));
+  var holder = el("div", { class: "stage", style: "min-height:auto;margin:8px 0 18px" }, [el("div", { class: "breath sm", "aria-hidden": "true" })]);
+  app.appendChild(holder);
+  api("card/" + id).then(function (r) {
+    if (!r.ok) { showHome(); return; }
+    var c = r.card; holder.innerHTML = "";
+    var ce = cardEl(c.id, false, true, c.name); ce.style.setProperty("--card-w", "min(52vw,220px)"); holder.appendChild(ce);
+    app.appendChild(el("h2", { class: "center", text: c.name }));
+    var kw = el("div", { class: "chips", style: "justify-content:center;margin:8px 0 14px" }); c.keywords.forEach(function (w) { kw.appendChild(el("span", { class: "chip", text: w })); });
+    app.appendChild(kw);
+    app.appendChild(el("div", { class: "summary story" }, [el("p", { text: c.meaning }), el("p", { class: "muted", text: "Upside down: " + c.reversed }), el("p", { class: "serif", style: "font-size:1.2rem;font-style:italic;color:var(--rose)", text: c.ask })]));
+    app.appendChild(footer());
+  }).catch(function () { toast("No connection. Please try again."); });
+}
+// Ticket 77: the week in cards, from the person's own journal: which kind of card came most, in plain words. Shown once there are three
+// or more readings in the last 7 days. Nothing is predicted; it names a pattern to notice.
+var SUIT_WORDS = { m: ["the big cards", "the larger lessons in your life"], wands: ["Wands", "energy, drive and what you want to do"], cups: ["Cups", "feelings and the people close to you"], swords: ["Swords", "thoughts, words and decisions"], pentacles: ["Pentacles", "work, the body and everyday life"] };
+function weekBox() {
+  var j = S.data.journal || []; if (j.length < 3) return null;
+  var n = {}, total = 0;
+  j.forEach(function (x) { x.cards.forEach(function (c) { var k = /^m\d/.test(c.id) ? "m" : c.id.replace(/\d+$/, ""); n[k] = (n[k] || 0) + 1; total++; }); });
+  var top = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0];
+  if (!top || !SUIT_WORDS[top]) return null;
+  return el("div", { class: "summary" }, [el("h3", { text: "Your week in cards" }),
+    el("p", { text: j.length + " readings in the last 7 days. Most of your cards were " + SUIT_WORDS[top][0] + ": " + SUIT_WORDS[top][1] + "." }),
+    el("p", { class: "muted small", text: "A pattern to notice, not a prediction. What has been asking for your attention here?" })]);
 }
 function allIds() {
   var out = []; for (var i = 0; i < 22; i++) out.push("m" + (i < 10 ? "0" : "") + i);
