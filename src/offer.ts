@@ -21,6 +21,7 @@ import { clearStep, sendStep, type OpenStep } from "./steps";
 import { bookingsOpen } from "./switches";
 import { iso, PRACTITIONER_SQL } from "./slots";
 import { pickedTopic } from "./frontdoor";
+import { currentSource } from "./warm";
 
 const KEY = "([a-z0-9_]{2,40})";
 const CAT = new RegExp(`^cat_${KEY}$`);
@@ -116,13 +117,14 @@ export async function offerChoice(env: Env, choice: string | null, convId: numbe
     .first<{ id: number }>();
   let sid = existing?.id ?? 0;
   const topic = await pickedTopic(db, conv.id); // ticket 52: the topic tapped at the front door, if any
+  const source = await currentSource(db, conv.id); // ticket 77: where she came from
   if (sid) {
-    await db.prepare("UPDATE sessions SET state = 'OFFERED', call_lang = ?2, updated_at = ?3, topic = ?4 WHERE id = ?1").bind(sid, lang, nowIso(), topic).run();
+    await db.prepare("UPDATE sessions SET state = 'OFFERED', call_lang = ?2, updated_at = ?3, topic = ?4, source = ?5 WHERE id = ?1").bind(sid, lang, nowIso(), topic, source).run();
   } else {
     // `service` (HEALING / PROTECTION) and who it is for belong to the pranic-healing session; a catalogue service is for the person themself.
     const ins = await db
-      .prepare(`INSERT INTO sessions (conversation_id, service, for_whom, call_lang, origin, practitioner_id, service_key, topic) VALUES (?1, 'HEALING', 'SELF', ?2, 'SELF', ${PRACTITIONER_SQL}, ?3, ?4)`)
-      .bind(conv.id, lang, key, topic)
+      .prepare(`INSERT INTO sessions (conversation_id, service, for_whom, call_lang, origin, practitioner_id, service_key, topic, source) VALUES (?1, 'HEALING', 'SELF', ?2, 'SELF', ${PRACTITIONER_SQL}, ?3, ?4, ?5)`)
+      .bind(conv.id, lang, key, topic, source)
       .run();
     sid = ins.meta.last_row_id;
   }

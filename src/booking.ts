@@ -7,12 +7,13 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { prices } from "./business";
 import { CALL_KEY, isSeeded, newServicesOn, offeredServices, serviceOf } from "./catalogue";
 import { config } from "./config";
-import { copyFor, langOf, rupees, type Copy, type ForWhom, type Lang } from "./copy";
+import { copyFor, karmicWords, langOf, rupees, type Copy, type ForWhom, type Lang } from "./copy";
 import type { Env } from "./env";
 import { bookingsOpen } from "./switches";
 import { contactFor, razorpay } from "./pay/razorpay";
 import { pausedOut } from "./menu";
 import { frontDoorOn, pickedTopic, sendTopicList } from "./frontdoor";
+import { currentSource, sendWelcomeAudio } from "./warm";
 import { customerPayLink, existingPayLink, untilLabel } from "./paylink";
 import { bookWithGift, pendingGift } from "./gift";
 import type { PaymentProvider } from "./pay/provider";
@@ -137,13 +138,15 @@ export const serviceButtons = (cp: Copy, prefix = "svc"): Out => ({
   ],
 });
 
+// Ticket 77: with KARMIC_FRONT_DOOR "true" (the bot's words follow it, src/copy.ts karmicWords) there is no "Pet" button: Karmic Coaching is
+// for adults. An old Pet button from an earlier message still works.
 export const whoButtons = (cp: Copy, service: string, prefix = "who"): Out => ({
   type: "buttons",
   body: cp.whoFor,
   buttons: [
     { id: `${prefix}_${service}_SELF`, title: cp.btnMe },
     { id: `${prefix}_${service}_FAMILY`, title: cp.btnFamily },
-    { id: `${prefix}_${service}_PET`, title: cp.btnPet },
+    ...(karmicWords() ? [] : [{ id: `${prefix}_${service}_PET`, title: cp.btnPet }]),
   ],
 });
 
@@ -157,7 +160,10 @@ export async function bookingChoice(env: Env, choice: string | null, convId: num
     const cp = copyFor(conv.locale);
     await clearStep(env.DB, conv.id);
     if (!(await bookingsOpen(env))) await sendMessage(env, conv.id, pausedOut(cp), `${msgId}:book`);
-    else await sendTopicList(env, conv.id, cp, `${msgId}:topics`);
+    else {
+      await sendWelcomeAudio(env, conv.id, langOf(conv.locale)); // ticket 77: Amma's recorded welcome, once per person, when Rohit has set one
+      await sendTopicList(env, conv.id, cp, `${msgId}:topics`);
+    }
     return true;
   }
   // Ticket 49: "Book" shows the list of what can be booked when more services are offered; its call row (book_call) is the old "Book".
@@ -372,8 +378,8 @@ async function startBooking(env: Env, provider: PaymentProvider, conv: Conv, ser
   // 3. Intro (HELD) and payment (CREATING), then the link. The call is in the language of this chat.
   // Ticket 52: the topic they tapped at the front door, if any (src/frontdoor.ts).
   const intro = await db
-    .prepare(`INSERT INTO intros (conversation_id, slot_id, service, for_whom, call_lang, practitioner_id, service_key, topic) VALUES (?1, ?2, ?3, ?4, ?5, ${PRACTITIONER_SQL}, '${CALL_KEY}', ?6)`)
-    .bind(conv.id, slot?.id ?? null, service, forWhom, lang, await pickedTopic(db, conv.id))
+    .prepare(`INSERT INTO intros (conversation_id, slot_id, service, for_whom, call_lang, practitioner_id, service_key, topic, source) VALUES (?1, ?2, ?3, ?4, ?5, ${PRACTITIONER_SQL}, '${CALL_KEY}', ?6, ?7)`)
+    .bind(conv.id, slot?.id ?? null, service, forWhom, lang, await pickedTopic(db, conv.id), await currentSource(db, conv.id)) // ticket 77: where she came from
     .run();
   const introId = intro.meta.last_row_id;
   // Ticket 79: a gift she redeemed ("GIFT <code>") pays for this call: no payment link, the call is booked at once.

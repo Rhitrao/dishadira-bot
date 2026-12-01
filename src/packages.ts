@@ -26,6 +26,7 @@ import { giftRow } from "./gift";
 import { clearStep, sendStep } from "./steps";
 import { callButton, pausedOut } from "./menu";
 import { frontDoorOn, pickedTopic } from "./frontdoor";
+import { currentSource, sendCoachPhoto, warmConfirmation } from "./warm";
 import { bind, capSql, formatIstLang, generateSlots, isHoliday, isTimeOff, iso, istDay, PRACTITIONER_SQL } from "./slots";
 import { defaultService, SESSION_KEY } from "./catalogue";
 
@@ -207,12 +208,13 @@ export async function packChoice(env: Env, choice: string | null, convId: number
       .first<{ id: number }>();
     let sid = existing?.id ?? 0;
     const topic = await pickedTopic(env.DB, conv.id); // ticket 52: the topic tapped at the front door, if any
+    const source = await currentSource(env.DB, conv.id); // ticket 77: where she came from
     if (sid) {
-      await env.DB.prepare("UPDATE sessions SET service = ?2, for_whom = ?3, call_lang = ?4, state = 'OFFERED', updated_at = ?5, topic = ?6 WHERE id = ?1").bind(sid, a, b, lang, nowIso(), topic).run();
+      await env.DB.prepare("UPDATE sessions SET service = ?2, for_whom = ?3, call_lang = ?4, state = 'OFFERED', updated_at = ?5, topic = ?6, source = ?7 WHERE id = ?1").bind(sid, a, b, lang, nowIso(), topic, source).run();
     } else {
       const ins = await env.DB
-        .prepare(`INSERT INTO sessions (conversation_id, service, for_whom, call_lang, origin, practitioner_id, service_key, topic) VALUES (?1, ?2, ?3, ?4, 'SELF', ${PRACTITIONER_SQL}, '${SESSION_KEY}', ?5)`)
-        .bind(conv.id, a, b, lang, topic)
+        .prepare(`INSERT INTO sessions (conversation_id, service, for_whom, call_lang, origin, practitioner_id, service_key, topic, source) VALUES (?1, ?2, ?3, ?4, 'SELF', ${PRACTITIONER_SQL}, '${SESSION_KEY}', ?5, ?6)`)
+        .bind(conv.id, a, b, lang, topic, source)
         .run();
       sid = ins.meta.last_row_id;
     }
@@ -430,10 +432,11 @@ async function bookWithCredit(env: Env, conv: Conv, service: string, forWhom: Fo
   const en = formatIstLang(startUtc, "en");
   const hi = formatIstLang(startUtc, "hi");
   const p = lang === "hi" ? hi : en;
+  await sendCoachPhoto(env, conv.id, `${msgId}:booked`); // ticket 77: her photo first, inside the window, with the front door on
   await sendOrTemplate(
     env,
     conv.id,
-    { type: "text", text: cp.creditBooked(p.day, p.time, left) },
+    { type: "text", text: warmConfirmation(env, lang, cp.creditBooked(p.day, p.time, left)) }, // ticket 77: the calling number, "How to prepare"
     { type: "template", name: "session_booked", params: [en.day, en.time, String(left)], paramsHi: [hi.day, hi.time, String(left)] },
     `${msgId}:booked`,
   );

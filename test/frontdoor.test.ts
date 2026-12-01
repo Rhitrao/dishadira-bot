@@ -95,9 +95,14 @@ describe("KARMIC_FRONT_DOOR 'false' (live): every message is exactly as before",
     await w.stop();
     await w.start();
     w.frontDoor = "false";
+    // Ticket 77: Amma's recording and a calling number set change nothing while the flag is off (no audio, no photo, no ritual, no number).
+    w.extra = { WELCOME_AUDIO_URL_EN: "https://audio.example.test/welcome-en.mp3", CALLER_NUMBER_DISPLAY: "+91 98000 00101" };
     const off = await chat();
     expect(off).toEqual(unset);
     const all = JSON.stringify(off);
+    for (const word of ["98000 00101", "welcome-en.mp3", "shantha.jpg", "How to prepare", "glad you wrote"]) expect(all).not.toContain(word);
+    expect(off.filter((p) => p.type === "image" || p.type === "audio")).toEqual([]);
+    expect(buttonsOf(off.find((p) => bodyOf(p) === allCopy.en.whoFor)!)).toEqual(["who_HEALING_SELF", "who_HEALING_FAMILY", "who_HEALING_PET"]);
     for (const word of ["Karmic", "कार्मिक", "Coaching", "tp_", "What would you like help with"]) expect(all).not.toContain(word);
     expect(bodyOf(off[0])).toBe(allCopy.en.greeting);
     expect(buttonTitles(off[1])).toEqual([allCopy.en.btnBook, allCopy.en.btnPackages, allCopy.en.btnHelp]);
@@ -131,14 +136,14 @@ describe("KARMIC_FRONT_DOOR 'false' (live): every message is exactly as before",
 describe("KARMIC_FRONT_DOOR 'true' (test): the outcome-first menu", () => {
   beforeEach(() => void (w.frontDoor = "true"));
 
-  it("the welcome carries the brand line above the unchanged disclosure; after the language tap, 'What would you like help with?'", async () => {
+  it("the welcome carries the brand line (ticket 77: then the warm line and a shorter disclosure); after the language tap, 'What would you like help with?'", async () => {
     for (const lang of ["en", "hi"] as Lang[]) {
       const from = w.newPhone();
       await w.typed(from, "hi");
       const greet = w.last();
       expect(bodyOf(greet)).toBe(karmicCopy.en.greeting);
       expect(bodyOf(greet).startsWith(`${BRAND_LINE}\n\n`)).toBe(true);
-      expect(bodyOf(greet)).toBe(`${BRAND_LINE}\n\n${allCopy.en.greeting}`); // the privacy and AI disclosure word for word
+      expect(bodyOf(greet)).toContain("processed by our assistant and AI provider. Privacy: disha-dira.com/privacy.html"); // ticket 77: shorter (test/warm.test.ts)
       expect(bodyOf(greet)).toContain("automated booking assistant");
       expect(buttonsOf(greet)).toEqual(["lang_en", "lang_hi"]);
       await w.tap(from, `lang_${lang}`);
@@ -284,7 +289,7 @@ describe("KARMIC_FRONT_DOOR 'true' (test): the outcome-first menu", () => {
     await w.tap(from, "age_yes");
     // Ticket 56: no "Which would you like? [Healing] [Energy cleansing]": straight to who it is for (unchanged), HEALING kept as the filler.
     expect(bodyOf(w.last())).toBe(karmicCopy.en.whoFor);
-    expect(buttonsOf(w.last())).toEqual(["who_HEALING_SELF", "who_HEALING_FAMILY", "who_HEALING_PET"]);
+    expect(buttonsOf(w.last())).toEqual(["who_HEALING_SELF", "who_HEALING_FAMILY"]); // ticket 77: no Pet with the flag on
     await w.tap(from, "who_HEALING_SELF");
     await w.tapRow(from, "day_HEALING_SELF_2026-10-06");
     await w.tapRow(from, "time_HEALING_SELF_2026-10-06T08:30:00Z");
@@ -296,8 +301,10 @@ describe("KARMIC_FRONT_DOOR 'true' (test): the outcome-first menu", () => {
     expect(await w.db.prepare("SELECT topic FROM intros").first()).toEqual({ topic: "DECISION" });
     w.fetchMock.mockClear();
     await pay(await linkOf(), 9900);
-    expect(bodyOf(w.sent()[0])).toBe(karmicCopy.en.confirmed("Tue, 6 Oct", "2:00 pm", "en"));
-    expect(bodyOf(w.sent()[0])).toContain("Thank you, your Karmic Clarity Call (₹99, 15 min) is booked.");
+    // Ticket 77: her photo first, then the confirmation with "How to prepare" (test/warm.test.ts).
+    expect(w.sent()[0].type).toBe("image");
+    expect(bodyOf(w.sent()[1])).toBe(`${karmicCopy.en.confirmed("Tue, 6 Oct", "2:00 pm", "en")}\n\n${karmicCopy.en.prepLine}`);
+    expect(bodyOf(w.sent()[1])).toContain("Thank you, your Karmic Clarity Call (₹99, 15 min) is booked.");
     await w.tap(from, "menu_bookings");
     expect(w.sent().map(bodyOf).join("\n")).toContain("Karmic Clarity Call (₹99, 15 min) on Tue, 6 Oct at 2:00 pm");
     // The day-before reminder the bot writes itself; outside the window the approved template, exactly as today ({{1}} "call").
@@ -349,7 +356,7 @@ describe("KARMIC_FRONT_DOOR 'true' (test): the outcome-first menu", () => {
     expect(bodyOf(w.last())).toBe(karmicCopy.en.softGate);
     await w.tap(from, "gate_s");
     expect(bodyOf(w.last())).toBe(karmicCopy.en.whoFor);
-    expect(buttonsOf(w.last())).toEqual(["swh_HEALING_SELF", "swh_HEALING_FAMILY", "swh_HEALING_PET"]);
+    expect(buttonsOf(w.last())).toEqual(["swh_HEALING_SELF", "swh_HEALING_FAMILY"]); // ticket 77: no Pet with the flag on
     await w.tap(from, "swh_HEALING_SELF");
     await w.tapRow(from, "sdy_HEALING_SELF_2026-10-06");
     await w.tapRow(from, "stm_HEALING_SELF_2026-10-06T08:30:00Z");

@@ -8,7 +8,7 @@ import type { Env } from "./env";
 import { bookingChoice } from "./booking";
 import { bookingsChoice } from "./mybookings";
 import { creditBalance, packChoice, sessionOfferOut } from "./packages";
-import { classifyWithoutAI, gate, isCallRequest, isJobText, isMenuWord, isThreat, plainWord, readingSafety } from "./gate";
+import { classifyWithoutAI, gate, isBookingWord, isCallRequest, isJobText, isMenuWord, isThreat, plainWord, readingSafety } from "./gate";
 import { intakeText, offerChoice } from "./offer";
 import { frontDoorChoice, frontDoorOn, sendTopicList } from "./frontdoor";
 import { bookingsOpen } from "./switches";
@@ -31,6 +31,7 @@ import { takeHandback } from "./watch";
 import { isTakeawayChoice, stopCheckins, takeawayChoice } from "./takeaway";
 import { giftChoice, giftCodeIn, giftNameText, redeemedOut, redeemGift } from "./gift";
 import { razorpay } from "./pay/razorpay";
+import { firstOfConversation, keepSource, splitSource } from "./warm";
 
 // The tests (and the rest of the code) read these from here.
 export { isMenuWord, plainWord };
@@ -279,6 +280,15 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
   if (text && ref) {
     text = text.replace(REF_PATTERN, "").trim();
     await db.prepare("UPDATE social_contacts SET wa_conversation_id = ?1 WHERE ref_code = ?2").bind(conv.id, ref[1].toUpperCase()).run();
+  }
+  // Ticket 77: "Book a call · web" or "TAROT · A1" as the first message of a conversation: the code says where she came from (kept on the
+  // conversation, then on the booking), and the rest is the message, handled and stored exactly as "Book a call" or "TAROT" (src/warm.ts).
+  if (text) {
+    const tagged = splitSource(text);
+    if (tagged.source && (await firstOfConversation(db, conv.id, m.id, at))) {
+      text = tagged.text;
+      await keepSource(db, conv.id, tagged.source, at).catch(() => undefined); // before migration 0032: only the code is lost
+    }
   }
   // A tap is stored as the label of the button or list row (our own words), so the console can say "Tapped: …"; the chat wipe removes it
   // like any text, and the assistant never reads it (src/ai.ts leaves taps out).
@@ -727,6 +737,13 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
             await sendMessage(env, conv!.id, out, `${key}:tarot`);
             return;
           }
+        }
+        // Ticket 77: with the front door on, "Book a call" (the website's and the ads' prefilled text) as the first message is the Book tap:
+        // Amma's recorded welcome (if set) and "What would you like help with?", in the language just chosen, never the assistant.
+        if (asked && frontDoorOn(env) && isBookingWord(asked.text) && !(await noSellActive(db, conv!.id))) {
+          await db.prepare("UPDATE person_state SET book_tap_at = ?2 WHERE conversation_id = ?1").bind(conv!.id, nowIso()).run();
+          await bookingChoice(env, "menu_book", conv!.id, key);
+          return;
         }
         // Ticket 49: CARD as the first message (the ad's prefilled text): the theme buttons, in the language just chosen.
         if (asked && isCardWord(asked.text) && classifyWithoutAI(asked.text) === "TO_CLASSIFIER") {

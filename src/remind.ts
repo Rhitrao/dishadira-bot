@@ -4,6 +4,7 @@
 // so no dedupe row blocks the reminder if Rohit resumes sends the same evening.
 import { isSeeded, serviceOf } from "./catalogue";
 import { copyFor, langOf } from "./copy";
+import { withCaller } from "./warm";
 import type { Env } from "./env";
 import { sendOrTemplate } from "./send";
 import { formatIstLang, iso, istDay } from "./slots";
@@ -48,7 +49,8 @@ export async function sendReminders(env: Env, nowMs = Date.now()): Promise<numbe
       // Ticket 49: a catalogue service is named. The approved `reminder` template reads "your {{1}} with Shantha Rao is tomorrow, …
       // Please keep your phone with you." (Hindi: "आपकी बुकिंग ({{1}})"), which fits a reading or a hypnosis session as well, so {{1}} is its name.
       const svc = kind === "session" && r.serviceKey && !isSeeded(r.serviceKey) ? serviceOf(r.serviceKey) : undefined;
-      const text = svc ? cp.reminderService(lang === "hi" ? svc.nameHi : svc.nameEn, p.day, p.time) : kind === "call" ? cp.reminderCall(p.day, p.time) : cp.reminderSession(p.day, p.time);
+      // Ticket 77: with the front door on and CALLER_NUMBER_DISPLAY set, the bot's own text names the number she calls from.
+      const text = withCaller(env, lang, svc ? cp.reminderService(lang === "hi" ? svc.nameHi : svc.nameEn, p.day, p.time) : kind === "call" ? cp.reminderCall(p.day, p.time) : cp.reminderSession(p.day, p.time));
       const word = (l: "en" | "hi") => (svc ? (l === "hi" ? svc.nameHi : svc.nameEn) : copyFor(l)[kind === "call" ? "wordCall" : "wordSession"]);
       const res = await sendOrTemplate(
         env,
