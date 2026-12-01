@@ -1462,7 +1462,9 @@ describe("ticket 52: the reading-safety replies on Instagram and Messenger, and 
     expect(on.lines.black_magic).toBe(karmicCopy.en.readingSpell);
     expect(on.qrTitles.book).toBe("Book Clarity Call");
     expect(on.prefill).toBe("Hi, I'd like to book a Karmic Clarity Call");
-    expect(on.ask).toBe(off.ask);
+    expect(on.ask).not.toBe(off.ask); // ticket 77: the follow ask names Karmic Coaching, not a Pranic Healing tip
+    expect(on.ask).toContain("Karmic Coaching reflection every week");
+    expect(off.ask).toContain("Pranic Healing tip every week");
     const hiOn = socialWords("hi");
     for (const t of [hiOn.guide, hiOn.welcomeBack, hiOn.lines.price, hiOn.lines.book, hiOn.lines.call]) expect(t).toContain("कार्मिक क्लैरिटी कॉल (₹99, 15 मिनट)");
     for (const w of [on, hiOn]) expect([...w.qrTitles.book].length).toBeLessThanOrEqual(20);
