@@ -133,6 +133,7 @@ describe("where passes are not sold", () => {
     expect((await state(cookie)).passes.on).toBe(false);
     expect((await post("/tarot/api/pass/buy", { plan: "d33" }, cookie)).status).toBe(404);
     expect(APP_JS).toContain("DishaDiraApp");
+    expect(APP_JS).toContain("this also ends your pass"); // ticket 67: deleting the account says the pass goes too
     expect(APP_JS).not.toMatch(/`|\$\{/);
   });
 });

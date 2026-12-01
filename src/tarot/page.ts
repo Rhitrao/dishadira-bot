@@ -537,11 +537,11 @@ function showProfileForm(p) {
   app.appendChild(f);
   if (p) {
     app.appendChild(el("h3", { class: "section", text: "Your data" }));
-    var del = twoTap("Delete my account", "Tap again to delete everything", function () {
+    var del = twoTap("Delete my account", S.data && S.data.pass ? "Tap again: this also ends your pass" : "Tap again to delete everything", function () {
       api("account/delete", {}).then(function () { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} S.data = null; showLogin(false); toast("Your account and readings are deleted."); });
     });
     app.appendChild(el("div", { class: "actions" }, [deleteHistoryBtn(), el("button", { class: "btn ghost", text: "Delete my details", on: { click: function () { api("profile/delete", {}).then(function () { toast("Your details are deleted."); load(); }); } } }), del]));
-    app.appendChild(el("p", { class: "small muted", text: "Delete my history removes your readings and notes. Delete my details removes your birth details and email. Delete my account removes everything, including your collection." }));
+    app.appendChild(el("p", { class: "small muted", text: "Delete my history removes your readings and notes. Delete my details removes your birth details and email. Delete my account removes everything, including your collection" + (S.data && S.data.pass ? " and the pass you have (it cannot be brought back)." : ".") }));
   }
   app.appendChild(footer());
 }

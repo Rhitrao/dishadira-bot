@@ -1,5 +1,12 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 66: iOS groundwork)
+Updated: 2026-12-01 (Ticket 67: review fixes)
+
+## Ticket 67 (branch tarot-review, on top of ticket 66, CONTRACT v35, no migration)
+- Reviewing tickets 61–66 route by route found that Razorpay's return address /tarot/?paid=… answered 404 (the game lives at /tarot without a slash). Fixed on ticket 62's branch (PR #81) and merged up through every branch; tarotpasses now checks the page answers 200.
+- "Delete my account" warns a pass holder that the pass ends too.
+- **Checks**: typecheck clean; tarotpasses 7/7.
+
+
 
 ## Ticket 66 (branch tarot-ios, on top of ticket 65, CONTRACT v34, no migration)
 - **app/ios** added (Capacitor 8.6.2, Swift Package Manager, the four plugins, icons, display name, encryption flag). **iOS app** workflow: unsigned simulator build on macos-15.
