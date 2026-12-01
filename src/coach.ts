@@ -94,6 +94,9 @@ details{background:var(--paper);border:1px solid var(--line);border-radius:18px;
 summary{cursor:pointer;list-style:none;padding:18px 28px 18px 0;font-weight:500;position:relative}summary::-webkit-details-marker{display:none}
 summary:after{content:"+";position:absolute;right:0;top:14px;font-size:1.4rem;color:var(--rose)}details[open] summary:after{content:"–"}
 details p{margin:0 0 18px;color:var(--soft)}
+.listen{margin-top:22px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:14px 16px;max-width:30em}
+.listen p{margin:0 0 8px}.listen b{font-family:"Cormorant Garamond",serif;font-size:1.3rem;font-weight:600;margin-right:8px}.listen span{font-size:.88rem;color:var(--mist)}
+.listen audio{width:100%;height:40px}
 .end{text-align:center;background:radial-gradient(80% 70% at 50% 100%,#f3dfc6 0%,rgba(243,223,198,0) 70%)}
 footer{background:var(--night);color:#c9c2dc;padding:44px 0 110px;font-size:.88rem}footer b{color:#fbf4e6;font-family:"Cormorant Garamond",serif;font-size:1.4rem;font-weight:600}
 footer a{color:var(--gold2)}
@@ -107,7 +110,29 @@ footer a{color:var(--gold2)}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}`;
 
-export function coachHtml(): string {
+// Ticket 81: "Hear Shantha", her short welcome, near the top of /coach, only once the recording is on the website
+// (site/audio/welcome-en.mp3, published with the site; site/audio/README.md). The Worker asks the website with one HEAD request, at most
+// once an hour per Worker instance, and shows the player only for an audio file; no answer in 1.5 s, or no SITE_URL: no player.
+let audioSeen: { at: number; url: string | null } | null = null;
+export const forgetWelcomeAudio = () => {
+  audioSeen = null;
+};
+export async function welcomeAudio(env: Pick<Env, "SITE_URL">, nowMs = Date.now()): Promise<string | null> {
+  if (!env.SITE_URL) return null;
+  if (audioSeen && nowMs - audioSeen.at < 3_600_000) return audioSeen.url;
+  const url = `${env.SITE_URL.replace(/\/$/, "")}/audio/welcome-en.mp3`;
+  let ok = false;
+  try {
+    const r = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(1500) });
+    ok = r.ok && (r.headers.get("Content-Type") ?? "").startsWith("audio/");
+  } catch {
+    ok = false;
+  }
+  audioSeen = { at: nowMs, url: ok ? url : null };
+  return audioSeen.url;
+}
+
+export function coachHtml(audio: string | null = null): string {
   const p = config.prices;
   const p10 = p.pack10;
   const p20 = p.pack20;
@@ -135,6 +160,7 @@ export function coachHtml(): string {
     </ul>
     <a class="btn" href="${book()}" rel="noopener">Book your Karmic Clarity Call · ${call}</a>
     <p class="under">15 minutes · Shantha Rao calls you · refunded if a session isn't the right fit · no follow-up sales calls</p>
+    ${audio ? `<div class="listen"><p><b>Hear Shantha</b><span>A short welcome, in her own voice</span></p><audio controls preload="none" src="${audio}"></audio></div>` : ""}
   </div>
   <div class="portrait">
     <img class="photo" src="/coach/shantha.webp" alt="Shantha Rao, smiling, at home in Bengaluru" width="640" height="800">
@@ -256,11 +282,13 @@ coach.use("*", async (c, next) => {
   await next();
   c.res.headers.set("X-Content-Type-Options", "nosniff");
   c.res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  c.res.headers.set("Content-Security-Policy", COACH_CSP);
+  if (!c.res.headers.has("Content-Security-Policy")) c.res.headers.set("Content-Security-Policy", COACH_CSP);
 });
-coach.get("/", (c) => {
+coach.get("/", async (c) => {
+  const audio = await welcomeAudio(c.env);
   c.header("Cache-Control", "public, max-age=300");
-  return c.html(coachHtml());
+  if (audio) c.header("Content-Security-Policy", `${COACH_CSP}; media-src ${new URL(audio).origin}`); // her recording, from the website
+  return c.html(coachHtml(audio));
 });
 coach.get("/fonts/:file", (c) => {
   const body = FONT_FILES[c.req.param("file") ?? ""];

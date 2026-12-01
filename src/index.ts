@@ -35,6 +35,7 @@ import { makeGists } from "./gist";
 import { receiveWebhook, verifyWebhook } from "./whatsapp";
 import { tarot } from "./tarot/api";
 import { coach } from "./coach";
+import { nextFreeRoute } from "./nextfree";
 
 export const VERSION = "0.1.0";
 
@@ -47,10 +48,10 @@ app.onError((_e, c) => {
 });
 
 // Every request quotes the owner's prices from Settings (src/business.ts); /health, the font files, the payment link, /fb and /ig don't need
-// them (/b/ does: its WhatsApp text says the ₹99).
+// them (/b/ does: its WhatsApp text says the ₹99); /api/next-free loads them itself, only when its 5-minute cache is empty (ticket 81).
 app.use("*", async (c, next) => {
   setFrontDoorWords(c.env); // ticket 52: the bot's words follow KARMIC_FRONT_DOOR (src/copy.ts)
-  if (!["/health", "/fb", "/ig"].includes(c.req.path) && !c.req.path.startsWith("/app/fonts/") && !c.req.path.startsWith("/app/brand/") && !["/app/manifest.webmanifest", "/app/sw.js", "/app/alerts.js"].includes(c.req.path) && !c.req.path.startsWith("/p/")) await loadPrices(c.env);
+  if (!["/health", "/fb", "/ig"].includes(c.req.path) && !c.req.path.startsWith("/app/fonts/") && !c.req.path.startsWith("/app/brand/") && !["/app/manifest.webmanifest", "/app/sw.js", "/app/alerts.js"].includes(c.req.path) && !c.req.path.startsWith("/p/") && c.req.path !== "/api/next-free") await loadPrices(c.env);
   await next();
 });
 
@@ -91,6 +92,7 @@ app.route("/amma", amma);
 app.route("/admin", admin);
 app.route("/tarot", tarot); // ticket 57: the tarot game, behind TAROT_GAME (a 404 while it is off)
 app.route("/coach", coach); // ticket 73: Shantha Rao's page (static, public)
+app.get("/api/next-free", nextFreeRoute); // ticket 81: the website's "Next free call" (public, no personal data, cached 5 minutes)
 app.route("/app", consoleApp); // the role-based console, behind CONSOLE_V2 (a 404 while it is off)
 
 // One cron per Worker: the Workers Free plan allows 5 cron triggers per account, and test and live share the account.

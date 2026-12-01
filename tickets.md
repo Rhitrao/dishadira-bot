@@ -934,3 +934,14 @@ Branch kind-cancel (on top of ticket 79, branch gift-call), migration 0035_day_c
 2. **Pick a new time**: the bot's day and time steps; free, not counted (a call keeps its one reschedule, a single session its one move), no 3-hour rule. **Refund instead**: the ₹99 call → CANCELLED_BY_US and its payment refunded (reason DAY_CANCELLED); a paid session cancelled and refunded; a package session back to the package. Once per booking.
 3. Tests: test/daycancel.test.ts. Docs: CONTRACT v48, docs/AGENT.md §3.1b6, STATUS.md.
 - Rules: no merge or deploy; no Meta, Cloudflare or Razorpay changes; synthetic data only.
+### Ticket 81: the website, more personal and in Hindi (CONTRACT v49)
+Rohit, 1 Dec 2026 (through the coordinator). Branch site-plus (on top of ticket 76, PR #95), no migration.
+1. **Source codes** on every WhatsApp link: "Book a call · web", "TAROT · web", "Hi · web" (English pages); "Book a call · webhi", "TAROT · webhi", "Hi · webhi" (Hindi page). The bot reads them in ticket 77.
+2. **"What your 15 minutes look like"** on both home pages, before How it works: 0–1 hello by name; 1–7 you talk, she listens; 7–10 she reflects your words and names the pattern; 10–12 one small thing to try this week; 12–14 a pathway, suggested once, yours to decide; 14–15 a warm close. "About right", not a script.
+3. **Hear Shantha** (welcome-en.mp3 on the English page and /coach, welcome-hi.mp3 on the Hindi page) and **a free 3-minute pause** (set-it-down.mp3, no sign-up): hidden until the file is in site/audio/ (site/audio/README.md).
+4. **Her story** and **kind words** (three, first name and city): hidden sections with placeholders; Rohit sends the real words, Claude pastes them and removes `hidden`.
+5. **Next free call**: GET /api/next-free on the Worker (real calendar, 5-minute edge cache, CORS for the website only); the site shows it under the hero button in India time, or nothing.
+6. **Hindi home page** site/hi/index.html, EN | हिं switch, hreflang; policy pages stay English.
+7. **test/site.test.ts** extended; test/nextfree.test.ts for the route and /coach's player.
+- Not in this ticket: the bot reading the codes (ticket 77); Hindi policy pages; recording, story or quotes themselves (Shantha and Rohit).
+- Rules: no merge or deploy; no Cloudflare, Meta or Razorpay changes; screenshots never committed; nothing written in Shantha's voice.

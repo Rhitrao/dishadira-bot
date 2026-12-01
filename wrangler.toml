@@ -81,6 +81,7 @@ TAROT_PASSES = "true" # ticket 62: passes on the test website, paid with Razorpa
 PAYMENT_MODE = "test"
 CHAT_RETENTION_MINUTES = "10" # test wipes after 10 minutes so the wipe can be watched
 PUBLIC_URL = "https://bot-test.disha-dira.com"
+SITE_URL = "https://disha-dira.com" # ticket 81: /coach shows "Hear Shantha" once site/audio/welcome-en.mp3 is published there
 
 # Ticket 59: Workers AI, only for the tarot voice (TAROT_VOICE). Free plan: 10,000 neurons a day, about 3,500 characters of Aura 2 speech.
 [env.test.ai]
@@ -120,6 +121,7 @@ TAROT_PASSES = "false" # ticket 62: waits until Razorpay confirms the live accou
 PAYMENT_MODE = "live"
 CHAT_RETENTION_MINUTES = "10080"
 PUBLIC_URL = "https://bot.disha-dira.com"
+SITE_URL = "https://disha-dira.com" # ticket 81: /coach shows "Hear Shantha" once site/audio/welcome-en.mp3 is published there
 
 # Ticket 63: Workers AI on live, only for the tarot voice (TAROT_VOICE), as on test.
 [env.live.ai]

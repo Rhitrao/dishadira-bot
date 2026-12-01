@@ -9,12 +9,16 @@
 <meta name="theme-color" content="#fbf6ee">
 <meta name="color-scheme" content="light">
 <link rel="canonical" href="https://disha-dira.com/">
+<link rel="alternate" hreflang="en-IN" href="https://disha-dira.com/">
+<link rel="alternate" hreflang="hi-IN" href="https://disha-dira.com/hi/">
+<link rel="alternate" hreflang="x-default" href="https://disha-dira.com/">
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/cormorant-garamond-latin-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/jost-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_IN">
+<meta property="og:locale:alternate" content="hi_IN">
 <meta property="og:site_name" content="Disha Dira">
 <meta property="og:title" content="Karmic Coaching for women with Shantha Rao">
 <meta property="og:description" content="You hold everyone together. Here, someone listens to you. Begin with a 15-minute call, by phone, in English or Hindi.">
@@ -24,6 +28,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css">
+<script src="/site.js" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -51,7 +56,8 @@
   <nav aria-label="On this page">
     <a href="#why">Why women come</a><a href="#pathways">Pathways</a><a href="#daily">Today's card</a><a href="#prices">Prices</a><a href="#questions">Questions</a>
   </nav>
-  <a class="btn small" href="https://wa.me/916366199009?text=Book%20a%20call" rel="noopener">Book a call</a>
+  <span class="lang"><b aria-current="page">EN</b> | <a href="/hi/" hreflang="hi" lang="hi" title="हिंदी में पढ़ें">हिं</a></span>
+  <a class="btn small" href="https://wa.me/916366199009?text=Book%20a%20call%20%C2%B7%20web" rel="noopener">Book a call</a>
 </div></header>
 
 <main id="main">
@@ -66,8 +72,10 @@
       <li><b>You see the pattern.</b> Together you look at where it may begin.</li>
       <li><b>You leave with a next step.</b> A pathway that may suit you, and no pressure to take it.</li>
     </ul>
-    <a class="btn" href="https://wa.me/916366199009?text=Book%20a%20call" rel="noopener">Book your Karmic Clarity Call · ₹99</a>
+    <a class="btn" href="https://wa.me/916366199009?text=Book%20a%20call%20%C2%B7%20web" rel="noopener">Book your Karmic Clarity Call · ₹99</a>
     <p class="under">15 minutes · Shantha Rao calls you · refunded if a session isn't the right fit · no follow-up sales calls</p>
+    <p class="under next" data-next-free hidden></p>
+    <div class="listen" data-audio="/audio/welcome-en.mp3" hidden><p><b>Hear Shantha</b><span>A short welcome, in her own voice</span></p><audio controls preload="none"></audio></div>
     <p style="margin:18px 0 0"><a href="#daily">Or draw today's tarot card, free →</a></p>
   </div>
   <div class="portrait">
@@ -126,7 +134,7 @@
       <li><b>Private.</b> No adverts, and your readings are yours to delete.</li>
       <li><b>For reflection,</b> not prediction: a question to sit with, not a verdict.</li>
     </ul>
-    <a class="btn gold" href="https://wa.me/916366199009?text=TAROT" rel="noopener">Draw today's card on WhatsApp</a>
+    <a class="btn gold" href="https://wa.me/916366199009?text=TAROT%20%C2%B7%20web" rel="noopener">Draw today's card on WhatsApp</a>
     <p class="under">Send the word TAROT and we reply with your link. For adults (18+).</p>
   </div>
 </div></section>
@@ -141,6 +149,21 @@
     <p>Her way is quiet and practical: she listens, helps you see the patterns in your relationships, family, work and self-worth, and suggests what may help next. Her work sits alongside any medical care you have, never in place of it.</p>
     <blockquote>“It has never once been too small.”<cite>Shantha Rao, Disha Dira</cite></blockquote>
   </div>
+</div></section>
+
+<!-- Her story (ticket 81): stays hidden until Rohit sends Shantha's own story and it is pasted below, one paragraph per p tag;
+     then the PLACEHOLDER line is deleted and so is the word hidden on the section. Never written by anyone but her. -->
+<section id="story" class="story" data-slot="story" hidden><div class="wrap">
+  <p class="eyebrow">Her story</p>
+  <h2>Why Shantha <em>does this work.</em></h2>
+  <!-- PLACEHOLDER: Shantha's story, in her own words -->
+</div></section>
+
+<section class="pause" data-audio="/audio/set-it-down.mp3" hidden><div class="wrap">
+  <p class="eyebrow">A small gift <span class="free">Free</span></p>
+  <h2>A free 3-minute pause <em>with Shantha.</em></h2>
+  <p>Press play and take three minutes to set things down. No sign-up, nothing to buy.</p>
+  <audio controls preload="none"></audio>
 </div></section>
 
 <section style="background:#f4ebdd"><div class="wrap">
@@ -162,13 +185,39 @@
   </div>
 </div></section>
 
-<section><div class="wrap">
+<section id="first-call"><div class="wrap">
+  <p class="eyebrow">Your first call</p>
+  <h2>What your 15 minutes <em>look like.</em></h2>
+  <p style="color:var(--soft);max-width:36em">Every conversation is different, so the minutes are only about right. This is the shape of it.</p>
+  <ol class="minutes">
+    <li><span class="at">0–1 min</span><div><h3>Hello</h3><p>She calls you by name and helps you settle in.</p></div></li>
+    <li><span class="at">1–7 min</span><div><h3>You talk, she listens</h3><p>What is on your mind, in your own words, at your own pace.</p></div></li>
+    <li><span class="at">7–10 min</span><div><h3>What she hears</h3><p>She reflects your words back to you and names the pattern she hears.</p></div></li>
+    <li><span class="at">10–12 min</span><div><h3>One small thing</h3><p>Something small to try this week.</p></div></li>
+    <li><span class="at">12–14 min</span><div><h3>A pathway, if it fits</h3><p>She suggests a pathway that may suit you, once. It is yours to decide.</p></div></li>
+    <li><span class="at">14–15 min</span><div><h3>A warm close</h3><p>A kind goodbye, and no follow-up sales calls.</p></div></li>
+  </ol>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
   <p class="eyebrow">How it works</p>
   <h2>Three simple steps, <em>all on WhatsApp.</em></h2>
   <div class="steps" style="margin-top:24px">
     <div class="step"><h3>Book a time</h3><p>Message us on WhatsApp, pick a time for the 15-minute Karmic Clarity Call and pay ₹99 online.</p></div>
     <div class="step"><h3>Shantha calls you</h3><p>At the time you chose. A voice call, no video, from wherever you are. Keep your phone nearby: it may be a number you don't know.</p></div>
     <div class="step"><h3>Decide what is next</h3><p>She suggests a pathway that may suit you. If a session isn't the right fit, the ₹99 is refunded.</p></div>
+  </div>
+</div></section>
+
+<!-- Kind words (ticket 81): stays hidden until three real messages are pasted in, each exactly as the woman wrote it and with her
+     permission, with her first name and city; then the PLACEHOLDER lines are deleted and so is the word hidden on the section. -->
+<section id="kind-words" data-slot="quotes" style="padding-top:0" hidden><div class="wrap">
+  <p class="eyebrow" style="text-align:center">Kind words</p>
+  <h2 style="text-align:center">In their <em>own words.</em></h2>
+  <div class="cards three quotes" style="margin-top:24px">
+    <figure class="card"><blockquote><!-- PLACEHOLDER: words 1 --></blockquote><figcaption><!-- PLACEHOLDER: first name, city --></figcaption></figure>
+    <figure class="card"><blockquote><!-- PLACEHOLDER: words 2 --></blockquote><figcaption><!-- PLACEHOLDER: first name, city --></figcaption></figure>
+    <figure class="card"><blockquote><!-- PLACEHOLDER: words 3 --></blockquote><figcaption><!-- PLACEHOLDER: first name, city --></figcaption></figure>
   </div>
 </div></section>
 
@@ -181,7 +230,7 @@
     <div class="row"><div><b>10 sessions</b><small>₹500 each · never expire</small></div><div class="p">₹5,000</div></div>
     <div class="row"><div><b>20 sessions</b><small>₹450 each · never expire</small></div><div class="p">₹9,000</div></div>
     <div style="text-align:center;margin-top:20px">
-      <a class="btn" href="https://wa.me/916366199009?text=Book%20a%20call" rel="noopener">Book on WhatsApp</a>
+      <a class="btn" href="https://wa.me/916366199009?text=Book%20a%20call%20%C2%B7%20web" rel="noopener">Book on WhatsApp</a>
       <p class="under">Paid securely through Razorpay · prices include all charges · unused package sessions are refunded at the package rate</p>
     </div>
   </div>
@@ -206,7 +255,7 @@
   <p class="eyebrow">One small step</p>
   <h2>You have read this far <em>for a reason.</em></h2>
   <p style="color:var(--soft)">Fifteen minutes, by phone, with someone who listens. That is all the first step is.</p>
-  <a class="btn" href="https://wa.me/916366199009?text=Book%20a%20call" rel="noopener">Book your Karmic Clarity Call · ₹99</a>
+  <a class="btn" href="https://wa.me/916366199009?text=Book%20a%20call%20%C2%B7%20web" rel="noopener">Book your Karmic Clarity Call · ₹99</a>
   <p class="under">Monday to Saturday, 2 to 7 pm India time · adults (18+) · no follow-up sales calls</p>
 </div></section>
 
@@ -215,12 +264,12 @@
 <footer class="site"><div class="wrap">
   <b>Disha Dira</b>
   <p style="margin:.3em 0 1.2em">Karmic Coaching with Shantha Rao · Bengaluru, India · all calls by phone</p>
-  <p>WhatsApp (messages only): <a href="https://wa.me/916366199009" rel="noopener">+91 63661 99009</a> · <a href="mailto:dishadirahealing@gmail.com">dishadirahealing@gmail.com</a> · <a href="https://www.instagram.com/disha_dira/" rel="noopener">Instagram @disha_dira</a> · <a href="https://www.facebook.com/people/Disha-Dira-Pranic-Healing/61588921902210/" rel="noopener">Facebook</a></p>
+  <p>WhatsApp (messages only): <a href="https://wa.me/916366199009?text=Hi%20%C2%B7%20web" rel="noopener">+91 63661 99009</a> · <a href="mailto:dishadirahealing@gmail.com">dishadirahealing@gmail.com</a> · <a href="https://www.instagram.com/disha_dira/" rel="noopener">Instagram @disha_dira</a> · <a href="https://www.facebook.com/people/Disha-Dira-Pranic-Healing/61588921902210/" rel="noopener">Facebook</a></p>
   <p class="links"><a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/refund.html">Cancellation &amp; refunds</a> · <a href="/delivery.html">Service delivery</a></p>
   <p class="fine">Disha Dira offers karmic coaching, readings and Pranic Healing® for reflection and well-being. It is not medical, psychological, legal or financial advice, and it does not diagnose, treat or cure any condition. No outcome is promised. Readings are for reflection and guidance, not prediction. For adults (18+). In a crisis, call Tele-MANAS on 14416 or 112.</p>
   <p class="fine">Disha Dira (Disha Dira Pranic Healing) is a sole proprietorship of Shantha Rao, registered under Udyam (UDYAM-KR-03-0768587). Pranic Healing® is a registered trademark of its owners; Disha Dira is an independent practice.</p>
 </div></footer>
 
-<div class="dock"><img class="face" src="/img/shantha-face.webp" alt="" width="44" height="44"><span><b>Karmic Clarity Call</b><br>15 min · ₹99</span><a class="btn small" href="https://wa.me/916366199009?text=Book%20a%20call" rel="noopener">Book on WhatsApp</a></div>
+<div class="dock"><img class="face" src="/img/shantha-face.webp" alt="" width="44" height="44"><span><b>Karmic Clarity Call</b><br>15 min · ₹99</span><a class="btn small" href="https://wa.me/916366199009?text=Book%20a%20call%20%C2%B7%20web" rel="noopener">Book on WhatsApp</a></div>
 </body>
 </html>
