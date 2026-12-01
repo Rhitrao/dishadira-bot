@@ -274,7 +274,7 @@ Before you run **Deploy → live** (in this order):
 
 **How to pause it.** Set `TAROT_GAME = "false"` under `[env.live.vars]` and Deploy → live: /tarot becomes a 404 and TAROT goes back to the CARD test. Readings stay in the database (and are wiped on the usual 90 days).
 
-### 21. The new website and the Karmic Coaching launch (tickets 75 and 76)
+### 21. The new website and the Karmic Coaching launch (tickets 75, 76 and 81)
 **The website (ticket 75)** now lives in `site/` and is published by **Actions → Website**.
 - [ ] 1. Find the Pages project: Cloudflare → **Workers & Pages** → the project whose **Custom domains** shows `disha-dira.com`. Note its name.
 - [ ] 2. If that project says **"Connected to Git"**, wrangler cannot publish to it: create a new Pages project instead (**Create → Pages → Upload assets**, name `disha-dira-site`, upload the `website` download from step 4), then move the `disha-dira.com` custom domain from the old project to the new one. If it was made by uploading files, use it as it is.
@@ -289,3 +289,10 @@ Before you run **Deploy → live** (in this order):
 - [ ] 7. Merge ticket 76, **Deploy → live**, then from your own phone send "Hi" to the live number: the topic menu, the Karmic Clarity Call and (if you turned any on) the services.
 - [ ] 8. Same day: WhatsApp Business profile, Instagram bio and Facebook page say "Karmic Coaching for women with Shantha Rao" and link disha-dira.com.
 - **How to pause it**: set either flag back to "false" under `[env.live.vars]` and Deploy → live; the menus go back exactly as before.
+
+**Shantha's own voice, story and kind words (ticket 81)**. The website has places for these that stay hidden until the real thing is added. Nothing is ever written for her.
+- [ ] 9. **Recordings**: put the files in `site/audio/` (names, length and format in `site/audio/README.md`: `welcome-en.mp3`, `welcome-hi.mp3`, `set-it-down.mp3`; MP3, mono, 64–96 kbps), or send them to Claude to add. Then **Actions → Website** (preview, then live). Each player appears by itself once its file is published; /coach shows "Hear Shantha" up to an hour after `welcome-en.mp3` is live.
+- [ ] 10. **Her story**: send Claude Shantha's story in her own words (English, and Hindi if she wants it on the Hindi page). Claude pastes it into the "Why Shantha does this work" section of `site/index.html` (and `site/hi/index.html`), removes the placeholder and `hidden`, and opens a PR.
+- [ ] 11. **Kind words**: send Claude three messages women have written, each with her permission to show it, with her first name and city only (no surname, number or photo). Claude pastes them, word for word, into the "Kind words" section above Prices in both home pages, and removes `hidden`.
+- [ ] 12. **Next free call**: works once the live Worker with ticket 81 is deployed (`https://bot.disha-dira.com/api/next-free`). Until then, and whenever bookings are paused or nothing is free within 7 days, the line under the hero button simply isn't there. It never shows on a `pages.dev` preview address (only disha-dira.com and www.disha-dira.com may read it).
+- [ ] 13. **Hindi page**: `https://disha-dira.com/hi/`. Ask a native Hindi speaker (ideally Shantha) to read it before it goes live: the list is in STATUS.md under "Needs a native Hindi read". The quote at the top is her English quote translated; she should approve it or give her own words.
