@@ -21,6 +21,7 @@ import { team } from "./team";
 import { servicesPage } from "./services-page";
 import { today } from "./today";
 import { takeawayApp } from "./takeaway";
+import { dayCancel } from "./daycancel-page";
 import { CONSOLE_CSP, consoleFrame, emptyState, plainFrame, type TabId } from "./ui";
 
 // accent and business (the workspace name): Settings → Business, read once per request
@@ -159,6 +160,7 @@ consoleApp.route("/settings/services", servicesPage); // ticket 48: the service 
 consoleApp.route("/settings", settings); // ticket 24 (src/settings.ts)
 consoleApp.route("/notes", notes); // ticket 47: notes for each customer (src/notes.ts)
 consoleApp.route("/gist", gist);
+consoleApp.route("/day-cancel", dayCancel); // ticket 80: "Can't take calls today" (src/daycancel.ts)
 consoleApp.route("/takeaway", takeawayApp); // ticket 78: the takeaway after a Karmic Clarity Call (src/takeaway.ts) // ticket 47: the chat gist's Refresh and its Settings switch (src/gist.ts)
 
 // ---- the language switch in the page frame (ticket 20): every member may choose English or Hindi for their own console ----

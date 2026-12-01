@@ -17,6 +17,7 @@ import { cameFor, clarityLabel } from "./frontdoor";
 import { cameFrom } from "./warm";
 import { appPage, auditStmt, refused, type ConsoleCtx, type ConsoleVars } from "./console";
 import { addTimeOff, bookingsInBlock, clockText, parseBlock, removeTimeOff, TIMEOFF_COPY, upcomingTimeOff } from "./timeoff";
+import { dayCancelButton } from "./daycancel";
 import { addHoliday, anyDate, bookingsOn, holidayBounds, holidayDate, holidaysBetween, removeHoliday, upcomingHolidays } from "./holidays";
 import { consoleCopy, consoleLang, type ConsoleCopy } from "./console-copy";
 import { hoursText, serviceName, type ForWhom } from "./copy";
@@ -754,6 +755,7 @@ async function calendarPage(c: ConsoleCtx) {
   } else {
     const a = args(d);
     main = isWorkingDay(d) || a.entries.length ? html`<div class="dayview">${timeGrid([a], { px: 2.4, gaps: true })}${dayTimeline(a)}</div>` : dayTimeline(a);
+    main = html`${main}${await dayCancelButton(c, d)}`; // ticket 80 (src/daycancel.ts)
   }
 
   const body = html`<style>${raw(CAL_CSS)}</style>${screenHead("calendar", m.locale)}

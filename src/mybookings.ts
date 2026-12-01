@@ -24,11 +24,11 @@ const nowIso = () => iso(Date.now());
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
-type SessionRow = { id: number; state: string; origin: string; moves: number; slotId: number; startUtc: string; serviceKey?: string | null };
+export type SessionRow = { id: number; state: string; origin: string; moves: number; slotId: number; startUtc: string; serviceKey?: string | null };
 // Ticket 49: a catalogue service other than the single session moves with its own length and caps, and is named in the list.
 const otherOf = (key: string | null | undefined): Service | undefined => (key && !isSeeded(key) ? serviceOf(key) : undefined);
 
-async function loadSession(db: D1Database, convId: number, sid: number): Promise<SessionRow | null> {
+export async function loadSession(db: D1Database, convId: number, sid: number): Promise<SessionRow | null> {
   return db
     .prepare(
       `SELECT se.id, se.state, se.origin, se.moves, sl.id AS slotId, sl.start_utc AS startUtc, se.service_key AS serviceKey
@@ -205,8 +205,9 @@ export async function bookingsChoice(env: Env, choice: string | null, convId: nu
 // ---- the guarded writes ----
 
 // A package session cancelled at least 3 h before: the session is CANCELLED, the slot is freed and +1 goes back on the ledger, in one batch.
-export async function cancelCredit(db: D1Database, convId: number, sid: number, nowMs: number): Promise<boolean> {
-  const p = { sid, conv: convId, now: iso(nowMs), min: iso(nowMs + config.sessionRules.changeBeforeHours * HOUR) };
+// Ticket 80: `anyTime` when we cancelled the day (no 3-hour rule).
+export async function cancelCredit(db: D1Database, convId: number, sid: number, nowMs: number, o: { anyTime?: boolean } = {}): Promise<boolean> {
+  const p = { sid, conv: convId, now: iso(nowMs), min: o.anyTime ? "0" : iso(nowMs + config.sessionRules.changeBeforeHours * HOUR) };
   const [moved] = await db.batch([
     bind(
       db,
@@ -230,8 +231,8 @@ export async function cancelCredit(db: D1Database, convId: number, sid: number, 
 }
 
 // A single session cancelled at least 24 h before: CANCELLED and the slot freed. Returns the id of the payment to refund (0: none found), or null if nothing changed.
-export async function cancelSingle(db: D1Database, convId: number, sid: number, nowMs: number): Promise<number | null> {
-  const p = { sid, conv: convId, now: iso(nowMs), min: iso(nowMs + config.sessionRules.singleRefundBeforeHours * HOUR) };
+export async function cancelSingle(db: D1Database, convId: number, sid: number, nowMs: number, o: { anyTime?: boolean } = {}): Promise<number | null> {
+  const p = { sid, conv: convId, now: iso(nowMs), min: o.anyTime ? "0" : iso(nowMs + config.sessionRules.singleRefundBeforeHours * HOUR) };
   const [moved] = await db.batch([
     bind(
       db,
@@ -249,7 +250,8 @@ export async function cancelSingle(db: D1Database, convId: number, sid: number, 
 
 // Moving: the new slot is booked, the session points at it, and the old slot is freed, in one batch. It only happens if the session is still live
 // with at least 3 h to go, can still be moved, and the new time is free. false when the new time was taken (or the session changed meanwhile).
-export async function moveSession(db: D1Database, convId: number, ses: SessionRow, startUtc: string, nowMs: number): Promise<boolean> {
+// Ticket 80: `free` when we cancelled the day: no 3-hour rule, and the move is not counted (single sessions keep their one move).
+export async function moveSession(db: D1Database, convId: number, ses: SessionRow, startUtc: string, nowMs: number, o: { free?: boolean } = {}): Promise<boolean> {
   const svc = otherOf(ses.serviceKey) ?? defaultService("SESSION"); // ticket 49: its own length and caps
   const slot = generateSlots(istDay(Date.parse(startUtc)), "SESSION", svc.key).find((s) => s.startUtc === startUtc);
   if (!slot || startUtc <= iso(nowMs + config.booking.leadMinutes * 60_000) || slot.startUtc === ses.startUtc) return false;
@@ -257,7 +259,7 @@ export async function moveSession(db: D1Database, convId: number, ses: SessionRo
   const cap = capSql(svc, slot.startUtc); // the day caps, as holdSlot (ticket 48)
   const p = {
     sid: ses.id, conv: convId, now: iso(nowMs), start: slot.startUtc, end: slot.endUtc, old: ses.slotId, svc: svc.key,
-    min: iso(nowMs + config.sessionRules.changeBeforeHours * HOUR), maxMoves: config.sessionRules.singleMoves, ...cap.params,
+    min: o.free ? "0" : iso(nowMs + config.sessionRules.changeBeforeHours * HOUR), maxMoves: o.free ? 1_000_000 : config.sessionRules.singleMoves, step: o.free ? 0 : 1, ...cap.params,
   };
   await db.batch([
     // The new slot, only if it is free and the session may be moved right now.
@@ -278,7 +280,7 @@ export async function moveSession(db: D1Database, convId: number, ses: SessionRo
       db,
       `UPDATE sessions SET slot_id = (SELECT n.id FROM slots n WHERE n.kind = 'SESSION' AND n.start_utc = :start AND n.owner_id = :conv AND n.state = 'BOOKED'
                                       AND NOT EXISTS (SELECT 1 FROM sessions x WHERE x.slot_id = n.id AND x.state IN ('HELD', 'CONFIRMED', 'CREDIT_BOOKED'))),
-         moves = moves + 1, updated_at = :now
+         moves = moves + :step, updated_at = :now
        WHERE id = :sid AND conversation_id = :conv AND state IN ('CREDIT_BOOKED', 'CONFIRMED') AND slot_id = :old
          AND EXISTS (SELECT 1 FROM slots n WHERE n.kind = 'SESSION' AND n.start_utc = :start AND n.owner_id = :conv AND n.state = 'BOOKED'
                      AND NOT EXISTS (SELECT 1 FROM sessions x WHERE x.slot_id = n.id AND x.state IN ('HELD', 'CONFIRMED', 'CREDIT_BOOKED')))`,

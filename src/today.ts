@@ -30,6 +30,7 @@ import { decideRequest, openRequests, REQUEST_ACTION, requestById, targetId, typ
 import { iso, istDay, istMinutes } from "./slots";
 import { bookingsOpen } from "./switches";
 import { takeawayBox } from "./takeaway";
+import { dayCancelButton } from "./daycancel";
 import {
   appointmentRow, banner, bookingChip, button, callButton, callLangText, clock, confirmStep, consoleFrame, dayName, emptyState, firstName,
   forWhomText, ledger, listRow, phoneHtml, roleName, rows as rowList, screenHead, section, statusChip,
@@ -494,7 +495,7 @@ export async function todayPage(c: ConsoleCtx, o: { flash?: string | null; statu
 ${safety.length ? section(cc.secSafety, safetyCards, safety.length) : ""}
 ${replies && waiting.length ? section(cc.secWaiting, waitingCards, waiting.length) : ""}
 ${approvals.length ? section(cc.secApprovals, approvals, approvals.length) : ""}
-${section(cc.secUpNext, upNext, day.length)}
+${section(cc.secUpNext, upNext, day.length)}${await dayCancelButton(c, todayYmd)}
 ${section(cc.secLater, later)}
 ${loose.length + looseLinks.length ? section(cc.secLooseEnds, looseBody, loose.length + looseLinks.length) : ""}`;
 
