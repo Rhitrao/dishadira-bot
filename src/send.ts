@@ -13,6 +13,9 @@ export type Out =
   // `rows` is one section titled like the button; `sections` is for lists that need their own section titles.
   | { type: "list"; body: string; button: string; rows?: ListRow[]; sections?: ListSection[] }
   | { type: "cta"; body: string; label: string; url: string }
+  // Ticket 77: a photo or an audio file by https link (Meta fetches it), inside the 24-hour window only. A photo must be JPEG or PNG.
+  | { type: "image"; url: string; caption?: string }
+  | { type: "audio"; url: string }
   // `params` are the English wording's values; `paramsHi` the Hindi wording's (a Hindi person who gets the English template gets `params`).
   | { type: "template"; name: TemplateName; params: string[]; paramsHi?: string[] };
 
@@ -46,7 +49,7 @@ export function templateVariant(out: Extract<Out, { type: "template" }>, locale:
 // without `sections` the button text doubles as the one section's title.
 export function buildPayload(out: Out, to: string, locale = "en"): Record<string, unknown> {
   const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
-  if (out.type !== "template" && out.type !== "text" && out.body.length > 1024) throw new Error("body over 1024 chars");
+  if ((out.type === "buttons" || out.type === "list" || out.type === "cta") && out.body.length > 1024) throw new Error("body over 1024 chars");
   switch (out.type) {
     case "text":
       return { ...base, type: "text", text: { body: out.text } };
@@ -98,6 +101,13 @@ export function buildPayload(out: Out, to: string, locale = "en"): Record<string
           action: { name: "cta_url", parameters: { display_text: out.label, url: out.url } },
         },
       };
+    case "image":
+      if (!/^https:\/\/\S+$/.test(out.url)) throw new Error("image: an https link");
+      if ((out.caption?.length ?? 0) > 1024) throw new Error("caption over 1024 chars");
+      return { ...base, type: "image", image: { link: out.url, ...(out.caption ? { caption: out.caption } : {}) } };
+    case "audio":
+      if (!/^https:\/\/\S+$/.test(out.url)) throw new Error("audio: an https link");
+      return { ...base, type: "audio", audio: { link: out.url } };
     case "template": {
       const v = templateVariant(out, locale);
       return {
@@ -113,7 +123,12 @@ export function buildPayload(out: Out, to: string, locale = "en"): Record<string
   }
 }
 
-const summary = (out: Out) => (out.type === "template" ? `template:${out.name}` : out.type === "text" ? out.text : out.body);
+const summary = (out: Out) =>
+  out.type === "template" ? `template:${out.name}`
+  : out.type === "text" ? out.text
+  : out.type === "image" ? (out.caption ?? "[photo]")
+  : out.type === "audio" ? "[audio]"
+  : out.body;
 
 // The single send path. dedupeKey makes a retry of the same intent a no-op (never a second message).
 // `safety` is for the crisis and emergency messages only: they reach blocked people too, and go out while the SENDS switch is paused

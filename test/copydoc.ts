@@ -23,6 +23,7 @@ const sample: Record<string, (c: Copy, lang: Lang) => string> = {
   packPayLabel: (c) => c.packPayLabel("{price}"),
   packConfirmed: (c) => c.packConfirmed(10),
   creditBooked: (c) => c.creditBooked("{day}", "{time}", 9),
+  callerLine: (c) => c.callerLine("{number}"),
   creditsLeft: (c) => c.creditsLeft(9),
   myBookingsBody: (c) => c.myBookingsBody("{list}", 9),
   myBookingsNoPack: (c) => c.myBookingsNoPack("{list}"),
@@ -367,7 +368,7 @@ const sections: { title: string; intro?: string; entries: Entry[]; karmic?: bool
     title: "8g. With the front door on: the words that change (ticket 52)",
     karmic: true,
     intro:
-      "While `KARMIC_FRONT_DOOR` is \"true\", these messages read as below instead of as in the sections above: the brand line above the greeting (its disclosure unchanged), \"Book\" on the menu, and the ₹99 call named the Karmic Clarity Call wherever the bot's own words name it. Approved Meta templates never change. Instagram and Messenger name it the same way in their price, booking and short-link replies.",
+      "While `KARMIC_FRONT_DOOR` is \"true\", these messages read as below instead of as in the sections above: the brand line above the greeting (ticket 77: then one warm line, and the disclosure in one sentence per language), \"Book\" on the menu, and the ₹99 call named the Karmic Clarity Call wherever the bot's own words name it. Approved Meta templates never change. Instagram and Messenger name it the same way in their price, booking and short-link replies.",
     entries: [
       ["greeting", "Greeting (then the buttons English / हिंदी)"],
       ["btnBook", "Menu button (max 20 letters): opens \"What would you like help with?\""],
@@ -393,6 +394,15 @@ const sections: { title: string; intro?: string; entries: Entry[]; karmic?: bool
       ["offerCallFirst", "A service offered only after the first call"],
       ["screenToCall", "A \"Yes\" to a health question"],
       ["readingSpell", "\"Someone did something to me\""],
+    ],
+  },
+  {
+    title: "8h. A warmer first contact (ticket 77)",
+    intro:
+      "Only while `KARMIC_FRONT_DOOR` is \"true\". The greeting (section 8g) has one warm line after the brand line and a one-sentence disclosure. When a call or session is confirmed inside the 24-hour window, Shantha Rao's photo goes right before the confirmation (caption: the brand line), and the confirmation ends with the line below. With `CALLER_NUMBER_DISPLAY` set, the confirmations and reminders the bot writes itself say the second line instead of \"may come from a number you don't know\". With `WELCOME_AUDIO_URL_EN` / `_HI` set, Book first sends Shantha Rao's own recorded welcome (once per person). The Hindi is for review.",
+    entries: [
+      ["prepLine", "Under the confirmation of a call or session (inside the 24-hour window)"],
+      ["callerLine", "Only with CALLER_NUMBER_DISPLAY set: in the confirmations and reminders, with the number"],
     ],
   },
 ];

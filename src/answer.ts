@@ -43,7 +43,7 @@ export function fallbackFor(cp: Copy, label: Label): string {
 
 // A booking step's own message with the assistant's reply on top, so the person gets one message. Null when it would not fit in one.
 function stepWithReply(step: Out, reply: string): Out | null {
-  if (step.type === "template") return null;
+  if (step.type === "template" || step.type === "image" || step.type === "audio") return null;
   const body = step.type === "text" ? step.text : step.body;
   const joined = `${reply}\n\n${body}`;
   if (joined.length > 1000) return null;

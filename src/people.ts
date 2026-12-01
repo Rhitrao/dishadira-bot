@@ -29,6 +29,7 @@ import { maySeeNotes, notesCard } from "./notes";
 import { otherServiceLabel } from "./catalogue";
 import { INTAKE_LINE } from "./offer";
 import { cameFor, clarityLabel } from "./frontdoor";
+import { cameFrom } from "./warm";
 import { gistCard } from "./gist";
 import { aboutHtml, aboutPerson, seesAbout } from "./intent";
 import { maySeeMedia, viewButton, viewMedia } from "./media";
@@ -71,9 +72,10 @@ const SCOPE = `(?3 < 0 OR ${OWN_BOOKING})`;
 type Person = {
   id: number; waId: string; name: string | null; mode: string; locale: string; lastUserAt: string | null; createdAt: string;
   sourceAd: string | null; adHeadline: string | null;
+  source: string | null; // ticket 77: the code her first message carried ("web", "A1"), shown to the owner
 };
 const PERSON_COLS = `c.id, c.wa_id AS waId, c.display_name AS name, c.mode, c.locale, c.last_user_at AS lastUserAt, c.created_at AS createdAt,
-  c.source_ad_id AS sourceAd, c.ad_headline AS adHeadline`;
+  c.source_ad_id AS sourceAd, c.ad_headline AS adHeadline, c.source`;
 
 // The person, and the target can() needs: whose customer they are. null: no such person. own=false for a practitioner: not theirs.
 async function personFor(c: ConsoleCtx, id: number): Promise<{ p: Person; target: Target } | null> {
@@ -294,13 +296,14 @@ type Booking = {
   kind: "CALL" | "SESSION"; startUtc: string; state: string; service: string; forWhom: "SELF" | "FAMILY" | "PET" | null; callLang: string | null;
   serviceKey: string | null; intake: string | null; // ticket 49: a catalogue service by name, and the answer to its question after payment
   topic: string | null; // ticket 52: the topic tapped at the front door
+  source: string | null; // ticket 77: where she came from (owner only)
 };
 async function nextBooking(env: Env, convId: number, m: Member, nowMs: number): Promise<Booking | null> {
   return env.DB.prepare(
-    `SELECT 'CALL' AS kind, s.start_utc AS startUtc, i.state, i.service, i.for_whom AS forWhom, i.call_lang AS callLang, NULL AS serviceKey, NULL AS intake, i.topic
+    `SELECT 'CALL' AS kind, s.start_utc AS startUtc, i.state, i.service, i.for_whom AS forWhom, i.call_lang AS callLang, NULL AS serviceKey, NULL AS intake, i.topic, i.source
        FROM intros i JOIN slots s ON s.id = i.slot_id
        WHERE i.conversation_id = ?1 AND i.state IN ('PAID','RESCHEDULED') AND s.end_utc > ?2 AND (?3 < 0 OR i.practitioner_id = ?3)
-     UNION ALL SELECT 'SESSION', s.start_utc, se.state, se.service, se.for_whom, se.call_lang, se.service_key, se.intake_answer, se.topic FROM sessions se JOIN slots s ON s.id = se.slot_id
+     UNION ALL SELECT 'SESSION', s.start_utc, se.state, se.service, se.for_whom, se.call_lang, se.service_key, se.intake_answer, se.topic, se.source FROM sessions se JOIN slots s ON s.id = se.slot_id
        WHERE se.conversation_id = ?1 AND se.state IN ('CONFIRMED','CREDIT_BOOKED') AND s.end_utc > ?2 AND (?3 < 0 OR se.practitioner_id = ?3)
      ORDER BY 2 LIMIT 1`,
   )
@@ -398,7 +401,7 @@ async function personPage(c: ConsoleCtx, id: number, opts: PageOpts = {}) {
   const ad = person.adHeadline ? p.cameFromAd(person.adHeadline) : person.sourceAd ? p.cameFromAdNoName : p.notFromAd;
   const full = seesNumber(m, target.practitionerId);
   const head = html`<div class="card person">${avatar(personName(person.name))}<div><h2>${personName(person.name, p.noName)}</h2><p class="pnum">${phoneHtml(person.waId, full)}</p>
-<p>${p.speaks(langName(person.locale, loc))} · ${p.firstContact(dayName(person.createdAt, loc))}</p><p>${ad}</p>
+<p>${p.speaks(langName(person.locale, loc))} · ${p.firstContact(dayName(person.createdAt, loc))}</p><p>${ad}${m.role === "OWNER" && cameFrom(person.source, consoleLang(loc)) ? ` · ${cameFrom(person.source, consoleLang(loc))}` : ""}</p>
 ${person.mode === "HUMAN" ? statusChip(p.chipWaiting, "attention") : ""}${person.mode === "BLOCKED" ? statusChip(p.chipBlocked, "danger") : ""}</div>${full ? html`<div class="pcall">${callButton(person.waId, cc.call, "primary")}</div>` : ""}</div>`;
 
   // Ticket 41: their work, what they'd like help with (from the questions after their ₹99 call), and an open "consider a refund" item.
@@ -429,9 +432,10 @@ ${person.mode === "HUMAN" ? statusChip(p.chipWaiting, "attention") : ""}${person
           details: [forWhomText(nb.forWhom, loc), callLangText(nb.callLang, loc)], status: bookingChip(nb.state, loc),
           // Ticket 49: their answer to the service's question after payment, for the owner and the practitioner only (as notes).
           // Ticket 52: what they came for (the topic tapped at the front door), to the same people.
-          extra: maySeeNotes(m, target.practitionerId ?? null)
+          // Ticket 77: where she came from, for the owner only, next to it.
+          extra: html`${maySeeNotes(m, target.practitionerId ?? null)
             ? html`${cameFor(nb.topic, consoleLang(loc)) ? html`<p class="muted about">${cameFor(nb.topic, consoleLang(loc))}</p>` : ""}${nb.intake ? html`<p class="muted about">${INTAKE_LINE[consoleLang(loc)](nb.intake)}</p>` : ""}`
-            : "",
+            : ""}${m.role === "OWNER" && cameFrom(nb.source, consoleLang(loc)) ? html`<p class="muted about">${cameFrom(nb.source, consoleLang(loc))}</p>` : ""}`,
         }),
       )
     : emptyState(p.noNextBooking, { label: p.openCalendar, href: "/app/calendar" });

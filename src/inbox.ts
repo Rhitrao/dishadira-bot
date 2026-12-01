@@ -16,6 +16,7 @@ import { config } from "./config";
 import { languageCsrf, refused, type ConsoleCtx, type ConsoleVars } from "./console";
 import { consoleCopy, consoleLang } from "./console-copy";
 import { copyFor, langOf, rupees, type ForWhom } from "./copy";
+import { withCaller } from "./warm";
 import type { Env } from "./env";
 import { FOLLOW_UP_TEXT, inboxCopy, type InboxCopy } from "./inbox-copy";
 import { sendEmailTo } from "./mail";
@@ -742,7 +743,7 @@ inbox.post("/:id{[0-9]+}/move-call", async (c) => {
   await sendOrTemplate(
     c.env,
     ch.id,
-    { type: "text", text: copyFor(lang).rescheduled(p.day, p.time) },
+    { type: "text", text: withCaller(c.env, lang, copyFor(lang).rescheduled(p.day, p.time)) }, // ticket 77: the calling number, when set
     { type: "template", name: "call_booked", params: [en.day, en.time], paramsHi: [hi.day, hi.time] },
     `inbox-move-call:${call.id}:${startUtc}`,
   );
