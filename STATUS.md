@@ -1,8 +1,13 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 75: the website for Karmic Coaching)
+Updated: 2026-12-01 (Ticket 76: the Karmic Coaching launch on live)
 
 
 
+
+## Ticket 76 (branch karmic-launch, on top of ticket 75, CONTRACT v44, no migration)
+- **wrangler.toml**: KARMIC_FRONT_DOOR and NEW_SERVICES "true" under [env.live.vars]. Everything they switch on has run on test since tickets 49, 52 and 56.
+- **Before Deploy → live**: Amma's launch services and prices in live Settings → Services; the website (ticket 75) and the WhatsApp/Instagram/Facebook profiles the same day (GO-LIVE §21).
+- **Checks**: typecheck clean; frontdoor, offer and release tests run one at a time (below).
 
 ## Ticket 75 (branch website-karmic, from main a18f04e, CONTRACT v43, no migration, no Worker change)
 Rohit, 1 Dec 2026, 12:48: launch Shantha Rao as a karmic coach, upgrade the website in the tarot/coach look, target women.
