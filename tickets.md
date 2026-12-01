@@ -822,3 +822,10 @@ Rohit, 30 Nov 2026: "go on a do some more tickets ... I will then merge them all
 - Not in this ticket: refunds from the console, tarot money in the CSV and month totals.
 - Tests: test/tarotconsole.test.ts.
 
+### Ticket 65: app touches: back button, a tick on each card, the share sheet
+Rohit, 30 Nov 2026 (more tickets overnight). Branch tarot-app-touches (on top of ticket 64), CONTRACT v33, no migration.
+1. **Back button**: history entries per screen; back goes one step, or home; home's back leaves.
+2. **Haptics**: a light tick as each card turns (app plugin, else vibrate).
+3. **Share in the app**: the phone's share sheet with the card image (Share + Filesystem plugins).
+- Tests: tarothome.test.ts (the page's pieces), release.test.ts (the app's pinned plugins). Checked in a real browser: home → spreads → question, back, back = home; home's back leaves.
+
