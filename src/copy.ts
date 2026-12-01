@@ -375,6 +375,10 @@ export type Copy = {
   // Ticket 56: Help's "Who is it for?", a row shown only while KARMIC_FRONT_DOOR is "true" (src/whatsapp.ts), after "How it works".
   faqWhoTitle: string; // max 24 chars
   faqWhoAnswer: string;
+  // Ticket 77: used only while KARMIC_FRONT_DOOR is "true" (src/warm.ts). Under a confirmation inside the 24-hour window, and the line that
+  // replaces "may come from a number you don't know" once CALLER_NUMBER_DISPLAY is set.
+  prepLine: string;
+  callerLine: (number: string) => string;
   amma: AmmaCopy;
 };
 
@@ -391,6 +395,14 @@ const GREETING =
 const CHOOSE_LANGUAGE = "Please choose your language / कृपया भाषा चुनें:";
 // Ticket 52: the brand line above the greeting while KARMIC_FRONT_DOOR is "true" (the disclosure below it stays word for word).
 export const BRAND_LINE = "Disha Dira · Karmic Coaching with Shantha Rao";
+// Ticket 77: with the front door on, a warmer and shorter greeting: the brand line, one warm line in both languages, then the disclosure in one
+// sentence per language (an automated booking assistant, booking only, Shantha Rao calls herself, our assistant and AI provider) and the link.
+export const WARM_LINE = "I'm glad you wrote. Take your time.\nहमें खुशी है कि आपने लिखा। आराम से, अपना समय लीजिए।";
+const WARM_GREETING =
+  `${BRAND_LINE}\n\n${WARM_LINE}\n\n` +
+  "This is Disha Dira's automated booking assistant, for booking only: Shantha Rao calls you herself on a voice call (audio only), and your messages are processed by our assistant and AI provider. Privacy: disha-dira.com/privacy.html\n\n" +
+  "यह दिशा दिरा का ऑटोमैटिक बुकिंग असिस्टेंट है, सिर्फ़ बुकिंग के लिए: शांता राव जी आपको खुद वॉइस कॉल करती हैं (सिर्फ़ आवाज़), और आपके मैसेज हमारे असिस्टेंट और AI सेवा प्रदाता द्वारा प्रोसेस किए जाते हैं। प्राइवेसी: disha-dira.com/privacy.html\n\n" +
+  CHOOSE_LANGUAGE;
 
 // Every message with a price in it is built from one set of prices. The body below is the builder's, left unindented so the wording
 // reads as before; copyFor() builds it once per set of prices.
@@ -782,6 +794,8 @@ const en: Copy = {
     "Adults (18+) who want to understand a pattern in their relationships, family, work or self-worth, who feel heavy or drained, or who face a decision. " +
     "It is wellness and personal guidance: it works alongside medical or psychological care, never instead of it. " +
     `Not sure where to start? Begin with the ${CLARITY}.`,
+  prepLine: "How to prepare: a quiet corner, a glass of water, something to write with, your phone charged.",
+  callerLine: (n) => `Shantha Rao will call you from ${n}. Save it as Shantha Rao.`,
   amma: ammaEn,
 };
 
@@ -1117,6 +1131,8 @@ const hi: Copy = {
     "18 साल या उससे बड़े लोगों के लिए, जो रिश्तों, परिवार, काम या आत्म-सम्मान में किसी पैटर्न को समझना चाहते हैं, जिनका मन भारी या थका हुआ है, या जो किसी फ़ैसले पर खड़े हैं। " +
     "यह वेलनेस और निजी मार्गदर्शन है: यह डॉक्टर या मनोवैज्ञानिक देखभाल के साथ चलता है, उसकी जगह कभी नहीं लेता। " +
     `तय नहीं कर पा रहे कि कहाँ से शुरू करें? ${CLARITY_HI} से शुरू करें।`,
+  prepLine: "तैयारी कैसे करें: एक शांत कोना, एक गिलास पानी, लिखने के लिए कुछ, और फ़ोन चार्ज किया हुआ।",
+  callerLine: (n) => `शांता राव जी आपको ${n} से कॉल करेंगी। इस नंबर को "शांता राव" नाम से सेव कर लें।`,
   amma: ammaEn, // Amma's page copy stays English
 };
 
@@ -1125,7 +1141,7 @@ if (!karmic) return { en, hi };
 // ---- Ticket 52 (CONTRACT v20): KARMIC_FRONT_DOOR "true". The brand line above the greeting, "Book" on the menu (it opens "What would you like
 // help with?"), and the ₹99 call named the Karmic Clarity Call wherever the bot's own words name it. Approved templates never change.
 const karmicEn: Partial<Copy> = {
-  greeting: `${BRAND_LINE}\n\n${GREETING}`,
+  greeting: WARM_GREETING, // ticket 77 (ticket 52's brand line, then the warm line and the shorter disclosure)
   btnBook: "Book",
   payBody: (day, time, until, link) =>
     `Your ${CLARITY}: ${day} at ${time} is held for you until ${until} (India time).\n\n` +
@@ -1180,7 +1196,7 @@ const karmicEn: Partial<Copy> = {
     "If you ever feel unsafe, please call 112.",
 };
 const karmicHi: Partial<Copy> = {
-  greeting: `${BRAND_LINE}\n\n${GREETING}`,
+  greeting: WARM_GREETING, // ticket 77 (ticket 52's brand line, then the warm line and the shorter disclosure)
   btnBook: "बुक करें",
   payBody: (day, time, until, link) =>
     `आपकी ${CLARITY_HI}: ${day}, ${time} का समय आपके लिए ${until} बजे तक (भारतीय समय) रोका गया है।\n\n` +

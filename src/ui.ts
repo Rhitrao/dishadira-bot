@@ -10,6 +10,7 @@ import { BRAND_PATH, HEAD_LINKS } from "./brand";
 import { accentCss, hasOwnName, type AccentName } from "./business";
 import { config } from "./config";
 import { consoleCopy, consoleLang, type ConsoleCopy } from "./console-copy";
+import { karmicWords } from "./copy";
 import { FONT_FACES } from "./fonts";
 import { formatIstLang, formatIstParts, istDay } from "./slots";
 
@@ -571,6 +572,9 @@ const head = (lang: string, title: string, accent: AccentName) =>
 // The sun-and-path mark beside the name (decoration: the name is the link's text).
 const markImg = (size: number) => raw(`<img class="mark" src="${BRAND_PATH}mark-112.webp" alt="" width="${size}" height="${size}">`);
 
+// Ticket 77: the rail's line under the name: "Healing Center", or "Disha Dira" while KARMIC_FRONT_DOOR is "true" (src/copy.ts karmicWords).
+export const brandTagline = (): string => (karmicWords() ? config.brand.name : config.brand.tagline);
+
 export function consoleFrame(o: FrameOpts) {
   const lang = consoleLang(o.locale);
   const c = consoleCopy(lang);
@@ -602,8 +606,10 @@ export function consoleFrame(o: FrameOpts) {
   const search = tabs.includes("people")
     ? html`<form class="find" method="get" action="${SCREENS.people.href}" role="search"><label class="vh" for="find-q">${c.searchLabel}</label>${raw(SEARCH_SVG)}<input id="find-q" type="search" name="q" value="${o.query ?? ""}" placeholder="${o.role === "STAFF" ? c.searchPlaceholder : c.searchPlaceholderFull}" autocomplete="off"><button class="btn" type="submit">${c.searchButton}</button></form>`
     : "";
-  // The tagline ("Healing Center") goes with the business's own name and with the brand.
-  const tagline = html`<span class="bt">${config.brand.tagline}</span>`;
+  // The tagline ("Healing Center") goes with the business's own name and with the brand. Ticket 77: with KARMIC_FRONT_DOOR "true" it reads
+  // "Disha Dira" instead, and is left out when the name above already is "Disha Dira".
+  const tag = brandTagline();
+  const tagline = tag && tag !== business ? html`<span class="bt">${tag}</span>` : "";
 
   return html`${head(lang, `${o.title} · ${business}`, o.accent ?? "teal")}<body>
 <a class="skip" href="#main">${c.skipToContent}</a>
@@ -620,7 +626,7 @@ export function consoleFrame(o: FrameOpts) {
 export function plainFrame(o: { locale?: string | null; title: string; body: unknown; accent?: AccentName }) {
   const lang = consoleLang(o.locale);
   const c = consoleCopy(lang);
-  const alt = `${config.brand.name} ${config.brand.tagline}`;
+  const alt = karmicWords() ? config.brand.name : `${config.brand.name} ${config.brand.tagline}`;
   return html`${head(lang, `${o.title} · ${c.brandNeutral}`, o.accent ?? "teal")}<body>
 <main class="main plain" id="main"><div class="content"><img class="logo" src="${BRAND_PATH}logo-328.webp" alt="${alt}" width="328" height="300"><div class="sheetc">${o.body}</div></div></main>
 </body></html>`;
