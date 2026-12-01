@@ -7,6 +7,7 @@ import { config } from "./config";
 import type { Env } from "./env";
 import { iso } from "./slots";
 import { tarotWipeStmts, wipeOldTarot } from "./tarot/store";
+import { takeawayWipeStmt } from "./takeaway";
 
 const DAY = 86_400_000;
 
@@ -67,6 +68,7 @@ export const wipePersonStmts = (db: Env["DB"], convId: number, nowIso: string) =
   db.prepare("UPDATE intros SET topic = NULL WHERE conversation_id = ?1 AND topic IS NOT NULL").bind(convId),
   db.prepare("UPDATE sessions SET topic = NULL WHERE conversation_id = ?1 AND topic IS NOT NULL").bind(convId),
   db.prepare("DELETE FROM notes WHERE conversation_id = ?1").bind(convId),
+  takeawayWipeStmt(db, convId), // ticket 78: the call's takeaway, kept like the notes
   db.prepare("DELETE FROM gists WHERE conversation_id = ?1").bind(convId),
   db.prepare("DELETE FROM card_draws WHERE conversation_id = ?1").bind(convId), // ticket 49
   ...tarotWipeStmts(db, convId), // ticket 57: the tarot game

@@ -17,7 +17,8 @@ export type Out =
   | { type: "image"; url: string; caption?: string }
   | { type: "audio"; url: string }
   // `params` are the English wording's values; `paramsHi` the Hindi wording's (a Hindi person who gets the English template gets `params`).
-  | { type: "template"; name: TemplateName; params: string[]; paramsHi?: string[] };
+  // `payloads` (ticket 78): the ids its Quick reply buttons send back, in order (Meta returns one as the tap's button.payload).
+  | { type: "template"; name: TemplateName; params: string[]; paramsHi?: string[]; payloads?: string[] };
 
 export type SendResult =
   | "SENT" | "FAILED" | "UNKNOWN" | "SKIPPED" // row written
@@ -110,13 +111,16 @@ export function buildPayload(out: Out, to: string, locale = "en"): Record<string
       return { ...base, type: "audio", audio: { link: out.url } };
     case "template": {
       const v = templateVariant(out, locale);
+      const components: Record<string, unknown>[] = [];
+      if (v.params.length) components.push({ type: "body", parameters: v.params.map((text) => ({ type: "text", text })) });
+      (out.payloads ?? []).forEach((payload, i) => components.push({ type: "button", sub_type: "quick_reply", index: String(i), parameters: [{ type: "payload", payload }] }));
       return {
         ...base,
         type: "template",
         template: {
           name: v.name,
           language: { code: v.language },
-          ...(v.params.length ? { components: [{ type: "body", parameters: v.params.map((text) => ({ type: "text", text })) }] } : {}),
+          ...(components.length ? { components } : {}),
         },
       };
     }
@@ -132,8 +136,9 @@ const summary = (out: Out) =>
 
 // The single send path. dedupeKey makes a retry of the same intent a no-op (never a second message).
 // `safety` is for the crisis and emergency messages only: they reach blocked people too, and go out while the SENDS switch is paused
-// (never when the SENDS env flag is "false").
-export async function sendMessage(env: Env, conversationId: number, out: Out, dedupeKey: string, opts: { safety?: boolean } = {}): Promise<SendResult> {
+// (never when the SENDS env flag is "false"). `record` (ticket 78) is what the chat history keeps instead of the words sent (the call's
+// takeaway is the practice's record, seen like the team's notes, so the chat shows only a label).
+export async function sendMessage(env: Env, conversationId: number, out: Out, dedupeKey: string, opts: { safety?: boolean; record?: string } = {}): Promise<SendResult> {
   const db = env.DB;
   const conv = await db
     .prepare("SELECT wa_id, mode, locale, last_user_at FROM conversations WHERE id = ?1")
@@ -161,7 +166,7 @@ export async function sendMessage(env: Env, conversationId: number, out: Out, de
 
   const ins = await db
     .prepare("INSERT OR IGNORE INTO messages (conversation_id, direction, dedupe_key, kind, body, created_at) VALUES (?1, 'OUT', ?2, ?3, ?4, ?5)")
-    .bind(conversationId, dedupeKey, out.type, summary(out), nowIso()) // the Worker's clock, like the IN rows' times (src/whatsapp.ts)
+    .bind(conversationId, dedupeKey, out.type, opts.record ?? summary(out), nowIso()) // the Worker's clock, like the IN rows' times (src/whatsapp.ts)
     .run();
   let id = ins.meta.last_row_id;
   if (!ins.meta.changes) {
