@@ -157,7 +157,7 @@ describe("the page", () => {
     expect(html).toContain("env(safe-area-inset-top)");
     expect(html).toMatch(/\.back\{[^}]*min-height:48px/);
     expect(APP_JS).toContain('"visibilitychange"');
-    expect(APP_JS).toContain("function voiceBlob");
+    expect(APP_JS).toContain("function voicePart(id, n)"); // ticket 72: the voice in short parts
     expect(APP_JS).not.toContain("showThemes");
     // Ticket 65: the phone's back button stays inside the game; a tick as a card turns; the app's own share sheet.
     expect(APP_JS).toContain('"popstate"');

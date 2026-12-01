@@ -16,7 +16,7 @@ export const WEB_FILES: Record<string, ArrayBuffer> = {
 export const MANIFEST = JSON.stringify({
   name: "Disha Dira Tarot",
   short_name: "Tarot",
-  description: "A daily tarot ritual for calm moments, with Shantha Rao.",
+  description: "A daily tarot ritual for calm moments.",
   id: "/tarot",
   start_url: "/tarot",
   scope: "/tarot",

@@ -24,7 +24,7 @@ main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:calc(14px
 h1,h2,h3,.serif{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;letter-spacing:.01em}
 h1{font-size:2.2rem;line-height:1.1}h2{font-size:1.7rem;line-height:1.15;margin-bottom:6px}h3{font-size:1.3rem}
 .muted{color:var(--mist)}.small{font-size:.85rem}.center{text-align:center}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:18px}.top .chips{margin-left:auto}
 .brand{display:flex;align-items:center;gap:10px}.brand b{font-family:"Cormorant Garamond",serif;font-size:1.25rem;font-weight:600;color:var(--gold2)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:.82rem;color:var(--gold2);background:rgba(217,181,108,.07)}
@@ -124,6 +124,15 @@ details.art summary::-webkit-details-marker{display:none}
 .msg .card{--card-w:58px}.msg .lbl{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rose)}.msg .nm{font-family:"Cormorant Garamond",serif;font-size:1.15rem;font-weight:600}
 .chip.free{color:#b9e3c6;border-color:rgba(185,227,198,.4);background:rgba(185,227,198,.07)}.chip.lock{color:var(--mist)}
 .section{margin-top:28px}
+button.chip{font:inherit;font-size:.82rem;cursor:pointer}
+.coach-tile{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;text-align:left;margin-top:18px}
+.lotus{width:46px;height:46px;border-radius:50%;background:url(/tarot/web/icon-192.png) center/cover;box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(217,181,108,.25)}
+.lotus.big{width:96px;height:96px;margin:6px auto 14px}
+.coach-hero{text-align:center;margin:8px 0 18px}.coach-hero h1{margin:4px 0 8px}.eyebrow{font-size:.75rem;letter-spacing:.18em;text-transform:uppercase;color:var(--rose);margin:0}
+.coach-quote{margin:18px 4px;padding:18px 20px;border-left:2px solid var(--gold);background:rgba(255,255,255,.04);border-radius:0 16px 16px 0}
+.coach-quote p{font-family:"Cormorant Garamond",serif;font-size:1.3rem;font-style:italic;line-height:1.4;margin:0 0 8px}.coach-quote cite{color:var(--mist);font-style:normal;font-size:.85rem}
+.ticks{list-style:none;padding:0;margin:8px 0 0}.ticks li{position:relative;padding:6px 0 6px 26px}.ticks li:before{content:"✦";position:absolute;left:2px;color:var(--gold2)}
+.steps{padding-left:20px;margin:8px 0 0}.steps li{margin:8px 0}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 8px}.plan{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:16px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ivory);font:inherit;text-align:left;cursor:pointer;min-height:48px}
 .plan .pl{font-family:"Cormorant Garamond",serif;font-size:1.2rem;font-weight:600;color:var(--gold2)}.plan .pr{font-size:1.5rem;font-weight:500}.plan.best{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 10px 30px rgba(217,181,108,.15)}.danger{color:var(--rose)!important;border-color:rgba(233,167,160,.45)!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -136,11 +145,11 @@ export function pageHtml(waDigits: string, pin = false, origin = ""): string {
   const og = /^https:\/\/[a-z0-9.-]+$/.test(origin) ? origin : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Disha Dira Tarot</title><meta name="theme-color" content="#120f26"><meta name="robots" content="noindex">
-<meta name="description" content="A daily tarot ritual for calm moments, with Shantha Rao. A reflection tool, not advice or prediction.">
+<meta name="description" content="A daily tarot ritual for calm moments. A reflection tool, not advice or prediction.">
 <link rel="manifest" href="/tarot/manifest.webmanifest"><link rel="apple-touch-icon" href="/tarot/web/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/tarot/web/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tarot">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Disha Dira"><meta property="og:title" content="Disha Dira Tarot">
-<meta property="og:description" content="Calm daily tarot with Shantha Rao: your card, numerology and birth stars, in plain words.">${og ? `<meta property="og:url" content="${og}/tarot"><meta property="og:image" content="${og}/tarot/web/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : ""}<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="Calm daily tarot: your card, numerology and birth stars, in plain words.">${og ? `<meta property="og:url" content="${og}/tarot"><meta property="og:image" content="${og}/tarot/web/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : ""}<meta name="twitter:card" content="summary_large_image">
 <style>${CSS}</style></head><body>
 <canvas class="stars" id="stars" aria-hidden="true"></canvas>
 <main id="app" aria-live="polite"><div class="stage"><p class="muted">Shuffling the stars…</p></div></main>
@@ -251,7 +260,12 @@ function moonEl() {
   dot.style.background = m.waxing
     ? "linear-gradient(90deg,#120f26 " + Math.round((1 - p) * 100) + "%,#f0d79b " + Math.round((1 - p) * 100) + "%)"
     : "linear-gradient(90deg,#f0d79b " + Math.round(p * 100) + "%,#120f26 " + Math.round(p * 100) + "%)";
-  return el("div", { class: "moon" }, [dot, m.name + " · " + m.lit + "% lit"]);
+  // Ticket 72: said plainly (the quarter name and percentage meant nothing to people): what the moon is doing and what it is good for.
+  var line = m.name === "New moon" ? "New moon · a time for fresh intentions"
+    : m.name === "Full moon" ? "Full moon · a time to see things clearly"
+    : m.waxing ? "Growing moon · a time to build and begin"
+    : "Waning moon · a time to rest and let go";
+  return el("div", { class: "moon", title: "The moon tonight, from your phone's clock" }, [dot, line]);
 }
 function greeting() { var h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
 
@@ -268,8 +282,9 @@ function header() {
   return el("div", { class: "top" }, [
     el("div", { class: "brand" }, [el("b", { text: "Disha Dira Tarot" })]),
     el("div", { class: "chips" }, [
-      el("span", { class: "chip", title: "Days in a row", text: "✦ " + d.streak + (d.streak === 1 ? " day" : " days") }),
-      el("span", { class: "chip", title: "Cards collected", text: d.seen.length + " / 78" }),
+      // Ticket 72: chips that say what they count, with a line of explanation on a tap.
+      el("button", { class: "chip", type: "button", text: "✦ " + d.streak + (d.streak === 1 ? " day in a row" : " days in a row"), on: { click: function () { toast(d.streak === 1 ? "You opened your cards today. Come back tomorrow to make it two days in a row." : "You have opened your cards " + d.streak + " days in a row."); } } }),
+      el("button", { class: "chip", type: "button", text: d.seen.length + " of 78 cards", on: { click: function () { toast("You have met " + d.seen.length + " of the 78 tarot cards. Each new card you draw joins your collection."); } } }),
     ]),
   ]);
 }
@@ -281,7 +296,7 @@ function showLogin(old) {
   var s = el("div", { class: "stage" });
   s.appendChild(cardEl(null, false, false));
   s.appendChild(el("h1", { text: "Disha Dira Tarot" }));
-  s.appendChild(el("p", { class: "muted", text: old ? "That link has already been used or has expired. Log in again below." : "One calm reading a day, for the questions that matter to you. With Shantha Rao." }));
+  s.appendChild(el("p", { class: "muted", text: old ? "That link has already been used or has expired. Log in again below." : "One calm reading a day, for the questions that matter to you." }));
   var status = el("p", { class: "small muted", role: "status", text: "WhatsApp opens with a short code typed in. Send it, come back here, and you are in. No password needed." });
   var go = el("button", { class: "btn", type: "button", text: "Continue with WhatsApp" });
   go.onclick = function () { codeLogin(status, go); };
@@ -417,11 +432,7 @@ function showPasses(k) {
   } else {
     app.appendChild(el("div", { class: "summary" }, [el("h3", { text: isApp() ? "Passes open soon in the app" : "Passes open soon" }), el("p", { text: "Until then, today's card and today's message in each theme stay free, every day." })]));
   }
-  app.appendChild(el("div", { class: "summary" }, [
-    el("h3", { text: "Want to talk it through?" }),
-    el("p", { class: "muted", text: "Shantha Rao can talk with you on a ₹99 call." }),
-    el("div", { class: "actions" }, [el("a", { class: "btn ghost", href: waLink("Book a call"), rel: "noopener", text: "Book a ₹99 call" })]),
-  ]));
+  app.appendChild(coachBox());
   app.appendChild(footer());
 }
 // Ticket 69: a pass's end, said plainly; on its last two days the words say so, once, without pressing.
@@ -517,6 +528,7 @@ function showHome() {
     app.appendChild(el("div", { class: "actions" }, [el("button", { class: "btn ghost", text: "Edit my details", on: { click: function () { showProfileForm(d.profile); } } })]));
   }
   var rb = reminderBox(); if (rb) app.appendChild(rb);
+  app.appendChild(coachBox());
   if (d.journal.length) {
     app.appendChild(el("h2", { text: "Your journal", style: "margin-top:26px" }));
     app.appendChild(el("p", { class: "muted small", text: "Your readings from the last 7 days." }));
@@ -766,22 +778,47 @@ function reveal(reading) {
 // "What this means for you": the reading in plain words, and a Listen button (a warm recorded voice when the server has one, else the phone's).
 // Ticket 61: the recorded voice is fetched as soon as the words arrive, so Listen plays at once; it stops when the person leaves the reading
 // or the screen goes off, and a voice that arrives late never starts by itself.
-var VOICE = { audio: null, url: null, id: null, speaking: false, ready: {}, label: null };
+// Ticket 72: one audio player for the whole visit, started from the tap itself (with a moment of silence) so the phone allows it to play
+// the voice when it arrives; the reading is fetched in short parts, the first as soon as the words show, each next part while the one
+// before plays. If the first part is not there within 6 seconds, the phone's own voice reads instead, at once.
+var VOICE = { el: null, url: null, id: null, speaking: false, ready: {}, label: null, run: 0 };
+function player() { if (!VOICE.el) { VOICE.el = new Audio(); VOICE.el.preload = "auto"; } return VOICE.el; }
 function stopVoice() {
-  if (VOICE.audio) { VOICE.audio.pause(); VOICE.audio = null; }
+  VOICE.run++;
+  if (VOICE.el) { VOICE.el.onended = null; VOICE.el.pause(); }
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   VOICE.speaking = false;
   if (VOICE.label) { VOICE.label(" Listen"); VOICE.label = null; }
 }
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") stopVoice(); });
 window.addEventListener("pagehide", stopVoice);
-function voiceBlob(id) {
-  if (!VOICE.ready[id]) VOICE.ready[id] = fetch("/tarot/api/voice/" + id, { credentials: "same-origin" }).then(function (res) {
+function voicePart(id, n) {
+  var k = id + ":" + n;
+  if (!VOICE.ready[k]) VOICE.ready[k] = fetch("/tarot/api/voice/" + id + "?part=" + n, { credentials: "same-origin" }).then(function (res) {
     if (!res.ok) throw new Error("voice");
-    return res.blob();
+    var total = Number(res.headers.get("X-Parts") || "1");
+    return res.blob().then(function (b) { return { blob: b, total: total }; });
   });
-  VOICE.ready[id].catch(function () { delete VOICE.ready[id]; });
-  return VOICE.ready[id];
+  VOICE.ready[k].catch(function () { delete VOICE.ready[k]; });
+  return VOICE.ready[k];
+}
+function within(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error("slow")); }, ms); })]); }
+function playParts(id, run, done, onFail) {
+  var a = player();
+  function next(n) {
+    var wait = voicePart(id, n);
+    return (n === 0 ? within(wait, 6000) : wait).then(function (p) {
+      if (run !== VOICE.run || document.visibilityState !== "visible") return;
+      if (n + 1 < p.total) voicePart(id, n + 1).catch(function () {});
+      if (VOICE.url) URL.revokeObjectURL(VOICE.url);
+      VOICE.url = URL.createObjectURL(p.blob);
+      a.onplaying = function () { if (run === VOICE.run && VOICE.label) VOICE.label(" Pause"); };
+      a.onended = function () { if (run !== VOICE.run) return; if (n + 1 < p.total) next(n + 1).catch(done); else done(); };
+      a.src = VOICE.url;
+      return a.play();
+    });
+  }
+  next(0).catch(function () { if (run === VOICE.run) onFail(); });
 }
 function storyBox(r) {
   var box = el("div", { class: "summary story" }, [el("h3", { text: "What this means for you" })]);
@@ -796,22 +833,17 @@ function storyBox(r) {
     s.text.split(/\n\n+/).forEach(function (para) { body.appendChild(el("p", { text: para })); });
     btn.removeAttribute("disabled");
     VOICE.server = !!s.voice;
-    if (VOICE.server) voiceBlob(r.id).catch(function () {});
+    if (VOICE.server) voicePart(r.id, 0).catch(function () {});
   }).catch(function () { body.innerHTML = ""; body.appendChild(el("p", { class: "muted", text: "No connection. Please read the cards below." })); });
   btn.addEventListener("click", function () {
     if (VOICE.speaking && VOICE.id === r.id) { stopVoice(); return; }
-    stopVoice(); VOICE.id = r.id; VOICE.speaking = true; VOICE.label = label; label(" Pause");
-    var done = function () { VOICE.speaking = false; VOICE.label = null; label(" Listen"); };
-    if (VOICE.server) {
-      label(" Preparing…");
-      voiceBlob(r.id).then(function (b) {
-        if (!VOICE.speaking || VOICE.id !== r.id || document.visibilityState !== "visible" || !document.body.contains(btn)) return;
-        if (VOICE.url) URL.revokeObjectURL(VOICE.url);
-        VOICE.url = URL.createObjectURL(b); VOICE.audio = new Audio(VOICE.url);
-        VOICE.audio.onended = done; label(" Pause");
-        return VOICE.audio.play();
-      }).catch(function () { if (VOICE.speaking && VOICE.id === r.id) phoneVoice(text, done, label); });
-    } else phoneVoice(text, done, label);
+    stopVoice(); var run = VOICE.run; VOICE.id = r.id; VOICE.speaking = true; VOICE.label = label; label(" Pause");
+    var done = function () { if (run !== VOICE.run) return; VOICE.speaking = false; VOICE.label = null; label(" Listen"); };
+    if (!VOICE.server) return phoneVoice(text, done, label);
+    label(" Preparing…");
+    var a = player();
+    a.src = "/tarot/web/silence.mp3"; var unlock = a.play(); if (unlock && unlock.catch) unlock.catch(function () {});
+    playParts(r.id, run, done, function () { phoneVoice(text, done, label); });
   });
   return box;
 }
@@ -871,12 +903,52 @@ function showReading(r) {
     el("button", { class: "btn ghost", text: "Save my note", on: { click: function () { api("note", { id: r.id, note: ta.value }).then(function (x) { toast(x.ok ? "Saved to your journal." : "Could not save."); if (x.ok) { r.note = ta.value; load(true); } }); } } }),
     el("button", { class: "btn ghost", text: "Share this card", on: { click: function () { share(r.cards[0]); } } }),
   ]));
-  app.appendChild(el("div", { class: "summary" }, [
-    el("h3", { text: "Want to talk it through?" }),
-    el("p", { class: "muted", text: "Shantha Rao can talk with you on a ₹99 call." }),
-    el("div", { class: "actions" }, [el("a", { class: "btn", href: waLink("Book a call"), rel: "noopener", text: "Book a ₹99 call" })]),
-  ]));
+  app.appendChild(coachBox());
   app.appendChild(footer());
+}
+
+// Ticket 72: the karmic coach. The game names no one (Rohit, 1 Dec 2026): the coach's name and the price are shown on WhatsApp, in the
+// booking, before anyone pays. Everything said here is on disha-dira.com already; no years, titles or reviews are added.
+function coachBox() {
+  return el("button", { class: "tile coach-tile", type: "button", on: { click: showCoach } }, [
+    el("div", { class: "lotus", "aria-hidden": "true" }),
+    el("div", {}, [el("h3", { text: "Talk it through with a karmic coach" }), el("p", { class: "muted small", text: "A calm one-to-one call to look deeper at what came up for you." })]),
+    el("span", { class: "go", text: "›" }),
+  ]);
+}
+function showCoach() {
+  clear(); document.body.classList.add("dawn");
+  app.appendChild(bar("Home", showHome, "Your karmic coach"));
+  app.appendChild(el("div", { class: "coach-hero" }, [
+    el("div", { class: "lotus big", "aria-hidden": "true" }),
+    el("p", { class: "eyebrow", text: "Disha Dira · Bengaluru" }),
+    el("h1", { text: "Your karmic coach" }),
+    el("p", { class: "muted", text: "One person, one call at a time. In English or Hindi, by phone, wherever you are." }),
+  ]));
+  app.appendChild(el("blockquote", { class: "coach-quote" }, [
+    el("p", { text: "“People often begin by apologising, telling me their trouble is too small to bring here. It has never once been too small.”" }),
+    el("cite", { text: "Your coach" }),
+  ]));
+  app.appendChild(el("div", { class: "summary" }, [
+    el("h3", { text: "What your coach brings" }),
+    el("ul", { class: "ticks" }, [
+      el("li", { text: "A certified Pranic Healer, trained in the Master Choa Kok Sui system of Pranic Healing®" }),
+      el("li", { text: "Readings that help you understand: tarot, the Akashic Records and Moksha Patam" }),
+      el("li", { text: "Years of quiet one-to-one practice in Bengaluru" }),
+      el("li", { text: "A gentle, no-touch way of working, beside any care you already have" }),
+    ]),
+  ]));
+  app.appendChild(el("div", { class: "summary" }, [
+    el("h3", { text: "How it works" }),
+    el("ol", { class: "steps" }, [
+      el("li", {}, [el("b", { text: "A short first call. " }), document.createTextNode("Book it on WhatsApp and pick a time. Fifteen minutes to talk about what is on your mind.")]),
+      el("li", {}, [el("b", { text: "Your coach calls you. " }), document.createTextNode("At the time you chose, from wherever you are. No video, no travel.")]),
+      el("li", {}, [el("b", { text: "You decide what is next. " }), document.createTextNode("If a full session would help, you plan it together. If it is not the right fit, the first call is refunded.")]),
+    ]),
+  ]));
+  app.appendChild(el("div", { class: "actions", style: "justify-content:center;margin:22px 0 8px" }, [el("a", { class: "btn", href: waLink("Book a call"), rel: "noopener", text: "Book a first call on WhatsApp" })]));
+  app.appendChild(el("p", { class: "small muted center", text: "Your coach's name, the time and the price are shown on WhatsApp before you pay. Monday to Saturday, 2 to 7 pm India time. For adults (18+). No follow-up sales calls." }));
+  app.appendChild(el("p", { class: "small muted center", text: "Guidance and reflection, not medical, legal or financial advice." }));
 }
 
 // A story-sized image of one card: the card, its name, one line and how to draw your own. Never the person's name or question.

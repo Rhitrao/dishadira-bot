@@ -50,7 +50,7 @@ export function plainStory(e: JournalEntry, _ins: Insights | null, _past: Drawn[
   return parts.join("\n\n");
 }
 
-const SYSTEM = `You are the gentle voice of Disha Dira Tarot, a reflection tool offered with Shantha Rao, an energy healer in Bengaluru.
+const SYSTEM = `You are the gentle voice of Disha Dira Tarot, a reflection tool from Disha Dira, a karmic coaching practice in Bengaluru.
 Explain one finished tarot reading to a person who knows nothing about tarot, so that they truly understand what it says about THEIR question.
 Rules:
 - Use only the card meanings given below. Do not add other tarot lore, astrology, or anything you were not given.
@@ -59,6 +59,7 @@ Rules:
 - This is reflection, never prediction. Never say what will happen. Never speak of health, illness, death, pregnancy, exams, court cases, money won or lost. Never mention spells, curses, black magic or the evil eye. Never promise anything. Never frighten.
 - When a place in the reading is about another person (their feelings, their intention, their message), say what the card suggests about them as a gentle possibility ("the card suggests", "it may be that"), never as a fact, and always bring it back to what the person themselves can feel, say or do. Never tell them whether someone will come back, leave, marry or cheat.
 - When a place is a month or a stretch of time, speak of the energy to work with in that time, never of events that will happen or exact dates.
+- Never name any real person, and never suggest booking, buying or paying for anything.
 - 120 to 220 words. Plain text only: no headings, no lists, no bullet points, no emoji. It will also be read aloud.`;
 
 const TOOL = {
@@ -147,6 +148,26 @@ export async function audioBytes(out: unknown): Promise<Uint8Array | null> {
 
 // Text as it should be spoken: no quotation marks read out, pauses at paragraph breaks.
 export const speakable = (text: string) => text.replace(/["“”]/g, "").replace(/\n\n+/g, " … ").replace(/\s+/g, " ").trim().slice(0, 1900);
+
+// Ticket 72: the reading is spoken in short parts (a paragraph or two, about 400 characters), so the first part is ready in a moment and
+// the next is made while the first plays. A long paragraph is cut at sentence ends.
+export const VOICE_PART_CHARS = 420;
+export function voiceParts(text: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  const push = (s: string) => {
+    if (cur && cur.length + s.length + 2 > VOICE_PART_CHARS) (out.push(cur), (cur = ""));
+    cur = cur ? `${cur}\n\n${s}` : s;
+  };
+  for (const para of text.split(/\n\n+/).map((p) => p.trim()).filter(Boolean)) {
+    if (para.length <= VOICE_PART_CHARS) push(para);
+    else for (const s of para.match(/[^.!?]+[.!?]+["”’]?\s*|[^.!?]+$/g) ?? [para]) push(s.trim());
+  }
+  if (cur) out.push(cur);
+  return out.slice(0, 12);
+}
+// A third of a second of silence: played straight from the tap, it lets the phone play the real voice when it arrives a moment later.
+export const SILENCE_MP3 = Uint8Array.from(atob("SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAADgAAA5IAQUFBQUFBQVBQUFBQUFBeXl5eXl5ebW1tbW1tbXx8fHx8fHyKioqKioqKmZmZmZmZmaioqKioqKiotra2tra2tsXFxcXFxcXU1NTU1NTU4uLi4uLi4vHx8fHx8fH/////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDaQAAAAAAAAOSa0I+rwAAAAAAAAAAAAAAAAD/8yDEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MixCcAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVX/8yDETwAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVV//MgxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVf/zIMSdAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVX/8yLExAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVf/zIMTYAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVX/8yDE2AAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MgxNgAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zIsTXAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MgxNgAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zIMTYAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/8yDE2AAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MixNcAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU="), (ch) => ch.charCodeAt(0));
 
 export async function voiceMp3(env: Env, text: string): Promise<Uint8Array | null> {
   if (!tarotVoiceOn(env)) return null;
