@@ -1,5 +1,15 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 78: the takeaway after a Clarity Call, a day-3 check-in, forward to a friend)
+Updated: 2026-12-01 (Ticket 79: Gift a Clarity Call)
+
+## Ticket 79 (branch gift-call, on top of ticket 78 / branch after-call, CONTRACT v47, migration 0034_gifts)
+- **src/gift.ts**: "Gift a call to someone" in Sessions & packages (front door on), the typed first name (step gift_name), the ₹99 link ("Disha Dira gift call", gf_ reference), applyGiftPay (webhook, src/pay/webhook.ts) and reconcileGifts (cron) make the code once and send the buyer the note; "GIFT <code>" (src/whatsapp.ts, also as a first message) redeems once; src/booking.ts books the held call with the gift (bookWithGift → src/pay/apply.ts bookGiftIntro: the same paid-call code). Payments → "Gift calls" (src/payments.ts). Wipe: the note's name goes with the buyer's name.
+- **site/**: terms.html and refund.html say how gifts work (single use, 90 days, refund to the payer, unused → the buyer may ask for a refund).
+- **Decisions where the ticket was silent**: the code is stored plain (the owner never sees it in the console; plain lets nothing be lost if the note has to be re-sent by hand); the gift's money is counted in the month's "received" when the gift is booked (its payment row is written then), and shown apart in "Gift calls" when sold; a refund message after "Not right fit" goes to the recipient's chat while the money returns to the buyer's account; one gift per redeeming chat at a time; buying is limited to 3 links a day per person.
+- **Needs a native Hindi read**: GIFT_COPY.hi and GIFT_CONSOLE.hi in src/gift.ts (row, ask for the name, pay message, thank-you, the note, welcome, unknown/used/expired, the Payments section).
+- **For Rohit**: Razorpay's webhook already sends payment_link.* events, which carry the gf_ links; nothing to change there. Outside the 24-hour window the buyer's note can't go (no template): it comes as an OUTSIDE_WINDOW item; reply in the Inbox when the buyer writes.
+- **Checks**: typecheck clean; gift 7/7, frontdoor 22/22, packages 47/47, payments 13/13, site 5/5, pay 34/34, logging 6/6, config 9/9, release 15/15, takeaway 20/20 (one at a time; CI runs the full suite).
+
+
 
 
 

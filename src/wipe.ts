@@ -50,6 +50,8 @@ export async function removeOldNames(env: Env, nowMs = Date.now()): Promise<numb
     env.DB.prepare(`UPDATE conversations SET topic_pick = NULL, topic_pick_at = NULL WHERE topic_pick_at IS NOT NULL AND ${OLD}`).bind(cutoff),
     env.DB.prepare(`UPDATE intros SET topic = NULL WHERE topic IS NOT NULL AND conversation_id IN (SELECT id FROM conversations WHERE ${OLD})`).bind(cutoff),
     env.DB.prepare(`UPDATE sessions SET topic = NULL WHERE topic IS NOT NULL AND conversation_id IN (SELECT id FROM conversations WHERE ${OLD})`).bind(cutoff),
+    // Ticket 79: the first name on a gift note goes with the buyer's name.
+    env.DB.prepare(`UPDATE gifts SET from_name = NULL WHERE from_name IS NOT NULL AND buyer_conv IN (SELECT id FROM conversations WHERE ${OLD})`).bind(cutoff),
   ]);
   return res.meta.changes;
 }
@@ -69,6 +71,7 @@ export const wipePersonStmts = (db: Env["DB"], convId: number, nowIso: string) =
   db.prepare("UPDATE sessions SET topic = NULL WHERE conversation_id = ?1 AND topic IS NOT NULL").bind(convId),
   db.prepare("DELETE FROM notes WHERE conversation_id = ?1").bind(convId),
   takeawayWipeStmt(db, convId), // ticket 78: the call's takeaway, kept like the notes
+  db.prepare("UPDATE gifts SET from_name = NULL WHERE buyer_conv = ?1 AND from_name IS NOT NULL").bind(convId), // ticket 79: the name on their gift note
   db.prepare("DELETE FROM gists WHERE conversation_id = ?1").bind(convId),
   db.prepare("DELETE FROM card_draws WHERE conversation_id = ?1").bind(convId), // ticket 49
   ...tarotWipeStmts(db, convId), // ticket 57: the tarot game

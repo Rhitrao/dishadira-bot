@@ -127,6 +127,11 @@ With the env flag `KARMIC_FRONT_DOOR` "true" (the test bot; live "false"), the p
 3. **It helped**: a thank-you (the review link from config only after a call that ended in "Session"), then one message to forward with the wa.me link "Book a call · friend". **Not yet**: a kind line and Book. **Talk to Shantha**: [Book ₹99 call] (`book_call`) [Book ₹799 session] (`pk_single`).
 4. STOP (`OPT_OUT`) marks every pending check-in STOPPED; a later message does not bring it back.
 
+### 3.1b5 Gift a Clarity Call (ticket 79, src/gift.ts; buying behind `KARMIC_FRONT_DOOR`)
+1. **Sessions & packages** gets a last row "Gift a call to someone" (`gift_buy`): "Which first name should the gift note show?" (step `gift_name`; a name of one or two words; a sentence goes the usual way) → a CTA to a ₹99 Razorpay link ("Disha Dira gift call").
+2. **Paid** (webhook or cron): "Thank you, your gift is paid … can be used until <day>", then the note to forward: "A 15-minute Karmic Clarity Call with Shantha Rao, a gift from <name> … https://wa.me/<business>?text=GIFT%20<code>".
+3. **"GIFT <code>"** (typed, any case, with or without a dash; as a first message it is answered after the language tap): welcome ("It is already paid. Let's choose a time."), then `book_call`'s steps; the time tap books it with the gift (no pay step). Unknown / used / expired: one line each, nothing else.
+
 ### 3.1c Re-prompts during booking
 If a typed message arrives while a booking step is open (language, age, service, who for, day, time, pay, soft gate, my bookings), and it isn't a safety, handoff, opt-out or menu word:
 - Before the AI (ticket 12): resend that step with `reprompt(hint)`. For the day and time steps the hint is `hintDays`; otherwise there's no hint.

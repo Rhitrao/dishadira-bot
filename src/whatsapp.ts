@@ -29,6 +29,8 @@ import { formatIstLang, iso, istDay } from "./slots";
 import { clearStep, noteReprompt, openStep, repromptHelpOut, repromptOut, sendStep, stepWithLine, typedChoice, typedTime, type OpenStep, type TypedTime } from "./steps";
 import { takeHandback } from "./watch";
 import { isTakeawayChoice, stopCheckins, takeawayChoice } from "./takeaway";
+import { giftChoice, giftCodeIn, giftNameText, redeemedOut, redeemGift } from "./gift";
+import { razorpay } from "./pay/razorpay";
 
 // The tests (and the rest of the code) read these from here.
 export { isMenuWord, plainWord };
@@ -468,6 +470,14 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
     await send(out, step);
   }
 
+  // Ticket 79: a gift code. A good one (or hers already) is welcomed and the Clarity Call booking starts (the time step books it with the
+  // gift, src/booking.ts); an unknown, used or expired one gets one plain line.
+  async function giftCode(code: string, locale: string, send: (out: Out, step: string) => Promise<unknown>, key: string): Promise<void> {
+    const r = await redeemGift(db, conv!.id, code);
+    await send(redeemedOut(locale, r), "gift");
+    if (r === "OK" || r === "ALREADY") await bookingChoice(env, "book_call", conv!.id, key);
+  }
+
   // A handoff that went back to the bot unanswered (src/watch.ts): the first message after it gets the honest line and the menu, once.
   async function handback(): Promise<boolean> {
     if (!(await takeHandback(env, conv!.id))) return false;
@@ -519,6 +529,12 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
     const said = text ?? "";
     if (text !== null && said.trim() === "") return; // an empty or blank text: nothing to answer, nothing for the queue
     if (await handback()) return;
+    // Ticket 79: "GIFT <code>", the message a gift's link fills in: the gift, then the Clarity Call booking with no payment step.
+    const code = giftCodeIn(said);
+    if (code) {
+      await giftCode(code, conv!.locale, (out, s) => reply(out, s), m.id);
+      return;
+    }
     // A typed answer to the open step ("yes", "haan", "1", "tomorrow", "4 pm") is the tap it means (I8), before any AI.
     // At the time step a typed time ("2pm to 4", "after 4", "shaam 5") is the earliest free time it names (ticket 36), and a bare number is a time.
     const step = text !== null ? await openStep(db, conv!.id) : null;
@@ -538,6 +554,11 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
     // replies have already run in the gatekeeper); noise, a link or abuse goes the usual way below.
     if (step?.step === "intake") {
       if (classifyWithoutAI(said) === "TO_CLASSIFIER" && (await intakeText(env, conv!.id, step, said)) === "done") return;
+      await clearStep(db, conv!.id);
+    }
+    // Ticket 79: the first name for a gift note (src/gift.ts); anything that isn't one goes the usual way below.
+    if (step?.step === "gift_name") {
+      if (classifyWithoutAI(said) === "TO_CLASSIFIER" && (await giftNameText(env, razorpay(env), conv!.id, said, m.id)) === "done") return;
       await clearStep(db, conv!.id);
     }
     if (step && isIntentStep(step.step)) {
@@ -692,6 +713,12 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
           await routeTopic("sexual_health", cp2, (out, step) => sendMessage(env, conv!.id, out, `${key}:${step}`));
           return;
         }
+        // Ticket 79: "GIFT <code>" as the first message (the gift's link): the gift, in the language just chosen, then the booking.
+        const firstGift = asked ? giftCodeIn(asked.text) : null;
+        if (firstGift) {
+          await giftCode(firstGift, locale, (out, step) => sendMessage(env, conv!.id, out, `${key}:${step}`), key);
+          return;
+        }
         // Ticket 57: TAROT as the first message (the game's "Continue with WhatsApp" text): the login button, in the language just chosen.
         const firstCode = asked && tarotGameOn(env) ? tarotCodeIn(asked.text) : null; // ticket 60
         if (asked && tarotGameOn(env) && (firstCode || (isTarotWord(asked.text) && classifyWithoutAI(asked.text) === "TO_CLASSIFIER"))) {
@@ -741,6 +768,7 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
       return;
     }
     if (choice === "menu_book" || choice === "book_call" || /^(pk|go|gate|cat|tp)_/.test(choice ?? "")) await db.prepare("UPDATE person_state SET book_tap_at = ?2 WHERE conversation_id = ?1").bind(conv!.id, nowIso()).run(); // a buying tap (warm leads in the digest)
+    if (await giftChoice(env, choice, conv!.id, m.id)) return; // ticket 79: "Gift a call to someone" (src/gift.ts)
     if (await takeawayChoice(env, choice, conv!.id, m.id)) return; // ticket 78: the call's takeaway and the day-3 check-in (src/takeaway.ts)
     if (await intentChoice(env, choice, conv!.id)) return; // ticket 41: the questions after a paid ₹99 call
     if (await frontDoorChoice(env, choice, conv!.id, m.id)) return; // ticket 52: a topic at the front door (src/frontdoor.ts)

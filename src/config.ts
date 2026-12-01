@@ -519,6 +519,11 @@ export const config = {
     // What a friend's first message says when they open the shared link (wa.me to config.businessNumber).
     referralText: "Hi, I was referred by a friend",
   },
+  // Ticket 79 (src/gift.ts): a Karmic Clarity Call bought as a gift (₹ = the call's price in force).
+  gift: {
+    validDays: 90, // a gift code works this long after the payment; unused after that, the buyer may ask for a refund
+    maxOrdersPerDay: 3, // gift payment links one person may make in 24 hours
+  },
   // Ticket 78 (src/takeaway.ts): the takeaway after a Karmic Clarity Call, the day-3 check-in she agreed to, and forward to a friend.
   takeaway: {
     lineMaxChars: 200, // each of the two lines ("The pattern, in one line", "One small step for this week")
