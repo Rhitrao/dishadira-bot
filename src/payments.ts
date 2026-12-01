@@ -13,7 +13,9 @@ import { razorpay } from "./pay/razorpay";
 import { retryFailedRefund } from "./pay/refund";
 import { PLANS, planById } from "./tarot/passes";
 import { convByNumber, giftPass, tarotNumbers, tarotOrders } from "./tarot/report";
-import { iso } from "./slots";
+import { formatIstLang, iso } from "./slots";
+import { giftConsoleCopy, giftNumbers, unusedGifts } from "./gift";
+import { frontDoorOn } from "./frontdoor";
 import { agoText, ownerPage, rupeesText, whenText } from "./settings";
 import { confirmStep, emptyState, firstName, formatNumber, last4, listDetail, listRow, paymentChip, phoneHtml, rows, screenHead, section, statusChip, taskCard } from "./ui";
 
@@ -334,9 +336,10 @@ async function paymentsPage(c: ConsoleCtx, o: { ym: string; openId?: number; fla
     detail = r ? await detailCard(c, r) : emptyState(w.notFound, { label: w.title, href: "/app/payments" });
   }
   const tarot = c.env.TAROT_GAME === "true" ? await tarotSection(c, ym, a, b, now) : "";
+  const gifts = frontDoorOn(c.env) ? await giftSection(c, a, b, now) : ""; // ticket 79
   const problemsHtml = probs.length ? await Promise.all(probs.map((p) => problemCard(c, p))) : emptyState(w.noProblems);
   const body = html`${screenHead("payments", lang)}${section(w.secProblems, problemsHtml, probs.length)}${section(w.secMonth(name), numbers)}
-${section(w.secList, listDetail({ list: listHtml, detail, backHref: `/app/payments?month=${ym}`, locale: lang }), list.length)}${tarot}`;
+${section(w.secList, listDetail({ list: listHtml, detail, backHref: `/app/payments?month=${ym}`, locale: lang }), list.length)}${gifts}${tarot}`;
   return ownerPage(c, { active: "payments", title: w.title, body, flash: o.flash, back: `/app/payments${ym !== current ? `?month=${ym}` : ""}` });
 }
 
@@ -367,6 +370,30 @@ async function tarotSection(c: ConsoleCtx, ym: string, a: string, b: string, now
 <div class="acts"><button class="btn" type="submit">${w.giftButton}</button></div></form>`;
   const numbers = html`<div class="stats">${stat(w.tarotPlayers, String(n.playersWeek))}${stat(w.tarotToday, String(n.readingsToday))}${stat(w.tarotActive, String(n.activePasses))}${stat(w.tarotSold(n.passesSold), rupeesText(n.paidPaise))}</div><p class="note">${w.tarotNote}</p>`;
   return section(w.secTarot, html`${numbers}${list}${gift}`, orders.length);
+}
+
+// Ticket 79: gift calls sold and used this month, and every gift not used yet (expired ones first: the buyer may ask for a refund).
+async function giftSection(c: ConsoleCtx, a: string, b: string, now: number) {
+  const m = c.get("member");
+  const g = giftConsoleCopy(m.locale);
+  const lang = m.locale;
+  const [n, open] = await Promise.all([giftNumbers(c.env.DB, a, b, now), unusedGifts(c.env.DB)]);
+  const stat = (k: string, v: string) => html`<div class="stat"><p class="k">${k}</p><p class="v">${v}</p></div>`;
+  const day = (utc: string) => formatIstLang(utc, lang === "hi" ? "hi" : "en").day;
+  const list = open.length
+    ? rows(
+        open.map((x) =>
+          listRow({
+            href: x.paymentId && /^pay_[A-Za-z0-9]+$/.test(x.paymentId) ? `https://dashboard.razorpay.com/app/payments/${x.paymentId}` : `/app/people/${x.convId}`,
+            title: `${g.row(x.fromName ?? firstName(x.name, W(m).noName))} · ${rupeesText(x.amount)}`,
+            sub: `${firstName(x.name, W(m).noName)} · ${formatNumber(x.waId)} · ${Date.parse(x.expiresAt) <= now ? g.lapsed(day(x.expiresAt)) : g.until(day(x.expiresAt))}`,
+            end: Date.parse(x.expiresAt) <= now ? statusChip(g.expired, "attention") : paymentChip("PAID", lang),
+          }),
+        ),
+      )
+    : emptyState(g.none);
+  const numbers = html`<div class="stats">${stat(g.sold(n.sold), rupeesText(n.soldPaise))}${stat(g.used, String(n.used))}${stat(g.open, String(n.open))}${stat(g.expired, String(n.expired))}</div><p class="note">${g.note}</p>`;
+  return section(g.sec, html`${numbers}${list}`, open.length);
 }
 
 async function detailCard(c: ConsoleCtx, r: PayRow) {

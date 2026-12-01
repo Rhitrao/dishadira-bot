@@ -8,7 +8,7 @@ import { raiseAttention } from "../send";
 import { iso, istDay } from "../slots";
 import type { PaymentProvider, RefundResult, RefundStatus } from "./provider";
 
-export type RefundReason = "DUPLICATE" | "NOT_FIT" | "RUDE" | "ADMIN" | "CANCEL" | "PACKAGE_UNUSED"; // ADMIN: Rohit decided in /admin; CANCEL: a single session cancelled early; PACKAGE_UNUSED: unused sessions of a package
+export type RefundReason = "DUPLICATE" | "NOT_FIT" | "RUDE" | "ADMIN" | "CANCEL" | "PACKAGE_UNUSED" | "DAY_CANCELLED"; // DAY_CANCELLED: ticket 80, we cancelled the day and she chose a refund // ADMIN: Rohit decided in /admin; CANCEL: a single session cancelled early; PACKAGE_UNUSED: unused sessions of a package
 export type RefundRequest = "CREATED" | "EXISTS" | "PERSON_LIMIT" | "DAILY_LIMIT";
 
 const nowIso = () => iso(Date.now());

@@ -12,6 +12,7 @@ import { FILES as FONT_FILES } from "./fonts";
 import { WEB_FILES } from "./tarot/web";
 import photo from "../images/coach/shantha.webp";
 import face from "../images/coach/shantha-face.webp";
+import photoJpg from "../images/coach/shantha.jpg"; // ticket 77: the same photo as a JPEG, which WhatsApp accepts, for the bot's confirmations
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 const WA = () => config.businessNumber.replace(/\D/g, "");
@@ -296,4 +297,5 @@ coach.get("/fonts/:file", (c) => {
 });
 coach.get("/lotus.png", () => new Response(WEB_FILES["icon-192.png"], { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=604800" } }));
 coach.get("/shantha.webp", () => new Response(photo, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=604800" } }));
+coach.get("/shantha.jpg", () => new Response(photoJpg, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=604800" } }));
 coach.get("/shantha-face.webp", () => new Response(face, { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=604800" } }));

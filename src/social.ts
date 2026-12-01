@@ -140,7 +140,9 @@ function karmicSocial(lang: Lang): Partial<Words> {
   if (lang === "hi") {
     const bookingHi = `यह दिशा दिरा का ऑटोमैटिक बुकिंग असिस्टेंट है। नीचे टैप करके WhatsApp पर शांता राव जी के साथ ${c} बुक करें। समय आप चुनते हैं, और वे आपको फ़ोन पर वॉइस कॉल करती हैं (सिर्फ़ आवाज़, वीडियो नहीं)।`;
     return {
-      askAgain: `हम हर हफ़्ते प्राणिक हीलिंग का एक छोटा टिप शेयर करते हैं, इसलिए कृपया हमें फ़ॉलो करें और नीचे टैप करें। आप चाहें तो अभी सीधे WhatsApp पर शांता राव जी के साथ ${c} भी बुक कर सकते हैं।`,
+      // Ticket 77: the follow ask names Karmic Coaching, not a Pranic Healing tip.
+      ask: "नमस्ते, दिशा दिरा में रुचि लेने के लिए धन्यवाद! हम हर हफ़्ते कार्मिक कोचिंग पर एक छोटा विचार शेयर करते हैं। कृपया हमें फ़ॉलो करें, फिर नीचे टैप करें, और हमारा बुकिंग असिस्टेंट बुकिंग में आपकी मदद करेगा।",
+      askAgain: `हम हर हफ़्ते कार्मिक कोचिंग पर एक छोटा विचार शेयर करते हैं, इसलिए कृपया हमें फ़ॉलो करें और नीचे टैप करें। आप चाहें तो अभी सीधे WhatsApp पर शांता राव जी के साथ ${c} भी बुक कर सकते हैं।`,
       guide: `फ़ॉलो करने के लिए धन्यवाद! ${bookingHi}`,
       guideMember: `हमारे समुदाय का हिस्सा होने के लिए धन्यवाद! ${bookingHi}`,
       welcomeBack: `फिर से स्वागत है! शांता राव जी के साथ अपनी ${c} यहाँ बुक करें:`,
@@ -150,7 +152,9 @@ function karmicSocial(lang: Lang): Partial<Words> {
   }
   const booking = `This is Disha Dira's automated booking assistant. Tap below to book the ${c} with Shantha Rao on WhatsApp. You choose the time, and she calls you: a voice call by phone (audio only, no video).`;
   return {
-    askAgain: `We share a short Pranic Healing tip every week, so please follow us and tap below. You can also book the ${c} with Shantha Rao on WhatsApp straight away.`,
+    // Ticket 77: the follow ask names Karmic Coaching, not a Pranic Healing tip.
+    ask: "Namaste, and thank you for your interest in Disha Dira! We share a short Karmic Coaching reflection every week. Please follow us, then tap below and our booking assistant will help you book.",
+    askAgain: `We share a short Karmic Coaching reflection every week, so please follow us and tap below. You can also book the ${c} with Shantha Rao on WhatsApp straight away.`,
     guide: `Thank you for following! ${booking}`,
     guideMember: `Thanks for being part of our community! ${booking}`,
     welcomeBack: `Welcome back! You can book your ${c} with Shantha Rao here:`,

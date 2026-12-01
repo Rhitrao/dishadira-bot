@@ -11,6 +11,7 @@ import { paymentCleared, personState, quietActive, noSellActiveFor } from "../no
 import { creditPackage } from "../packages";
 import { REMINDER_AT } from "../remind";
 import { raiseAttention, sendMessage, sendOrTemplate, type Out } from "../send";
+import { sendCoachPhoto, warmConfirmation } from "../warm";
 import { callButton } from "../menu";
 import { formatIstLang, iso, istDay } from "../slots";
 import { sendsOn } from "../switches";
@@ -292,6 +293,16 @@ async function bookIntro(env: Env, provider: PaymentProvider, pay: Payment, viaR
   return "BOOKED";
 }
 
+// Ticket 79: a ₹99 call paid by a gift. The gift's verified Razorpay payment is recorded on the call (src/gift.ts bookWithGift); this books
+// it exactly as a paid call (the slot, the confirmation, the questions after it, the team's phone alert). Never refunds or moves money.
+export async function bookGiftIntro(env: Env, provider: PaymentProvider, paymentId: number): Promise<Applied> {
+  const pay = await env.DB.prepare("SELECT id, purpose, target_id, state, amount_paise, created_at FROM payments WHERE id = ?1 AND purpose = 'INTRO' AND state = 'PAID'").bind(paymentId).first<Payment>();
+  if (!pay) return "NOOP";
+  const booked = await bookIntro(env, provider, pay, false);
+  if (booked === "BOOKED") await queueBookingAlert(env, "CALL", pay.id).catch(() => 0);
+  return booked;
+}
+
 async function bookSession(env: Env, pay: Payment): Promise<Applied> {
   const db = env.DB;
   const ses = await db
@@ -341,9 +352,10 @@ async function confirmSession(env: Env, convId: number, paymentId: number, start
     .bind(paymentId)
     .first<{ id: number; k: string | null }>();
   const svc = ses?.k && !isSeeded(ses.k) ? serviceOf(ses.k) : undefined;
+  await sendCoachPhoto(env, convId, `paid:${paymentId}`); // ticket 77: her photo first, inside the window, with the front door on
   if (ses && svc) {
     const name = lang === "hi" ? svc.nameHi : svc.nameEn;
-    const text: Out = { type: "text", text: copyFor(lang).serviceConfirmed(name, p.day, p.time, reminderReaches(startUtc)) };
+    const text: Out = { type: "text", text: warmConfirmation(env, lang, copyFor(lang).serviceConfirmed(name, p.day, p.time, reminderReaches(startUtc))) };
     // Ticket 52: once Meta approves the drafted `booking_confirmed` template (docs/TEMPLATES.md 12) and config says so, it goes outside the
     // window, naming the service; until then exactly as above (free text inside the window; outside it the OUTSIDE_WINDOW item).
     const res = config.templates.booking_confirmed.approved
@@ -355,7 +367,7 @@ async function confirmSession(env: Env, convId: number, paymentId: number, start
   await sendOrTemplate(
     env,
     convId,
-    { type: "text", text: copyFor(lang).sessionConfirmed(p.day, p.time, reminderReaches(startUtc)) },
+    { type: "text", text: warmConfirmation(env, lang, copyFor(lang).sessionConfirmed(p.day, p.time, reminderReaches(startUtc))) }, // ticket 77
     { type: "template", name: "session_confirmed", params: [en.day, en.time], paramsHi: [hi.day, hi.time] },
     `paid:${paymentId}`,
   );
@@ -454,10 +466,13 @@ async function confirm(env: Env, conversationId: number, paymentId: number, star
   const en = formatIstLang(startUtc, "en");
   const hi = formatIstLang(startUtc, "hi");
   const p = lang === "hi" ? hi : en;
+  // Ticket 77: with the front door on, inside the window: her photo first, then the confirmation with the calling number (when set) and
+  // "How to prepare: …". Outside the window the approved template, unchanged.
+  await sendCoachPhoto(env, conversationId, `paid:${paymentId}`);
   const res = await sendOrTemplate(
     env,
     conversationId,
-    { type: "text", text: copyFor(lang).confirmed(p.day, p.time, langOf(intro?.callLang ?? conv?.locale)) },
+    { type: "text", text: warmConfirmation(env, lang, copyFor(lang).confirmed(p.day, p.time, langOf(intro?.callLang ?? conv?.locale))) },
     { type: "template", name: "call_booked", params: [en.day, en.time], paramsHi: [hi.day, hi.time] },
     `paid:${paymentId}`, // dedupe key: one confirmation per payment
   );

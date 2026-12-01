@@ -13,8 +13,12 @@ export type Out =
   // `rows` is one section titled like the button; `sections` is for lists that need their own section titles.
   | { type: "list"; body: string; button: string; rows?: ListRow[]; sections?: ListSection[] }
   | { type: "cta"; body: string; label: string; url: string }
+  // Ticket 77: a photo or an audio file by https link (Meta fetches it), inside the 24-hour window only. A photo must be JPEG or PNG.
+  | { type: "image"; url: string; caption?: string }
+  | { type: "audio"; url: string }
   // `params` are the English wording's values; `paramsHi` the Hindi wording's (a Hindi person who gets the English template gets `params`).
-  | { type: "template"; name: TemplateName; params: string[]; paramsHi?: string[] };
+  // `payloads` (ticket 78): the ids its Quick reply buttons send back, in order (Meta returns one as the tap's button.payload).
+  | { type: "template"; name: TemplateName; params: string[]; paramsHi?: string[]; payloads?: string[] };
 
 export type SendResult =
   | "SENT" | "FAILED" | "UNKNOWN" | "SKIPPED" // row written
@@ -46,7 +50,7 @@ export function templateVariant(out: Extract<Out, { type: "template" }>, locale:
 // without `sections` the button text doubles as the one section's title.
 export function buildPayload(out: Out, to: string, locale = "en"): Record<string, unknown> {
   const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
-  if (out.type !== "template" && out.type !== "text" && out.body.length > 1024) throw new Error("body over 1024 chars");
+  if ((out.type === "buttons" || out.type === "list" || out.type === "cta") && out.body.length > 1024) throw new Error("body over 1024 chars");
   switch (out.type) {
     case "text":
       return { ...base, type: "text", text: { body: out.text } };
@@ -98,27 +102,43 @@ export function buildPayload(out: Out, to: string, locale = "en"): Record<string
           action: { name: "cta_url", parameters: { display_text: out.label, url: out.url } },
         },
       };
+    case "image":
+      if (!/^https:\/\/\S+$/.test(out.url)) throw new Error("image: an https link");
+      if ((out.caption?.length ?? 0) > 1024) throw new Error("caption over 1024 chars");
+      return { ...base, type: "image", image: { link: out.url, ...(out.caption ? { caption: out.caption } : {}) } };
+    case "audio":
+      if (!/^https:\/\/\S+$/.test(out.url)) throw new Error("audio: an https link");
+      return { ...base, type: "audio", audio: { link: out.url } };
     case "template": {
       const v = templateVariant(out, locale);
+      const components: Record<string, unknown>[] = [];
+      if (v.params.length) components.push({ type: "body", parameters: v.params.map((text) => ({ type: "text", text })) });
+      (out.payloads ?? []).forEach((payload, i) => components.push({ type: "button", sub_type: "quick_reply", index: String(i), parameters: [{ type: "payload", payload }] }));
       return {
         ...base,
         type: "template",
         template: {
           name: v.name,
           language: { code: v.language },
-          ...(v.params.length ? { components: [{ type: "body", parameters: v.params.map((text) => ({ type: "text", text })) }] } : {}),
+          ...(components.length ? { components } : {}),
         },
       };
     }
   }
 }
 
-const summary = (out: Out) => (out.type === "template" ? `template:${out.name}` : out.type === "text" ? out.text : out.body);
+const summary = (out: Out) =>
+  out.type === "template" ? `template:${out.name}`
+  : out.type === "text" ? out.text
+  : out.type === "image" ? (out.caption ?? "[photo]")
+  : out.type === "audio" ? "[audio]"
+  : out.body;
 
 // The single send path. dedupeKey makes a retry of the same intent a no-op (never a second message).
 // `safety` is for the crisis and emergency messages only: they reach blocked people too, and go out while the SENDS switch is paused
-// (never when the SENDS env flag is "false").
-export async function sendMessage(env: Env, conversationId: number, out: Out, dedupeKey: string, opts: { safety?: boolean } = {}): Promise<SendResult> {
+// (never when the SENDS env flag is "false"). `record` (ticket 78) is what the chat history keeps instead of the words sent (the call's
+// takeaway is the practice's record, seen like the team's notes, so the chat shows only a label).
+export async function sendMessage(env: Env, conversationId: number, out: Out, dedupeKey: string, opts: { safety?: boolean; record?: string } = {}): Promise<SendResult> {
   const db = env.DB;
   const conv = await db
     .prepare("SELECT wa_id, mode, locale, last_user_at FROM conversations WHERE id = ?1")
@@ -146,7 +166,7 @@ export async function sendMessage(env: Env, conversationId: number, out: Out, de
 
   const ins = await db
     .prepare("INSERT OR IGNORE INTO messages (conversation_id, direction, dedupe_key, kind, body, created_at) VALUES (?1, 'OUT', ?2, ?3, ?4, ?5)")
-    .bind(conversationId, dedupeKey, out.type, summary(out), nowIso()) // the Worker's clock, like the IN rows' times (src/whatsapp.ts)
+    .bind(conversationId, dedupeKey, out.type, opts.record ?? summary(out), nowIso()) // the Worker's clock, like the IN rows' times (src/whatsapp.ts)
     .run();
   let id = ins.meta.last_row_id;
   if (!ins.meta.changes) {

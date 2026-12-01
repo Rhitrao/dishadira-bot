@@ -1,6 +1,6 @@
 # WhatsApp templates to submit to Meta
 
-Eight message templates for bookings and payments (1 to 8), plus three from ticket 40 (9 to 11) and one drafted in ticket 52 (12, not submitted yet). Meta must approve them before the bot can message a customer more than 24 hours after their last message (day-before reminders, a booking confirmation after a late payment, and so on). Until a template is approved the bot does **not** send it; it raises an item in Rohit's queue instead.
+Eight message templates for bookings and payments (1 to 8), plus three from ticket 40 (9 to 11), one drafted in ticket 52 (12, not submitted yet) and two drafted in ticket 78 (13 and 14, not submitted yet). Meta must approve them before the bot can message a customer more than 24 hours after their last message (day-before reminders, a booking confirmation after a late payment, and so on). Until a template is approved the bot does **not** send it; it raises an item in Rohit's queue instead.
 
 How to submit (WhatsApp Manager → Message templates → Create template), for every template below:
 
@@ -218,6 +218,51 @@ Your {{1}} with Shantha Rao is confirmed for {{2}} at {{3}} (India time). It is 
 
 ---
 
+## 13. call_takeaway (ticket 78: a draft, not submitted)
+
+The takeaway after a Karmic Clarity Call, when the team sends it from the console after the customer's 24-hour window has closed (the call is by phone, so this is the usual case). Inside the window the same words go as normal messages. **Until this is approved and its flag set, nothing is sent then: the console shows the text and the team gets a TAKEAWAY_UNSENT item.** The two lines are typed by Shantha Rao or the owner after the call; the bot adds nothing of its own.
+
+**Category: Utility** (as the ticket asks): a summary of a call the customer paid for and had. Meta may file it as Marketing because the third line can name a paid next step with its price; if it is re-categorised, it still works (it costs more per message and shows "Stop promotions"). Submitting with the third line as "There is nothing more to book for now." as the sample may help.
+
+**Body**
+
+```
+From your call with Shantha Rao
+
+The pattern: {{1}}
+One small step for this week: {{2}}
+
+{{3}}
+
+Would you like a short check-in from us in 3 days? It's up to you, and you can write STOP at any time.
+```
+
+**Buttons:** four **Quick reply** buttons, in this order: `Book this`, `Not now`, `Yes, check in on me`, `No thanks`. The bot sends each one's id as its payload with every message (`ta_book_<id>`, `ta_not_<id>`, `ta_yes_<id>`, `ta_no_<id>`), so a tap is matched to that takeaway.
+
+| Variable | Meaning | Sample value |
+|---|---|---|
+| {{1}} | The pattern, in one line (typed after the call, one line, at most 200 characters) | Saying yes when you mean no |
+| {{2}} | One small step for this week (as above) | Pause before one yes each day |
+| {{3}} | The suggested next step with its length and price, or "There is nothing more to book for now." | Suggested next step: Single session (60 min, ₹799), a voice call by phone. |
+
+To turn it on after Meta approves it: `call_takeaway.approved` (and `hi.approved` for the Hindi one) `true` in `src/config.ts` (section `templates`) through a pull request, then Deploy.
+
+## 14. gentle_checkin (ticket 78: a draft, not submitted)
+
+The day-3 check-in, sent only to someone who tapped "Yes, check in on me" under her takeaway, when her 24-hour window has closed. Never at night or outside the working hours, never after STOP. **Until it is approved, the check-in is skipped silently when the window is closed (no item, never tried again).** No variables.
+
+**Category: Utility**: a follow-up the customer asked for, about her own call. (It sells nothing; the booking buttons come only after her answer.)
+
+**Body**
+
+```
+Hello from Disha Dira. How has the small step been since your call with Shantha Rao? You can write STOP at any time.
+```
+
+**Buttons:** three **Quick reply** buttons: `It helped`, `Not yet`, `Talk to Shantha` (payloads `ta_ok_<id>`, `ta_ny_<id>`, `ta_talk_<id>`, sent by the bot).
+
+---
+
 ## Ticket 41: new versions that say "voice call, no video" (for Rohit to submit)
 
 Owner's request, 4 Nov 2026: every description of the call must say it is a **voice call by phone (audio only, no video)**. The bot's own messages inside the 24-hour window already say so (`docs/COPY.md`). An approved template can't be changed in place, so these four approved ones need a **new version under a new name**; until each is approved, the current one keeps going out unchanged (its `approved` flag stays as it is). `session_link` (11) is not submitted yet, so its wording above already says it. `session_offer`, `payment_update`, `package_confirmed`, `follow_up`, `session_reminder` and `review_ask` don't describe the call and stay as they are.
@@ -384,3 +429,26 @@ The Hindi of 9, 10 and 11 is a draft for a native speaker to read before it is s
 ```
 
 Samples: {{1}} टैरो रीडिंग · {{2}} बुध, 7 अक्टूबर · {{3}} दोपहर 3:00. Category Utility. "आपकी बुकिंग ({{1}})", as the Hindi `reminder`, so the sentence fits every service's name. A draft for a native speaker to read before it is submitted.
+
+### 13. call_takeaway_hi (ticket 78: a draft, not submitted)
+
+```
+शांता राव जी के साथ आपकी कॉल से
+
+पैटर्न: {{1}}
+इस हफ़्ते का एक छोटा कदम: {{2}}
+
+{{3}}
+
+क्या आप चाहेंगे कि हम 3 दिन बाद एक छोटा-सा हालचाल पूछें? यह आपकी मर्ज़ी है, और आप कभी भी STOP लिख सकते हैं।
+```
+
+Quick reply buttons: `यह बुक करें`, `अभी नहीं`, `हाँ, हालचाल पूछें`, `नहीं, धन्यवाद`. {{1}} and {{2}} are the lines as typed (in the language they were written in); {{3}} e.g. `अगला सुझाया गया कदम: एक सेशन (60 मिनट, ₹799), फ़ोन पर वॉइस कॉल।` or `अभी और कुछ बुक करने की ज़रूरत नहीं है।`. Category as the English one. A draft for a native speaker to read before it is submitted.
+
+### 14. gentle_checkin_hi (ticket 78: a draft, not submitted)
+
+```
+दिशा दिरा की ओर से नमस्ते। शांता राव जी के साथ कॉल के बाद से वह छोटा कदम कैसा रहा? आप कभी भी STOP लिख सकते हैं।
+```
+
+Quick reply buttons: `मदद मिली`, `अभी नहीं`, `शांता जी से बात`. No variables. A draft for a native speaker to read before it is submitted.

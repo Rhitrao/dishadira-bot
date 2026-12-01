@@ -12,7 +12,8 @@ import { availableSlots, iso, istDay, istMinutes } from "./slots";
 export type StepName = "language" | "age" | "service" | "who" | "day" | "time" | "pay" | "gate" | "bookings" | "packages"
   | "intent_name" | "intent_work" | "intent_area" | "intent_other" // ticket 41, src/intent.ts
   | "screen" | "intake" // ticket 49, src/offer.ts
-  | "topic" | "clarity"; // ticket 52, src/frontdoor.ts
+  | "topic" | "clarity" // ticket 52, src/frontdoor.ts
+  | "gift_name"; // ticket 79, src/gift.ts
 
 // Sends a step message and, if it went out, makes it the open step. `resend` is what to send again if it differs from the message itself
 // (the language step resends the short language question, not the whole greeting). `until` is when the step stops being open (a payment step: the hold).
@@ -52,7 +53,7 @@ export async function openStep(db: D1Database, convId: number, nowMs = Date.now(
 export function repromptOut(cp: Copy, open: OpenStep, afterQuestion = false): Out {
   const line = afterQuestion ? cp.repromptQuestion : cp.reprompt(open.step === "day" || open.step === "time" ? cp.hintDays : "");
   const out = open.out;
-  if (out.type === "template") return out;
+  if (out.type === "template" || out.type === "image" || out.type === "audio") return out;
   if (out.type === "text") return { ...out, text: `${line}\n\n${out.text}` };
   return { ...out, body: `${line}\n\n${out.body}` };
 }
@@ -261,7 +262,7 @@ export async function typedTime(db: D1Database, open: OpenStep, text: string, no
 // The open step again with a line above it (an answer from src/router.ts), or null when it would not fit WhatsApp's 1024 characters.
 export function stepWithLine(open: OpenStep, line: string): Out | null {
   const out = open.out;
-  if (out.type === "template" || out.type === "text") return null;
+  if (out.type === "template" || out.type === "text" || out.type === "image" || out.type === "audio") return null;
   const body = `${line}\n\n${out.body}`;
   return body.length <= config.whatsapp.buttonBodyMax ? { ...out, body } : null;
 }
