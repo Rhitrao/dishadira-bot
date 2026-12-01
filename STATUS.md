@@ -1,5 +1,14 @@
 # STATUS
-Updated: 2026-12-01 (Ticket 68: pass thank-you)
+Updated: 2026-12-01 (Tickets 75–78: the polish list)
+
+## The polish list, tickets 75–78 (Rohit, 1 Dec 2026, 19:34: "get done with all the ones that are yours … assume the best for all of ammas & mine")
+Built one ticket per branch, each on top of the one before: 74 (#93) → 75 → 76 → 77 → 78. Assumptions taken for Rohit's and Amma's decisions are listed under ticket 76 and in the hand-off.
+
+## Ticket 75 (branch tarot-first-reading, on top of ticket 74, CONTRACT v43, no migration)
+- page.ts: login with the coach's photo and one plain line; welcome form asks name, birth date and consent, the rest folded; "See my first card" → today's card at once; breathing circle while the explanation is written; welcome-voice button only when welcome.mp3 is in WEB_FILES (api.ts serves .mp3).
+- story.ts: first name passed to the assistant and used first; plainStory opens "Asha, …"; the prompt asks for a personal fact early, one or two small things to do today, and a closing question.
+- **Checks**: typecheck clean; tarotpolish 3/3, tarotstory 11/11, tarothome 15/15, tarot 19/19 (one at a time).
+- **Waiting on Amma**: the welcome voice note (send it in chat; I add it as images/tarot-web/welcome.mp3).
 
 
 

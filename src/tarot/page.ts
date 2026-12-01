@@ -138,13 +138,15 @@ button.chip{font:inherit;font-size:.82rem;cursor:pointer}
 .steps{padding-left:20px;margin:8px 0 0}.steps li{margin:8px 0}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 8px}.plan{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:16px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ivory);font:inherit;text-align:left;cursor:pointer;min-height:48px}
 .plan .pl{font-family:"Cormorant Garamond",serif;font-size:1.2rem;font-weight:600;color:var(--gold2)}.plan .pr{font-size:1.5rem;font-weight:500}.plan.best{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 10px 30px rgba(217,181,108,.15)}.danger{color:var(--rose)!important;border-color:rgba(233,167,160,.45)!important}
+.breath.sm{width:46px;height:46px;margin:6px auto}
+details.more{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.03)}details.more summary{cursor:pointer;color:var(--gold2)}details.more[open] summary{margin-bottom:12px}details.more .field{margin-top:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
 
 const BACK_SVG = `<svg viewBox="0 0 100 140" aria-hidden="true" fill="none" stroke="#d9b56c" stroke-width="1.2"><circle cx="50" cy="70" r="30"/><circle cx="50" cy="70" r="22" stroke-opacity=".5"/><path d="M50 30v80M10 70h80M22 42l56 56M78 42l-56 56" stroke-opacity=".35"/><path d="M50 52c6 6 6 14 0 22-6-8-6-16 0-22zM50 74c8-2 14 2 16 8-8 2-14 0-16-8zM50 74c-8-2-14 2-16 8 8 2 14 0 16-8z" fill="#d9b56c" fill-opacity=".18"/><circle cx="50" cy="70" r="2" fill="#f0d79b"/></svg>`;
 
-export function pageHtml(waDigits: string, pin = false, origin = ""): string {
+export function pageHtml(waDigits: string, pin = false, origin = "", welcome = false): string {
   const og = /^https:\/\/[a-z0-9.-]+$/.test(origin) ? origin : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Disha Dira Tarot</title><meta name="theme-color" content="#120f26"><meta name="robots" content="noindex">
@@ -157,7 +159,7 @@ export function pageHtml(waDigits: string, pin = false, origin = ""): string {
 <canvas class="stars" id="stars" aria-hidden="true"></canvas>
 <main id="app" aria-live="polite"><div class="stage"><p class="muted">Shuffling the stars…</p></div></main>
 <template id="back">${BACK_SVG}</template>
-<script src="/tarot/app.js" data-wa="${esc(waDigits)}" data-pin="${pin ? "1" : ""}" defer></script>
+<script src="/tarot/app.js" data-wa="${esc(waDigits)}" data-pin="${pin ? "1" : ""}" data-welcome="${welcome ? "1" : ""}" defer></script>
 </body></html>`;
 }
 
@@ -166,6 +168,7 @@ export const APP_JS = String.raw`(function () {
 "use strict";
 var WA = document.currentScript.getAttribute("data-wa");
 var PIN = document.currentScript.getAttribute("data-pin") === "1";
+var WELCOME = document.currentScript.getAttribute("data-welcome") === "1"; // ticket 75: Amma's recorded welcome, once it is added
 var app = document.getElementById("app");
 var BACK = document.getElementById("back").innerHTML;
 var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -297,9 +300,11 @@ function showLogin(old) {
   clearBack();
   clear();
   var s = el("div", { class: "stage" });
-  s.appendChild(cardEl(null, false, false));
+  // Ticket 75: a real face first (the coach's photo, no name here), and one line that says what this is.
+  s.appendChild(el("div", { class: "lotus big", role: "img", "aria-label": "Your reader" }));
   s.appendChild(el("h1", { text: "Disha Dira Tarot" }));
-  s.appendChild(el("p", { class: "muted", text: old ? "That link has already been used or has expired. Log in again below." : "One calm reading a day, for the questions that matter to you." }));
+  s.appendChild(el("p", { class: "muted", text: old ? "That link has already been used or has expired. Log in again below." : "A quiet minute with the cards, just for you. Your card each day, your own questions, in plain, kind words." }));
+  if (WELCOME && !old) s.appendChild(welcomeBtn());
   var status = el("p", { class: "small muted", role: "status", text: "WhatsApp opens with a short code typed in. Send it, come back here, and you are in. No password needed." });
   var go = el("button", { class: "btn", type: "button", text: "Continue with WhatsApp" });
   go.onclick = function () { codeLogin(status, go); };
@@ -308,6 +313,16 @@ function showLogin(old) {
   app.appendChild(s); app.appendChild(footer());
   var saved = null; try { saved = JSON.parse(sessionStorage.getItem("ddCode") || "null"); } catch (e) {}
   if (saved && saved.code) pollCode(saved, status, go);
+}
+// Ticket 75: a short welcome in the reader's own voice (shown only once the recording is added to the Worker).
+function welcomeBtn() {
+  var a = null;
+  var b = el("button", { class: "btn ghost", type: "button", text: "▶ Hear a short welcome", on: { click: function () {
+    if (a && !a.paused) { a.pause(); b.textContent = "▶ Hear a short welcome"; return; }
+    a = a || new Audio("/tarot/web/welcome.mp3"); a.onended = function () { b.textContent = "▶ Hear a short welcome"; };
+    var p = a.play(); if (p && p.catch) p.catch(function () {}); b.textContent = "❚❚ Pause";
+  } } });
+  return b;
 }
 // Ticket 61: testers (test only) log in with their number and the test PIN.
 function pinForm(s) {
@@ -613,7 +628,7 @@ function showProfileForm(p) {
   clear(); document.body.classList.remove("dawn");
   if (p) app.appendChild(bar("Home", showHome, "Your details"));
   app.appendChild(el("h2", { text: p ? "Your details" : "Welcome" }));
-  app.appendChild(el("p", { class: "muted", text: "Tell us a little about you once. We use it to read your numbers and stars, and to make each reading speak to you." }));
+  app.appendChild(el("p", { class: "muted", text: p ? "We use these to read your numbers and stars, and to make each reading speak to you." : "Two things about you, once: your name and your birth date. They make each reading speak to you." }));
   var f = el("form", { class: "form", novalidate: "" });
   function field(label, input, hint) { return el("label", { class: "field" }, [el("span", { text: label }), input, hint ? el("small", { class: "muted", text: hint }) : null]); }
   var name = el("input", { name: "name", autocomplete: "name", maxlength: "80", required: "" }); name.value = p ? p.name : "";
@@ -626,18 +641,22 @@ function showProfileForm(p) {
   var consent = el("input", { type: "checkbox", name: "consent" }); if (p) consent.checked = true;
   f.appendChild(field("Your full name, as at birth", name, "Used for your name numbers. English letters work best."));
   f.appendChild(field("Date of birth", dob, "For adults 18 and over."));
-  f.appendChild(field("Time of birth (if you know it)", time, "Leave empty if you don't know. It makes your Moon sign and birth star exact."));
-  f.appendChild(field("Where you were born: time zone", tz, null));
-  f.appendChild(field("Place of birth (optional)", place, null));
-  f.appendChild(field("Email (optional)", email, "Only to reach you about your account. Never shared, never used for adverts."));
+  // Ticket 75: the first time, only name and birth date are asked; the rest waits, folded, for whoever wants it.
+  var more = el("details", { class: "more" }, [el("summary", { text: "Add birth time and place (optional, makes it more exact)" })]);
+  if (p) more.setAttribute("open", "");
+  more.appendChild(field("Time of birth (if you know it)", time, "Leave empty if you don't know. It makes your Moon sign and birth star exact."));
+  more.appendChild(field("Where you were born: time zone", tz, null));
+  more.appendChild(field("Place of birth (optional)", place, null));
+  more.appendChild(field("Email (optional)", email, "Only to reach you about your account. Never shared, never used for adverts."));
+  f.appendChild(more);
   f.appendChild(el("label", { class: "check" }, [consent, el("span", { text: "I am 18 or older, and I agree that Disha Dira keeps these details to personalise my readings. I can delete them at any time." })]));
   var err = el("p", { class: "err", role: "alert" });
   f.appendChild(err);
-  f.appendChild(el("button", { class: "btn", type: "submit", text: p ? "Save" : "See my path" }));
+  f.appendChild(el("button", { class: "btn", type: "submit", text: p ? "Save" : "See my first card" }));
   f.addEventListener("submit", function (e) {
     e.preventDefault(); err.textContent = "";
     api("profile", { name: name.value, dob: dob.value, birthTime: time.value, tzMinutes: Number(tz.value), birthPlace: place.value, email: email.value, consent: consent.checked }).then(function (r) {
-      if (r.ok) { load(); return; }
+      if (r.ok) { if (p) load(); else firstCard(); return; }
       err.textContent = { name: "Please write your name.", dob: "Please choose a real date of birth.", age: "Disha Dira Tarot is for adults 18 and over.", time: "Please check the birth time.", tz: "Please choose a time zone.", email: "Please check your email address, or leave it empty.", consent: "Please tick the box to agree." }[r.error] || "Something went wrong. Please try again.";
     }).catch(function () { err.textContent = "No connection. Please try again."; });
   });
@@ -658,6 +677,11 @@ function showProfileForm(p) {
     app.appendChild(el("p", { class: "small muted", text: "Delete my history removes your readings and notes. Delete my details removes your birth details and email. Delete my account removes everything, including your collection" + (S.data && S.data.pass ? " and the pass you have (it cannot be brought back)." : ".") }));
   }
   app.appendChild(footer());
+}
+
+// Ticket 75: straight from the welcome form into the first card of the day: the moment everything else is for.
+function firstCard() {
+  return load(true).then(function () { if (S.data && S.data.today && !S.data.today.daily) beginDaily(); else showHome(); });
 }
 
 // A spread laid out as it sits on the table. cards: the reading's cards, or null for an empty preview.
@@ -879,7 +903,7 @@ function playParts(id, run, done, onFail) {
 }
 function storyBox(r) {
   var box = el("div", { class: "summary story" }, [el("h3", { text: "What this means for you" })]);
-  var body = el("div", { class: "story-text" }, [el("p", { class: "muted shimmer", text: "Reading your cards for you…" })]);
+  var body = el("div", { class: "story-text" }, [el("div", { class: "breath sm", "aria-hidden": "true" }), el("p", { class: "muted center", text: "Reading your cards for you…" })]);
   var btn = el("button", { class: "btn listen", type: "button", disabled: "", "aria-label": "Listen to this reading" }, [el("span", { "aria-hidden": "true", text: "▶" }), el("span", { class: "lbl", text: " Listen" })]);
   box.appendChild(btn); box.appendChild(body);
   var text = "";

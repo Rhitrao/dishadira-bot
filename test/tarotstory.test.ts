@@ -70,7 +70,7 @@ describe("the assistant's words", () => {
     const a = await person({ TAROT_AI: "true" });
     const bad = (await (await get(`/tarot/api/story/${a.readingId}`, a.cookie, { TAROT_AI: "true" })).json()) as { by: string; text: string };
     expect(bad.by).toBe("rules");
-    expect(bad.text).toMatch(/^You asked/);
+    expect(bad.text).toMatch(/^Asha, you asked/);
     expect(await w.count("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'TAROT_STORY_REJECTED'")).toBe(1);
     const b = await person();
     expect(((await (await get(`/tarot/api/story/${b.readingId}`, b.cookie)).json()) as { by: string }).by).toBe("rules");
@@ -97,7 +97,7 @@ describe("the voice", () => {
     expect(on.status).toBe(200);
     expect(on.headers.get("Content-Type")).toBe("audio/mpeg");
     expect(new Uint8Array(await on.arrayBuffer())).toEqual(new Uint8Array([0x49, 0x44, 0x33]));
-    expect(run).toHaveBeenCalledWith("@cf/deepgram/aura-2-en", expect.objectContaining({ speaker: "cora", encoding: "mp3", text: expect.stringMatching(/^You asked: How can I feel closer/) }));
+    expect(run).toHaveBeenCalledWith("@cf/deepgram/aura-2-en", expect.objectContaining({ speaker: "cora", encoding: "mp3", text: expect.stringMatching(/^(Asha, you|You) asked: How can I feel closer/) }));
     const failing = await get(`/tarot/api/voice/${readingId}`, cookie, { TAROT_VOICE: "true", AI: { run: async () => { throw new Error("4006"); } } });
     expect(failing.status).toBe(503);
     expect(((await (await get(`/tarot/api/story/${readingId}`, cookie, { TAROT_VOICE: "true", AI: { run } })).json()) as { voice: boolean }).voice).toBe(true);
