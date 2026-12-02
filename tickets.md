@@ -992,3 +992,10 @@ Same request. Branch tarot-memory (on top of ticket 86), CONTRACT v55, no migrat
 1. The explanation is given the person's last three finished readings of 14 days (date, daily or theme and question, cards); the assistant may connect one, lightly, "a pattern to notice, never a prediction".
 2. The plain words (assistant off or failed) say when a card returns: "The Star also came to you on 28 Nov…".
 - Tests: tarotpolish.test.ts (memory).
+
+### Ticket 88: when a renewal fails, and a review asked for once
+Same request. Branch tarot-billing (on top of ticket 87), CONTRACT v56, no migration.
+1. **Retrying** (status pending): home and the plan screen say the last renewal didn't go through, the bank or UPI app will be asked again, the themes wait, today's card stays free, and WhatsApp for help.
+2. **Stopped** (halted): "Autopay has stopped… Nothing more will be charged", and they may start the plan again; shown for 14 days. One WhatsApp note on subscription.halted, inside the 24-hour window only.
+3. **Review**: in the Android app only, once ever, straight after a fresh reading once readings span three days, never beside the plan card: "Is this helping you?" → Google Play, or "Not now".
+- Tests: tarotpolish.test.ts (billing trouble, review ask).

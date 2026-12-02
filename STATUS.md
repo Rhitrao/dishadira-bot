@@ -4,6 +4,10 @@ Updated: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the nu
 ## The number-1 list, tickets 86–91 (Rohit, 2 Dec 2026, 18:31 "Build all that you can", 18:32 "Assume the best where you need guidance")
 Each ticket is its own branch and PR **into main**, built on the one before (merge in order: #105 first). Never stacked bases again: #101–#104 merged into each other's branches and never reached main.
 
+## Ticket 88 (branch tarot-billing, on top of ticket 87, CONTRACT v56, no migration)
+- subs.ts: subView gives `trouble` (retrying / stopped); tellHalted on subscription.halted. page.ts: troubleBox on home and the plan screen; reviewAsk (Android app, once).
+- **Checks**: typecheck clean; tarotpolish 14/14, tarotsubs 5/5.
+
 ## Ticket 87 (branch tarot-memory, on top of ticket 86, CONTRACT v55, no migration)
 - store.ts recentReadings; story.ts readingFacts and plainStory take them (the rule added to the prompt); api.ts storyFor passes them.
 - **Checks**: typecheck clean; tarotpolish 12/12, tarotstory 11/11.

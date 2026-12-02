@@ -181,3 +181,35 @@ describe("reading memory (ticket 87)", () => {
     expect(facts).toMatch(/reading, asking "Will I feel closer to her\?": Three of Cups \(upside down\), The Hermit, The Star/);
   });
 });
+
+// ---------- ticket 88: a renewal that fails, and a review asked for once ----------
+import { subView } from "../src/tarot/subs";
+describe("billing trouble and the review ask (ticket 88)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  const hook = async (body: unknown) => {
+    const raw = JSON.stringify(body);
+    return app.request(`${ORIGIN}/pay/razorpay/webhook`, { method: "POST", body: raw, headers: { "Content-Type": "application/json", ...(await rzpHeaders(raw)) } }, env());
+  };
+  it("says a renewal is being retried, then that autopay stopped (with one WhatsApp note inside the window), and lets them start again", async () => {
+    const p = await paying();
+    await w.db.prepare("UPDATE conversations SET last_user_at = ?2 WHERE id = ?1").bind(p.id, new Date().toISOString()).run();
+    const past = Math.floor(Date.now() / 1000) - 3600;
+    await hook(subEvent("subscription.pending", p.sub, { status: "pending", paidCount: 1, currentEnd: past }));
+    expect(await subView(w.db, p.id)).toMatchObject({ state: "running", trouble: "retrying" });
+    const before = w.texts().length;
+    await hook(subEvent("subscription.halted", p.sub, { status: "halted", paidCount: 1, currentEnd: past }));
+    await hook(subEvent("subscription.halted", p.sub, { status: "halted", paidCount: 1, currentEnd: past })); // a replay
+    expect(await subView(w.db, p.id)).toEqual({ state: "none", until: null, trouble: "stopped" });
+    const notes = w.texts().slice(before);
+    expect(notes.length).toBe(1);
+    expect(notes[0]).toContain("autopay has stopped");
+    expect(notes[0]).toContain("Nothing more will be charged");
+    const again = (await (await post("/tarot/api/sub/start", {}, p.cookie)).json()) as { url?: string };
+    expect(again.url).toMatch(/^https:\/\/rzp\.io\//);
+    for (const words of ["function troubleBox(sub)", "Your last renewal didn't go through", "Autopay has stopped"]) expect(APP_JS).toContain(words);
+  });
+  it("asks for a Play review only in the Android app, after three days of readings, once", () => {
+    for (const words of ["function reviewAsk()", "play.google.com/store/apps/details?id=com.dishadira.tarot", "ddRate", "Object.keys(days).length < 3", "else if (fresh)"]) expect(APP_JS).toContain(words);
+  });
+});
