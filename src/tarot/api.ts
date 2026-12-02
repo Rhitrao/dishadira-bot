@@ -34,12 +34,12 @@ import { cancelSub, checkSub, countEvent, saveCancelReason, startSub, SUB, subVi
 import { botAudit, detectSafety } from "../safety";
 import { classifyWithoutAI, readingSafety } from "../gate";
 import { insights, personalLines, type Insights } from "./profile";
-import { aiStory, plainStory, SILENCE_MP3, tarotVoiceOn, voiceMp3, voiceParts } from "./story";
+import { aiStory, hasDevanagari, plainStory, SILENCE_MP3, tarotVoiceOn, voiceMp3, voiceParts } from "./story";
 import { cardView, isSpread, isTheme, spreadFits, SPREADS, summarize, THEMES, type Drawn, type SpreadId, type ThemeId } from "./reading";
 import {
   activePass, deleteHistory, markFreeUsed, pinLogin, testerNumbers, themeAccess, todayMessages, FREE_READINGS_PER_THEME,
   asEntry, deleteProfile, readingById, pollCode, startCode, tarotWipeStmts, endSession, finishReading, getProfile, history, isTester, journal, latest, newSession, parseProfile, redeemLogin, saveProfile,
-  seenCards, sessionConv, setNote, startReading, streak, todayRows, SESSION_DAYS, type JournalEntry, learnAnswer, learnProgress, recentReadings, reportReading } from "./store";
+  seenCards, sessionConv, setNote, startReading, streak, todayRows, SESSION_DAYS, type JournalEntry, getLang, setLang, learnAnswer, learnProgress, recentReadings, reportReading } from "./store";
 
 type Ctx = Context<{ Bindings: Env }>;
 export const COOKIE = "dd_tarot";
@@ -179,6 +179,7 @@ tarot.get("/api/state", async (c) => {
     plan: { on: passesOn(c.env) && !fromApp(c.req.header("User-Agent")), rupees: SUB.paise / 100, days: SUB.days },
     sub: await subView(c.env.DB, conv, now),
     planReadings: await planReadings(c.env.DB, conv), // ticket 84: readings since the plan began, for "your month" on the plan screen
+    lang: await getLang(c.env.DB, conv), // ticket 91
     messages: Object.fromEntries(Object.entries(msgs).map(([th, d]) => [th, cardView(d, th as ThemeId)])),
     day: istDay(now),
     profile,
@@ -311,7 +312,7 @@ async function storyFor(c: Ctx, conv: number, id: number): Promise<{ text: strin
   const { ins } = await profileInsights(c, conv, now);
   const past = await history(c.env.DB, conv, e.id, now);
   const recent = await recentReadings(c.env.DB, conv, e.id, now); // ticket 87: the reading remembers the last few
-  const ai = await aiStory(c.env, c.env.DB, conv, e, ins, past, now, recent);
+  const ai = await aiStory(c.env, c.env.DB, conv, e, ins, past, now, recent, await getLang(c.env.DB, conv)); // ticket 91: in Hindi if chosen
   return ai ? { text: ai, by: "ai" } : { text: plainStory(e, ins, past, recent), by: "rules" };
 }
 
@@ -320,7 +321,8 @@ tarot.get("/api/story/:id", async (c) => {
   const conv = await who(c);
   if (conv === null) return c.json({ error: "login" }, 401);
   const s = await storyFor(c, conv, Number(c.req.param("id")));
-  return s ? c.json({ ...s, voice: tarotVoiceOn(c.env) }) : c.json({ error: "bad" }, 404);
+  // Ticket 91: the server's voice speaks English only; a Hindi explanation is read by the phone's own Hindi voice.
+  return s ? c.json({ ...s, voice: tarotVoiceOn(c.env) && !hasDevanagari(s.text), lang: hasDevanagari(s.text) ? "hi" : "en" }) : c.json({ error: "bad" }, 404);
 });
 
 // The voice is made once per reading and kept in the edge cache for a day; the person is checked before the cache is looked at.
@@ -415,6 +417,15 @@ tarot.post("/api/sub/cancel", async (c) => {
   const r = await cancelSub(c.env, conv);
   if (r === "error") return c.json({ error: "pay" }, 502);
   return c.json({ ok: true, sub: await subView(c.env.DB, conv) });
+});
+
+// Ticket 91: explanations in English or Hindi (needs the profile; the cards' own words stay English for now).
+tarot.post("/api/lang", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const b = await body(c);
+  if (!b || (b.lang !== "en" && b.lang !== "hi")) return c.json({ error: "bad" }, 400);
+  return (await setLang(c.env.DB, conv, b.lang)) ? c.json({ ok: true, lang: b.lang }) : c.json({ error: "profile" }, 409);
 });
 
 // Ticket 90: "Learn the cards": the whole card library (plain words, no art) and the person's own progress; one answer at a time.

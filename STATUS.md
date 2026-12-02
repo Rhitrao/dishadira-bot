@@ -2,7 +2,15 @@
 Updated: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the number-1 research list)
 
 ## The number-1 list, tickets 86–91 (Rohit, 2 Dec 2026, 18:31 "Build all that you can", 18:32 "Assume the best where you need guidance")
-Each ticket is its own branch and PR **into main**, built on the one before (merge in order: #105 first). Never stacked bases again: #101–#104 merged into each other's branches and never reached main.
+Each ticket is its own branch and PR **into main**, built on the one before. Merge in order: #105 (tickets 82–85), #106 (86), #107 (87), #108 (88), #109 (89), #110 (90), #111 (91). Deploy → test applies migrations 0036–0039.
+- **Bundle**: live dry-run 2,871 KiB gzipped of the Free plan's 3,072; room is getting short (Workers Paid lifts it to 10 MiB).
+- **Assumed (Rohit, 18:32 "Assume the best")**: promise 7 says a person reads every reading reported as wrong (Rohit sees them on Payments); refund and reply promises as in ticket 83; Hindi explanations before Kannada.
+- **Open questions**: Hindi or Kannada screens first; the research doc's three comments. Never stacked bases again: #101–#104 merged into each other's branches and never reached main.
+
+## Ticket 91 (branch tarot-hindi, on top of ticket 90, migration 0039_tarot_lang, CONTRACT v59)
+- store.ts getLang / setLang; story.ts HINDI rule, FORBIDDEN_HI, hasDevanagari, aiStory(lang); api.ts /api/lang, `lang` in state and story; page.ts language buttons, Hindi phone voice.
+- **Checks**: typecheck clean; tarotstory 12/12, tarotpolish 18/18, tarothome 15/15, tarot 19/19, tarotsubs 5/5, tarotconsole 4/4, tarotpasses 8/8, release 15/15, logging 6/6.
+- **Next**: Hindi screens and card words, with a native speaker's review; Kannada after (the research doc asks Rohit which first).
 
 ## Ticket 90 (branch tarot-learn, on top of ticket 89, migration 0038_tarot_learn, CONTRACT v58)
 - store.ts learnProgress / learnAnswer (+ wipe); api.ts GET/POST /api/learn; page.ts LESSONS, showLearn, showLesson, showLearnCard, quiz, showCertificate; print CSS.
