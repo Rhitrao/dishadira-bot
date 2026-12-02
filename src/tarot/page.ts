@@ -145,6 +145,8 @@ details.more{border:1px solid var(--line);border-radius:14px;padding:10px 14px;b
 .reasons{display:flex;flex-direction:column;gap:8px;margin:12px 0}.reasons button.on{border-color:var(--gold);background:rgba(217,181,108,.14)}
 .nudge{border-color:var(--gold);background:linear-gradient(160deg,rgba(217,181,108,.12),rgba(233,167,160,.06))}
 ol.promises{padding-left:1.3rem;margin:14px 0;display:flex;flex-direction:column;gap:10px}ol.promises li{line-height:1.5}
+.grid.learn{grid-template-columns:repeat(4,1fr)}button.row{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin:10px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);color:inherit;font:inherit;cursor:pointer}
+@media print{body *{visibility:hidden}.cert,.cert *{visibility:visible}.cert{position:absolute;left:0;top:0;right:0;color:#000;background:#fff}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
@@ -749,6 +751,9 @@ function showHome() {
     delWrap.appendChild(deleteHistoryBtn());
     app.appendChild(delWrap);
   }
+  // Ticket 90: learning the cards, one tap from the collection.
+  app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Learn the cards" }), el("p", { class: "small", text: "Short lessons and a quick quiz, so the cards start to speak to you on their own." }),
+    el("button", { class: "again", style: "margin:6px 0 0", type: "button", text: "Start learning", on: { click: showLearn } })]));
   app.appendChild(el("h2", { text: "Your collection", style: "margin-top:26px" }));
   app.appendChild(el("p", { class: "muted small", text: d.seen.length + " of 78 cards found. Each card you draw joins your deck." }));
   var g = el("div", { class: "grid" }); var seen = {}; d.seen.forEach(function (x) { seen[x] = 1; });
@@ -776,6 +781,122 @@ function showCard(id) {
     app.appendChild(el("div", { class: "summary story" }, [el("p", { text: c.meaning }), el("p", { class: "muted", text: "Upside down: " + c.reversed }), el("p", { class: "serif", style: "font-size:1.2rem;font-style:italic;color:var(--rose)", text: c.ask })]));
     app.appendChild(footer());
   }).catch(function () { toast("No connection. Please try again."); });
+}
+// Ticket 90: "Learn the cards": six short lessons through all 78 cards, a quiz that brings back what you missed (spaced review on the
+// server), and a certificate once the 22 great cards are known. Plain words only: "the great cards" and "families", never jargon.
+var LESSONS = [
+  { title: "The great cards, part 1", ids: ["m00", "m01", "m02", "m03", "m04", "m05", "m06", "m07"], intro: "The 22 great cards tell one long story: a traveller, the Fool, sets out and meets each lesson of life in turn. These first eight are the start of the journey: a beginning, will, inner knowing, care, structure, tradition, choice and drive." },
+  { title: "The great cards, part 2", ids: ["m08", "m09", "m10", "m11", "m12", "m13", "m14"], intro: "The middle of the journey turns inward: quiet strength, time alone, the turning of life, fairness, letting go, endings that make room, and finding balance." },
+  { title: "The great cards, part 3", ids: ["m15", "m16", "m17", "m18", "m19", "m20", "m21"], intro: "The last of the great cards face the hardest and the brightest things: what binds us, sudden change, hope, dreams and fears, joy, awakening, and becoming whole." },
+  { title: "Wands and Cups", suits: ["wands", "cups"], intro: "The 56 everyday cards come in four families. Wands are fire: energy, drive and what you want to do. Cups are water: feelings and the people close to you. Each family counts from one, a beginning, to ten, a cycle complete." },
+  { title: "Swords and Pentacles", suits: ["swords", "pentacles"], intro: "Swords are air: thoughts, words and decisions. Pentacles are earth: work, the body and everyday life. Watch how the same numbers repeat their story in each family." },
+  { title: "The people cards", court: true, intro: "Each family has four people: the Page, who is learning; the Knight, who is on the move; the Queen, who cares and knows herself; and the King, who leads. They can be people in your life, or sides of you." },
+];
+var L = null;
+function lessonCards(lesson) {
+  return L.cards.filter(function (c) {
+    if (lesson.ids) return lesson.ids.indexOf(c.id) >= 0;
+    if (lesson.court) return c.suit && c.rank >= 11;
+    return c.suit && lesson.suits.indexOf(c.suit) >= 0 && c.rank <= 10;
+  });
+}
+function known(id) { var p = L.progress[id]; return !!p && p.box >= 2; }
+function learnImg(id, w) { return el("img", { src: "/tarot/art/" + id + ".webp", alt: "", loading: "lazy", style: "width:" + (w || 96) + "px;border-radius:10px;display:block;margin:0 auto" }); }
+function showLearn() {
+  clear(); document.body.classList.remove("dawn");
+  app.appendChild(bar("Home", showHome, "Learn the cards"));
+  var holder = el("div", {}, [el("div", { class: "breath sm", "aria-hidden": "true" })]); app.appendChild(holder);
+  api("learn").then(function (r) {
+    if (!r.ok) { showHome(); return; }
+    L = r; holder.innerHTML = "";
+    var nKnown = L.cards.filter(function (c) { return known(c.id); }).length;
+    var due = L.cards.filter(function (c) { var p = L.progress[c.id]; return p && p.due <= L.today; });
+    holder.appendChild(el("h1", { text: "Learn the cards" }));
+    holder.appendChild(el("p", { class: "muted", text: "Cards you know: " + nKnown + " of 78. A few minutes a day is plenty." }));
+    if (due.length) holder.appendChild(el("div", { class: "summary nudge" }, [el("h3", { text: due.length + (due.length === 1 ? " card" : " cards") + " to review today" }),
+      el("button", { class: "btn", type: "button", text: "Review now", on: { click: function () { quiz(due.slice(0, 10), null); } } })]));
+    var majors = L.cards.filter(function (c) { return !c.suit; });
+    if (majors.every(function (c) { return known(c.id); })) holder.appendChild(el("div", { class: "summary" }, [el("h3", { text: "You know the 22 great cards" }),
+      el("button", { class: "btn ghost", type: "button", text: "See your certificate", on: { click: showCertificate } })]));
+    LESSONS.forEach(function (lesson, i) {
+      var cs = lessonCards(lesson), k = cs.filter(function (c) { return known(c.id); }).length;
+      holder.appendChild(el("button", { class: "row", type: "button", on: { click: function () { showLesson(i); } } }, [
+        el("span", {}, [el("strong", { text: (i + 1) + ". " + lesson.title }), el("br"), el("span", { class: "muted small", text: k + " of " + cs.length + " known" })]),
+        el("span", { "aria-hidden": "true", text: "›" })]));
+    });
+    holder.appendChild(footer());
+  }).catch(function () { toast("No connection. Please try again."); });
+}
+function showLesson(i) {
+  var lesson = LESSONS[i], cs = lessonCards(lesson);
+  clear(); document.body.classList.remove("dawn");
+  app.appendChild(bar("Lessons", showLearn, lesson.title));
+  app.appendChild(el("h2", { text: lesson.title }));
+  app.appendChild(el("p", { text: lesson.intro }));
+  app.appendChild(el("p", { class: "muted small", text: "Tap a card to read it. When you're ready, take the quiz." }));
+  var g = el("div", { class: "grid learn" });
+  cs.forEach(function (c) { g.appendChild(el("button", { type: "button", "aria-label": c.name, on: { click: function () { showLearnCard(c, i); } } }, [el("img", { src: "/tarot/art/" + c.id + ".webp", alt: "", loading: "lazy" })])); });
+  app.appendChild(g);
+  app.appendChild(el("div", { class: "actions" }, [el("button", { class: "btn", type: "button", text: "Quiz me on these", on: { click: function () { quiz(shuffleArr(cs.slice()).slice(0, 5), i); } } })]));
+}
+function showLearnCard(c, i) {
+  clear(); document.body.classList.add("dawn");
+  app.appendChild(bar(LESSONS[i].title, function () { showLesson(i); }, c.name));
+  app.appendChild(learnImg(c.id, 180));
+  app.appendChild(el("h2", { class: "center", text: c.name }));
+  var kw = el("div", { class: "chips", style: "justify-content:center;margin:8px 0 14px" }); c.keywords.forEach(function (w) { kw.appendChild(el("span", { class: "chip", text: w })); });
+  app.appendChild(kw);
+  app.appendChild(el("div", { class: "summary story" }, [el("p", { text: c.meaning }), el("p", { class: "muted", text: "Upside down: " + c.reversed }), el("p", { class: "serif", style: "font-size:1.2rem;font-style:italic;color:var(--rose)", text: c.ask })]));
+}
+function shuffleArr(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+// One question at a time: the card's picture, and four sets of words; one is the card's own.
+function quiz(cards, lessonIdx) {
+  var q = 0, right = 0;
+  function ask() {
+    clear(); document.body.classList.remove("dawn");
+    app.appendChild(bar("Lessons", showLearn, "Quiz " + (q + 1) + " of " + cards.length));
+    var c = cards[q];
+    var others = shuffleArr(L.cards.filter(function (x) { return x.id !== c.id && (!!x.suit === !!c.suit); })).slice(0, 3);
+    var opts = shuffleArr([c].concat(others));
+    app.appendChild(learnImg(c.id, 150));
+    app.appendChild(el("p", { class: "serif center", style: "font-size:1.3rem;margin-top:12px", text: "Which words belong to this card?" }));
+    var list = el("div", { class: "reasons list" }), fb = el("div", { "aria-live": "polite" });
+    opts.forEach(function (o) {
+      list.appendChild(el("button", { type: "button", text: o.keywords.join(", "), on: { click: function () {
+        if (list.dataset.done) return; list.dataset.done = "1";
+        var ok = o.id === c.id; if (ok) right++;
+        Array.prototype.forEach.call(list.children, function (b, k) { if (opts[k].id === c.id) b.classList.add("on"); });
+        api("learn", { id: c.id, right: ok }).then(function (r) { if (r.ok) L.progress[c.id] = r.row; }).catch(function () {});
+        fb.appendChild(el("p", { text: (ok ? "Yes. " : "Not quite: this is " + c.name + ". ") + c.meaning }));
+        fb.appendChild(el("button", { class: "btn", type: "button", text: q + 1 < cards.length ? "Next" : "See how you did", on: { click: function () { q++; if (q < cards.length) ask(); else end(); } } }));
+        if (ok) tick();
+      } } }));
+    });
+    app.appendChild(list); app.appendChild(fb);
+  }
+  function end() {
+    clear();
+    app.appendChild(el("div", { class: "stage" }, [el("div", { class: "lotus big", "aria-hidden": "true" }), el("h2", { text: right + " of " + cards.length }),
+      el("p", { text: right === cards.length ? "Lovely. These cards are becoming yours." : "Good practice. The ones you missed will come back for review, gently." }),
+      el("div", { class: "actions" }, [
+        lessonIdx !== null ? el("button", { class: "btn ghost", type: "button", text: "Back to the lesson", on: { click: function () { showLesson(lessonIdx); } } }) : null,
+        el("button", { class: "btn", type: "button", text: "All lessons", on: { click: showLearn } })])]));
+  }
+  ask();
+}
+// A certificate to keep or print once the 22 great cards are known (box 2 or more for each).
+function showCertificate() {
+  clear(); document.body.classList.add("dawn");
+  var name = S.data && S.data.profile && S.data.profile.name ? S.data.profile.name : "";
+  app.appendChild(bar("Lessons", showLearn, "Certificate"));
+  app.appendChild(el("div", { class: "summary cert", style: "text-align:center;padding:28px 18px;border-color:var(--gold)" }, [
+    el("div", { class: "lotus", "aria-hidden": "true", style: "margin:0 auto 10px" }),
+    el("p", { class: "eyebrow", text: "Disha Dira Tarot · Learn the cards" }),
+    el("h1", { text: name || "Well done" }),
+    el("p", { text: "has learned the 22 great cards of the tarot: their words, their meanings and the questions they ask." }),
+    el("p", { class: "muted small", text: new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) }),
+  ]));
+  app.appendChild(el("div", { class: "actions" }, [el("button", { class: "btn ghost", type: "button", text: "Print or save", on: { click: function () { window.print(); } } })]));
 }
 // Ticket 84: the week in cards, from the person's own journal: which kind of card came most, in plain words. Shown once there are three
 // or more readings in the last 7 days. Nothing is predicted; it names a pattern to notice.

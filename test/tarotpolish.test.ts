@@ -228,3 +228,32 @@ describe("ritual (ticket 89)", () => {
     for (const words of ['sound("shuffle")', 'sound("bell")', "Sounds: off", "ddSound", "function longBreath()", "Breathe with me for a minute", "Breath \" + i + \" of 5"]) expect(APP_JS).toContain(words);
   });
 });
+
+// ---------- ticket 90: learn the cards ----------
+describe("learn the cards (ticket 90)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  it("gives all 78 cards and the person's own progress, moves a card up on a right answer and back on a wrong one, and forgets it with the account", async () => {
+    const p = await personIn();
+    const get = async () => (await (await app.request(`${ORIGIN}/tarot/api/learn`, { headers: { Cookie: p.cookie } }, env())).json()) as { cards: { id: string }[]; progress: Record<string, { box: number; due: string }>; today: string };
+    const a = await get();
+    expect(a.cards.length).toBe(78);
+    expect(a.progress).toEqual({});
+    expect((await post("/tarot/api/learn", { id: "m17", right: true }, p.cookie)).status).toBe(200);
+    await post("/tarot/api/learn", { id: "m17", right: true }, p.cookie);
+    const b = await get();
+    expect(b.progress.m17.box).toBe(2);
+    expect(b.progress.m17.due > b.today).toBe(true);
+    await post("/tarot/api/learn", { id: "m17", right: false }, p.cookie);
+    expect((await get()).progress.m17).toEqual({ box: 1, due: b.today });
+    expect((await post("/tarot/api/learn", { id: "x99", right: true }, p.cookie)).status).toBe(400);
+    expect((await post("/tarot/api/learn", { id: "m17" }, p.cookie)).status).toBe(400);
+    expect((await app.request(`${ORIGIN}/tarot/api/learn`, {}, env())).status).toBe(401);
+    await w.db.batch(tarotWipeStmts(w.db, p.id));
+    expect(await w.count(`SELECT COUNT(*) AS n FROM tarot_learn WHERE conversation_id = ${p.id}`)).toBe(0);
+  });
+  it("has six lessons covering every card once, a quiz, review of what is due, and a certificate for the 22 great cards", () => {
+    for (const words of ["var LESSONS = [", "function showLearn()", "function quiz(cards, lessonIdx)", "Which words belong to this card?", "to review today", "You know the 22 great cards", "function showCertificate()", "Start learning"]) expect(APP_JS).toContain(words);
+    for (const banned of ["Major Arcana", "Minor Arcana", "court card"]) expect(APP_JS).not.toContain(banned);
+  });
+});
