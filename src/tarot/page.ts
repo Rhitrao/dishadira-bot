@@ -462,11 +462,21 @@ function showMessage(k) {
 // app no prices and no buying (the stores require their own billing): a pass bought on the website works in the app too.
 // Ticket 74: the one paid plan, ₹111 every 30 days by autopay until the person cancels. Said plainly before paying (price, 30 days,
 // renews until cancelled, how to cancel); cancelling is one button here and in Your details; access lasts to the end of what is paid.
+// Ticket 88: a renewal that did not go through, said calmly with what happens next and what they can do. Never alarming.
+function troubleBox(sub) {
+  if (!sub || !sub.trouble) return null;
+  if (sub.trouble === "retrying") return el("div", { class: "summary" }, [el("h3", { text: "Your last renewal didn't go through" }),
+    el("p", { text: "Your bank or UPI app will be asked again over the next few days. Please check that autopay is still on there and the account has money. Until it goes through, the themes wait; today's card stays free." }),
+    el("p", { class: "small muted" }, ["Something not right? ", el("a", { href: waLink("My tarot plan renewal did not go through"), rel: "noopener", style: "color:var(--gold2)", text: "Message us on WhatsApp" }), "."])]);
+  return el("div", { class: "summary" }, [el("h3", { text: "Autopay has stopped" }),
+    el("p", { text: "The last payments didn't go through, so autopay stopped. Nothing more will be charged." + (sub.state === "none" ? " If you'd like to keep going, you can start the plan again below." : "") })]);
+}
 function showPasses(k) {
   clear(); document.body.classList.remove("dawn");
   var d = S.data, t = k ? d.themes[k] : null, sub = d.sub || { state: "none" }, P = d.plan || { on: false, rupees: 111, days: 30 };
   app.appendChild(bar("Home", showHome, "Your plan"));
   var err = el("p", { class: "err", role: "alert" });
+  var trouble = troubleBox(sub); if (trouble) app.appendChild(trouble);
   if (sub.state === "running") {
     app.appendChild(el("h2", { text: "Your plan" }));
     app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Every theme, every spread" }), el("p", { text: "Renews on " + niceDate(sub.until) + " for ₹" + P.rupees + ", by autopay. Cancel any time; you keep everything until the end of the 30 days you have paid for." })]));
@@ -474,7 +484,7 @@ function showPasses(k) {
     app.appendChild(el("div", { class: "actions" }, [cancelBtn(err)])); app.appendChild(err);
   } else if (sub.state === "ending") {
     app.appendChild(el("h2", { text: "Your plan" }));
-    app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Ends on " + niceDate(sub.until) }), el("p", { text: "Autopay is off: nothing more will be charged. Every theme stays open until then." })]));
+    app.appendChild(el("div", { class: "summary" }, [el("h3", { text: "Ends on " + niceDate(sub.until) }), el("p", { text: "Autopay is off: nothing more will be charged. Every theme stays open until then." + (sub.trouble === "stopped" ? " After that you can start the plan again here, if you like." : "") })]));
   } else {
     app.appendChild(el("h2", { text: "Unlimited readings" }));
     app.appendChild(el("p", { class: "muted", text: (t ? "Your free reading in " + t.label + " is used. " : "") + "One simple plan opens every theme and every spread." }));
@@ -550,6 +560,22 @@ function seen(what) {
   var k = "ddSeen:" + what, d = istToday();
   try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch (e) {}
   api("seen", { what: what }).catch(function () {});
+}
+// Ticket 88: in the Android app only, once ever, after readings on three different days: a gentle ask for a Play review. Never on first
+// open, never twice, never beside the plan card.
+var PLAY_URL = "https://play.google.com/store/apps/details?id=com.dishadira.tarot";
+function reviewAsk() {
+  if (!isApp() || !/Android/.test(navigator.userAgent)) return null;
+  var days = {}; (S.data.journal || []).forEach(function (j) { days[j.day] = 1; });
+  if (Object.keys(days).length < 3) return null;
+  try { if (localStorage.getItem("ddRate")) return null; localStorage.setItem("ddRate", istToday()); } catch (e) { return null; }
+  var card = el("div", { class: "summary" }, [el("h3", { text: "Is this helping you?" }),
+    el("p", { text: "If these quiet minutes help, a short review on Google Play helps others find a calm, honest tarot app. Thank you." })]);
+  card.appendChild(el("div", { class: "actions" }, [
+    el("a", { class: "btn", href: PLAY_URL, target: "_blank", rel: "noopener", text: "Write a review" }),
+    el("button", { class: "btn ghost", type: "button", text: "Not now", on: { click: function () { card.remove(); } } }),
+  ]));
+  return card;
 }
 // Ticket 83: after a person's free reading in a theme, once a day at most and only straight after the reading, a gentle card: what the
 // plan is, its price and its terms in one line, and a plain "Not now".
@@ -679,6 +705,8 @@ function showHome() {
   app.appendChild(el("h2", { class: "section", text: "Your themes today" }));
   app.appendChild(el("p", { class: "muted small", text: "A free message in each theme, every day. Tap a theme to ask your own question." }));
   Object.keys(d.themes).forEach(function (k) { app.appendChild(themeCard(k)); });
+  // Ticket 88: a failed renewal, on home too, with the way to the plan.
+  if (d.sub && d.sub.trouble) { var tb = troubleBox(d.sub); tb.appendChild(el("button", { class: "again", style: "margin:6px 0 0", type: "button", text: d.sub.state === "none" ? "See the plan" : "Your plan", on: { click: function () { showPasses(null); } } })); app.appendChild(tb); }
   // Ticket 83: three days before a renewal, said calmly on home, with the way to manage it.
   if (d.sub && d.sub.state === "running" && d.sub.until && Date.parse(d.sub.until) - Date.now() < 3 * 864e5) {
     app.appendChild(el("div", { class: "summary" }, [el("p", { text: "Your plan renews on " + niceDate(d.sub.until) + " for ₹" + d.plan.rupees + ". Nothing to do if you'd like to keep it." }),
@@ -1198,6 +1226,7 @@ function showReading(r, fresh) {
     el("button", { class: "btn ghost", text: "Share this card", on: { click: function () { share(r.cards[0]); } } }),
   ]));
   var nudge = fresh ? planNudge(r) : null; if (nudge) app.appendChild(nudge);
+  else if (fresh) { var ask = reviewAsk(); if (ask) app.appendChild(ask); }
   app.appendChild(coachBox());
   app.appendChild(footer());
 }

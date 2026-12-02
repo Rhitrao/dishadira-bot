@@ -59,11 +59,14 @@ export async function latestSub(db: D1Database, convId: number): Promise<SubRow 
   return db.prepare("SELECT * FROM tarot_subs WHERE conversation_id = ?1 ORDER BY id DESC LIMIT 1").bind(convId).first<SubRow>();
 }
 // What the page shows: running (renews), ending (cancelled, still paid for), waiting (a payment page was opened), or none.
-export type SubView = { state: "running" | "ending" | "waiting" | "none"; until: string | null };
+// Ticket 88: `trouble` says a renewal failed: "retrying" (Razorpay will try again; status pending) or "stopped" (it gave up: halted).
+export type SubView = { state: "running" | "ending" | "waiting" | "none"; until: string | null; trouble?: "retrying" | "stopped" };
 export async function subView(db: D1Database, convId: number, nowMs = Date.now()): Promise<SubView> {
   const s = await latestSub(db, convId);
   if (!s) return { state: "none", until: null };
   const live = s.current_end && Date.parse(s.current_end) > nowMs;
+  if (s.status === "pending" && !s.cancelled_at) return { state: "running", until: s.current_end, trouble: "retrying" };
+  if (s.status === "halted") return live ? { state: "ending", until: s.current_end, trouble: "stopped" } : Date.parse(s.cancelled_at ?? s.created_at) > nowMs - 14 * 86_400_000 ? { state: "none", until: null, trouble: "stopped" } : { state: "none", until: null };
   if ((s.status === "active" || s.status === "pending") && !s.cancelled_at) return { state: "running", until: s.current_end };
   if (s.cancelled_at && live) return { state: "ending", until: s.current_end };
   if ((s.status === "created" || s.status === "authenticated") && Date.parse(s.created_at) > nowMs - 86_400_000) return { state: "waiting", until: null };
@@ -202,6 +205,7 @@ export async function applySubEvent(env: Env, raw: string, nowMs = Date.now()): 
   if (ev === "subscription.cancelled" || ev === "subscription.completed" || ev === "subscription.halted") {
     await env.DB.prepare("UPDATE tarot_subs SET cancelled_at = COALESCE(cancelled_at, ?2) WHERE sub_id = ?1").bind(s.id, iso(nowMs)).run();
   }
+  if (ev === "subscription.halted") await tellHalted(env, s.id, nowMs).catch(() => false);
   return "applied";
 }
 
@@ -272,4 +276,22 @@ export async function remindRenewals(env: Env, nowMs = Date.now()): Promise<numb
     }
   }
   return sent;
+}
+
+// Ticket 88: when autopay stops after failed payments, one calm WhatsApp note (inside the 24-hour window only): nothing more will be
+// charged, and how to start again if they want.
+const HALTED = {
+  en: (url: string) => `Your Disha Dira Tarot autopay has stopped, because the last payments did not go through. Nothing more will be charged.\n\nIf you would like to keep going, you can start the plan again here: ${url}`,
+  hi: (url: string) => `आपका Disha Dira Tarot ऑटोपे रुक गया है, क्योंकि पिछले भुगतान नहीं हो पाए। अब कुछ और नहीं कटेगा।\n\nअगर आप जारी रखना चाहें, तो प्लान यहाँ फिर से शुरू कर सकते हैं: ${url}`,
+};
+export async function tellHalted(env: Env, subId: string, nowMs = Date.now()): Promise<boolean> {
+  const base = (env.PUBLIC_URL ?? "").trim().replace(/\/$/, "");
+  if (!/^https:\/\//.test(base)) return false;
+  const r = await env.DB
+    .prepare("SELECT s.conversation_id AS conv, c.locale, c.last_user_at AS lastUserAt FROM tarot_subs s JOIN conversations c ON c.id = s.conversation_id WHERE s.sub_id = ?1")
+    .bind(subId)
+    .first<{ conv: number; locale: string | null; lastUserAt: string | null }>();
+  if (!r || !r.lastUserAt || nowMs - Date.parse(r.lastUserAt) >= config.windowHours * 3_600_000) return false;
+  const res = await sendMessage(env, r.conv, { type: "text", text: HALTED[r.locale === "hi" ? "hi" : "en"](`${base}/tarot`) }, `tarot-halted:${subId}`);
+  return res === "SENT";
 }
