@@ -426,3 +426,13 @@ export async function reportReading(db: D1Database, convId: number, readingId: n
   await db.prepare("INSERT INTO tarot_reports (conversation_id, reading_id, reason, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (reading_id) DO UPDATE SET reason = excluded.reason").bind(convId, readingId, reason, new Date(nowMs).toISOString()).run();
   return true;
 }
+
+// Ticket 87: the person's last few finished readings before this one (14 days, newest first), so a new reading can connect to them.
+export type Recent = { day: string; kind: "daily" | "spread"; theme: string | null; question: string | null; cards: Drawn[] };
+export async function recentReadings(db: D1Database, convId: number, beforeId: number, nowMs = Date.now(), limit = 3): Promise<Recent[]> {
+  const r = await db
+    .prepare("SELECT day, kind, theme, question, cards FROM tarot_readings WHERE conversation_id = ?1 AND done_at IS NOT NULL AND id < ?2 AND day >= ?3 ORDER BY id DESC LIMIT ?4")
+    .bind(convId, beforeId, istDay(nowMs - 13 * 86_400_000), limit)
+    .all<{ day: string; kind: "daily" | "spread"; theme: string | null; question: string | null; cards: string }>();
+  return r.results.map((x) => ({ day: x.day, kind: x.kind, theme: x.theme, question: x.question, cards: JSON.parse(x.cards) as Drawn[] }));
+}

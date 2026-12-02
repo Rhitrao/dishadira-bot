@@ -15,6 +15,7 @@ import { dayStartUtc, istDay } from "../slots";
 import { BY_ID } from "./deck";
 import { personalLines, type Insights } from "./profile";
 import { SPREADS, summarize, THEMES, type Drawn } from "./reading";
+import type { Recent } from "./store";
 import type { JournalEntry } from "./store";
 
 export const STORY = {
@@ -34,7 +35,15 @@ const upright = (d: Drawn) => (d.r ? "upside down" : "upright");
 // The rule-built explanation: plain words from the same library, in the same order a reader would speak.
 // (The "For you" lines are shown in their own box under it, so they are not repeated here.)
 // Ticket 82: it opens with the person's first name, so the first words are theirs.
-export function plainStory(e: JournalEntry, ins: Insights | null, _past: Drawn[]): string {
+// Ticket 87: a short date for a past reading ("28 Nov").
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDay = (day: string) => `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`;
+// Ticket 87: a card in this reading that also came in one of the last few: the most recent such meeting.
+function returning(e: JournalEntry, recent: Recent[]): { name: string; day: string } | null {
+  for (const r of recent) for (const d of r.cards) if (e.cards.some((x) => x.id === d.id)) return { name: BY_ID.get(d.id)!.name, day: r.day };
+  return null;
+}
+export function plainStory(e: JournalEntry, ins: Insights | null, _past: Drawn[], recent: Recent[] = []): string {
   const s = SPREADS[e.spread];
   const parts: string[] = [];
   const hi = ins?.firstName ? `${ins.firstName}, ` : "";
@@ -48,6 +57,8 @@ export function plainStory(e: JournalEntry, ins: Insights | null, _past: Drawn[]
   });
   const sum = summarize(e.cards)[0];
   if (e.cards.length > 1 && sum) parts.push(`Taken together: ${sum.charAt(0).toLowerCase()}${sum.slice(1)}`);
+  const back = returning(e, recent);
+  if (back) parts.push(`${back.name} also came to you on ${shortDay(back.day)}. When a card returns, it may be asking for a little more of your attention.`);
   parts.push(`Something to sit with: ${BY_ID.get(e.cards[e.cards.length - 1].id)!.ask}`);
   return parts.join("\n\n");
 }
@@ -57,6 +68,7 @@ Explain one finished tarot reading to a person who knows nothing about tarot, so
 Rules:
 - Use only the card meanings given below. Do not add other tarot lore, astrology, or anything you were not given.
 - Speak to them as "you", warmly and simply: short sentences, everyday words, like a kind elder sister. No jargon: never say "Major Arcana", "suit", "court card", "reversed" or "spread". If a card is upside down, say "upside down" and what that means in plain words.
+- If you are given their recent readings, you may connect this one to them once, lightly, where it truly fits (for example a card that returns, or a theme they keep coming back to): a pattern to notice, never a prediction.
 - Begin with their first name, if you are given it, and answer their question directly in one or two sentences (for a daily card, say what the card brings to their day). If one of the facts about this person fits, weave it in early, lightly, so they feel the reading is theirs. Then walk through each card in its place, one or two sentences each, saying how it touches their question. Then give one or two small, practical, kind things they could do today. End with one gentle question for them to sit with, so they leave calm and thoughtful.
 - This is reflection, never prediction. Never say what will happen. Never speak of health, illness, death, pregnancy, exams, court cases, money won or lost. Never mention spells, curses, black magic or the evil eye. Never promise anything. Never frighten.
 - When a place in the reading is about another person (their feelings, their intention, their message), say what the card suggests about them as a gentle possibility ("the card suggests", "it may be that"), never as a fact, and always bring it back to what the person themselves can feel, say or do. Never tell them whether someone will come back, leave, marry or cheat.
@@ -70,7 +82,7 @@ const TOOL = {
   input_schema: { type: "object", properties: { text: { type: "string", description: "120 to 220 words, plain text, paragraphs separated by a blank line." } }, required: ["text"] },
 };
 
-function readingFacts(e: JournalEntry, ins: Insights | null, past: Drawn[]): string {
+export function readingFacts(e: JournalEntry, ins: Insights | null, past: Drawn[], recent: Recent[] = []): string {
   const s = SPREADS[e.spread];
   const lines = [
     ...(ins?.firstName ? [`Their first name: ${ins.firstName}`] : []),
@@ -93,6 +105,9 @@ function readingFacts(e: JournalEntry, ins: Insights | null, past: Drawn[]): str
     "What the cards say together:",
     ...summarize(e.cards).map((l) => `- ${l}`),
     ...(ins ? ["", "About this person (you may weave in one of these, lightly):", ...personalLines(e.cards, ins, past).map((l) => `- ${l}`)] : []),
+    ...(recent.length
+      ? ["", "Their recent readings (newest first; connect at most one, lightly):", ...recent.map((r) => `- ${shortDay(r.day)}: ${r.kind === "daily" ? "card of the day" : `${r.theme && r.theme in THEMES ? THEMES[r.theme as keyof typeof THEMES].label : "a"} reading, asking "${r.question ?? ""}"`}: ${r.cards.map((d) => `${BY_ID.get(d.id)!.name}${d.r ? " (upside down)" : ""}`).join(", ")}`)]
+      : []),
   ];
   return lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n");
 }
@@ -105,7 +120,7 @@ async function aiStoriesToday(db: D1Database, nowMs: number): Promise<number> {
 export const tarotAiOn = (env: Env) => env.TAROT_AI === "true";
 
 // The kept explanation, or a new one from the assistant (kept), or null: the caller then shows plainStory().
-export async function aiStory(env: Env, db: D1Database, convId: number, e: JournalEntry & { story?: string | null }, ins: Insights | null, past: Drawn[], nowMs = Date.now()): Promise<string | null> {
+export async function aiStory(env: Env, db: D1Database, convId: number, e: JournalEntry & { story?: string | null }, ins: Insights | null, past: Drawn[], nowMs = Date.now(), recent: Recent[] = []): Promise<string | null> {
   if (e.story) return e.story;
   if (!tarotAiOn(env) || !env.ANTHROPIC_API_KEY) return null;
   if ((await aiStoriesToday(db, nowMs)) >= STORY.perDayTotal) return null;
@@ -113,7 +128,7 @@ export async function aiStory(env: Env, db: D1Database, convId: number, e: Journ
     env.ANTHROPIC_API_KEY,
     {
       system: SYSTEM,
-      messages: [{ role: "user", content: readingFacts(e, ins, past) }],
+      messages: [{ role: "user", content: readingFacts(e, ins, past, recent) }],
       tools: [TOOL],
       tool_choice: { type: "tool", name: TOOL.name },
     },

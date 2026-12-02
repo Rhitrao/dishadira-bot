@@ -39,7 +39,7 @@ import { cardView, isSpread, isTheme, spreadFits, SPREADS, summarize, THEMES, ty
 import {
   activePass, deleteHistory, markFreeUsed, pinLogin, testerNumbers, themeAccess, todayMessages, FREE_READINGS_PER_THEME,
   asEntry, deleteProfile, readingById, pollCode, startCode, tarotWipeStmts, endSession, finishReading, getProfile, history, isTester, journal, latest, newSession, parseProfile, redeemLogin, saveProfile,
-  seenCards, sessionConv, setNote, startReading, streak, todayRows, SESSION_DAYS, type JournalEntry, reportReading } from "./store";
+  seenCards, sessionConv, setNote, startReading, streak, todayRows, SESSION_DAYS, type JournalEntry, recentReadings, reportReading } from "./store";
 
 type Ctx = Context<{ Bindings: Env }>;
 export const COOKIE = "dd_tarot";
@@ -310,8 +310,9 @@ async function storyFor(c: Ctx, conv: number, id: number): Promise<{ text: strin
   const now = Date.now();
   const { ins } = await profileInsights(c, conv, now);
   const past = await history(c.env.DB, conv, e.id, now);
-  const ai = await aiStory(c.env, c.env.DB, conv, e, ins, past, now);
-  return ai ? { text: ai, by: "ai" } : { text: plainStory(e, ins, past), by: "rules" };
+  const recent = await recentReadings(c.env.DB, conv, e.id, now); // ticket 87: the reading remembers the last few
+  const ai = await aiStory(c.env, c.env.DB, conv, e, ins, past, now, recent);
+  return ai ? { text: ai, by: "ai" } : { text: plainStory(e, ins, past, recent), by: "rules" };
 }
 
 tarot.get("/api/story/:id", async (c) => {

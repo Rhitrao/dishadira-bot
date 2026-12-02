@@ -986,3 +986,9 @@ Rohit, 2 Dec 2026, 18:31, on the research doc "becoming the world's number 1 tar
 2. **Something feels wrong with this reading**: under each explanation; four reasons; says what sending shares. One report per reading (a new reason replaces it). The owner's Payments screen lists this month's reports: reason, cards, the explanation with the first name taken out; never the question. Removed with the tarot account.
 3. **A pause**: a fourth reading in one theme on one day first shows "Maybe let it settle" with "Back to my cards" and "Continue anyway".
 - Tests: tarotpolish.test.ts (trust).
+
+### Ticket 87: the reading remembers
+Same request. Branch tarot-memory (on top of ticket 86), CONTRACT v55, no migration.
+1. The explanation is given the person's last three finished readings of 14 days (date, daily or theme and question, cards); the assistant may connect one, lightly, "a pattern to notice, never a prediction".
+2. The plain words (assistant off or failed) say when a card returns: "The Star also came to you on 28 Nov…".
+- Tests: tarotpolish.test.ts (memory).
