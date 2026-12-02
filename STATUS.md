@@ -4,6 +4,10 @@ Updated: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the nu
 ## The number-1 list, tickets 86–91 (Rohit, 2 Dec 2026, 18:31 "Build all that you can", 18:32 "Assume the best where you need guidance")
 Each ticket is its own branch and PR **into main**, built on the one before (merge in order: #105 first). Never stacked bases again: #101–#104 merged into each other's branches and never reached main.
 
+## Ticket 89 (branch tarot-ritual, on top of ticket 88, CONTRACT v57, no migration)
+- images/tarot-web/bell.mp3 + shuffle.mp3 (made with ffmpeg); web.ts serves them; .mp3 added to wrangler Data rules, vitest.config.ts, modules.d.ts. page.ts: sound(), longBreath(), Sounds on/off.
+- **Checks**: typecheck clean; tarotpolish 15/15.
+
 ## Ticket 88 (branch tarot-billing, on top of ticket 87, CONTRACT v56, no migration)
 - subs.ts: subView gives `trouble` (retrying / stopped); tellHalted on subscription.halted. page.ts: troubleBox on home and the plan screen; reviewAsk (Android app, once).
 - **Checks**: typecheck clean; tarotpolish 14/14, tarotsubs 5/5.

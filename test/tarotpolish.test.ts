@@ -213,3 +213,18 @@ describe("billing trouble and the review ask (ticket 88)", () => {
     for (const words of ["function reviewAsk()", "play.google.com/store/apps/details?id=com.dishadira.tarot", "ddRate", "Object.keys(days).length < 3", "else if (fresh)"]) expect(APP_JS).toContain(words);
   });
 });
+
+// ---------- ticket 89: the ritual's sounds and a longer breath ----------
+describe("ritual (ticket 89)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  it("serves a soft bell and shuffle, plays them unless turned off, and offers a minute of breathing", async () => {
+    for (const f of ["bell.mp3", "shuffle.mp3"]) {
+      const r = await app.request(`${ORIGIN}/tarot/web/${f}`, {}, env());
+      expect(r.status).toBe(200);
+      expect(r.headers.get("Content-Type")).toBe("audio/mpeg");
+      expect((await r.arrayBuffer()).byteLength).toBeGreaterThan(3000);
+    }
+    for (const words of ['sound("shuffle")', 'sound("bell")', "Sounds: off", "ddSound", "function longBreath()", "Breathe with me for a minute", "Breath \" + i + \" of 5"]) expect(APP_JS).toContain(words);
+  });
+});
