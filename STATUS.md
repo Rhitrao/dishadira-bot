@@ -4,6 +4,10 @@ Updated: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the nu
 ## The number-1 list, tickets 86–91 (Rohit, 2 Dec 2026, 18:31 "Build all that you can", 18:32 "Assume the best where you need guidance")
 Each ticket is its own branch and PR **into main**, built on the one before (merge in order: #105 first). Never stacked bases again: #101–#104 merged into each other's branches and never reached main.
 
+## Ticket 90 (branch tarot-learn, on top of ticket 89, migration 0038_tarot_learn, CONTRACT v58)
+- store.ts learnProgress / learnAnswer (+ wipe); api.ts GET/POST /api/learn; page.ts LESSONS, showLearn, showLesson, showLearnCard, quiz, showCertificate; print CSS.
+- **Checks**: typecheck clean; tarotpolish 17/17.
+
 ## Ticket 89 (branch tarot-ritual, on top of ticket 88, CONTRACT v57, no migration)
 - images/tarot-web/bell.mp3 + shuffle.mp3 (made with ffmpeg); web.ts serves them; .mp3 added to wrangler Data rules, vitest.config.ts, modules.d.ts. page.ts: sound(), longBreath(), Sounds on/off.
 - **Checks**: typecheck clean; tarotpolish 15/15.

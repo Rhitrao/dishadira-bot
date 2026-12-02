@@ -395,7 +395,8 @@ export const tarotWipeStmts = (db: D1Database, convId: number): D1PreparedStatem
   db.prepare("DELETE FROM tarot_free WHERE conversation_id = ?1").bind(convId),
   db.prepare("DELETE FROM tarot_passes WHERE conversation_id = ?1").bind(convId),
   db.prepare("UPDATE tarot_subs SET cancel_reason = NULL WHERE conversation_id = ?1").bind(convId),
-  db.prepare("DELETE FROM tarot_reports WHERE conversation_id = ?1").bind(convId), // ticket 86 // ticket 83: the payment record stays, their words go
+  db.prepare("DELETE FROM tarot_reports WHERE conversation_id = ?1").bind(convId), // ticket 86
+  db.prepare("DELETE FROM tarot_learn WHERE conversation_id = ?1").bind(convId), // ticket 90 // ticket 83: the payment record stays, their words go
 ];
 
 // The daily wipe: everything of a person whose last reading is older than KEEP_DAYS, and expired logins and sessions.
@@ -435,4 +436,23 @@ export async function recentReadings(db: D1Database, convId: number, beforeId: n
     .bind(convId, beforeId, istDay(nowMs - 13 * 86_400_000), limit)
     .all<{ day: string; kind: "daily" | "spread"; theme: string | null; question: string | null; cards: string }>();
   return r.results.map((x) => ({ day: x.day, kind: x.kind, theme: x.theme, question: x.question, cards: JSON.parse(x.cards) as Drawn[] }));
+}
+
+// Ticket 90: "Learn the cards": spaced review. Right moves a card up a box (due again in 1, 3, 7, 14, then 30 days); wrong puts it back
+// in box 1, due today.
+const LEARN_GAP = [0, 1, 3, 7, 14, 30];
+export type LearnRow = { box: number; due: string };
+export async function learnProgress(db: D1Database, convId: number): Promise<Record<string, LearnRow>> {
+  const r = await db.prepare("SELECT card_id, box, due FROM tarot_learn WHERE conversation_id = ?1").bind(convId).all<{ card_id: string; box: number; due: string }>();
+  return Object.fromEntries(r.results.map((x) => [x.card_id, { box: x.box, due: x.due }]));
+}
+export async function learnAnswer(db: D1Database, convId: number, cardId: string, right: boolean, nowMs = Date.now()): Promise<LearnRow> {
+  const old = await db.prepare("SELECT box FROM tarot_learn WHERE conversation_id = ?1 AND card_id = ?2").bind(convId, cardId).first<{ box: number }>();
+  const box = right ? Math.min(5, (old?.box ?? 0) + 1) : 1;
+  const due = istDay(nowMs + (right ? LEARN_GAP[box] : 0) * 86_400_000);
+  await db
+    .prepare("INSERT INTO tarot_learn (conversation_id, card_id, box, due, updated_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (conversation_id, card_id) DO UPDATE SET box = excluded.box, due = excluded.due, updated_at = excluded.updated_at")
+    .bind(convId, cardId, box, due, new Date(nowMs).toISOString())
+    .run();
+  return { box, due };
 }

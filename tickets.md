@@ -1007,3 +1007,12 @@ Same request. Branch tarot-ritual (on top of ticket 88), CONTRACT v57, no migrat
 3. **Breathe with me for a minute**: on the breathing screen; five slow breaths (in 4, hold 2, out 6), "I'm ready" skips at any moment.
 4. .mp3 files are bundled as Data (wrangler.toml rule, vitest.config.ts, modules.d.ts), which also lets Amma's welcome.mp3 (ticket 82) be added later.
 - Tests: tarotpolish.test.ts (ritual).
+
+### Ticket 90: Learn the cards
+Same request (the research found learning is why the best-loved tarot app is loved). Branch tarot-learn (on top of ticket 89), migration 0038_tarot_learn, CONTRACT v58.
+1. **Lessons**: six: the great cards in three parts (8, 7, 7), Wands and Cups 1–10, Swords and Pentacles 1–10, the people cards (Page, Knight, Queen, King). Each: a short plain intro, the cards to tap and read, "Quiz me on these" (five).
+2. **Quiz**: the card's picture and four sets of words, one its own; the answer shows its meaning. GET/POST /tarot/api/learn; right moves a card up a box (due in 1, 3, 7, 14, 30 days), wrong back to box 1, due today.
+3. **Review**: "N cards to review today" on the Learn screen.
+4. **Certificate**: once every great card is in box 2 or more: the person's name, the date, "Print or save" (print shows only the certificate).
+5. Entry: "Learn the cards" above Your collection on home. No jargon ("great cards", "families", "people cards").
+- Tests: tarotpolish.test.ts (learn).

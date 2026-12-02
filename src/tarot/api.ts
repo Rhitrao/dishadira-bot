@@ -27,7 +27,7 @@ import { istDay } from "../slots";
 import { ART } from "./art";
 import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
-import { BY_ID } from "./deck";
+import { BY_ID, DECK } from "./deck";
 import { razorpay } from "../pay/razorpay";
 import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passes";
 import { cancelSub, checkSub, countEvent, saveCancelReason, startSub, SUB, subView } from "./subs";
@@ -39,7 +39,7 @@ import { cardView, isSpread, isTheme, spreadFits, SPREADS, summarize, THEMES, ty
 import {
   activePass, deleteHistory, markFreeUsed, pinLogin, testerNumbers, themeAccess, todayMessages, FREE_READINGS_PER_THEME,
   asEntry, deleteProfile, readingById, pollCode, startCode, tarotWipeStmts, endSession, finishReading, getProfile, history, isTester, journal, latest, newSession, parseProfile, redeemLogin, saveProfile,
-  seenCards, sessionConv, setNote, startReading, streak, todayRows, SESSION_DAYS, type JournalEntry, recentReadings, reportReading } from "./store";
+  seenCards, sessionConv, setNote, startReading, streak, todayRows, SESSION_DAYS, type JournalEntry, learnAnswer, learnProgress, recentReadings, reportReading } from "./store";
 
 type Ctx = Context<{ Bindings: Env }>;
 export const COOKIE = "dd_tarot";
@@ -415,6 +415,26 @@ tarot.post("/api/sub/cancel", async (c) => {
   const r = await cancelSub(c.env, conv);
   if (r === "error") return c.json({ error: "pay" }, 502);
   return c.json({ ok: true, sub: await subView(c.env.DB, conv) });
+});
+
+// Ticket 90: "Learn the cards": the whole card library (plain words, no art) and the person's own progress; one answer at a time.
+tarot.get("/api/learn", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  c.header("Cache-Control", "no-store");
+  return c.json({
+    ok: true,
+    today: istDay(Date.now()),
+    cards: DECK.map((d) => ({ id: d.id, name: d.name, suit: d.suit, rank: d.rank, keywords: d.up, meaning: d.meaning, reversed: d.reversed, ask: d.ask })),
+    progress: await learnProgress(c.env.DB, conv),
+  });
+});
+tarot.post("/api/learn", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const b = await body(c);
+  if (!b || typeof b.id !== "string" || !BY_ID.has(b.id) || typeof b.right !== "boolean") return c.json({ error: "bad" }, 400);
+  return c.json({ ok: true, row: await learnAnswer(c.env.DB, conv, b.id, b.right) });
 });
 
 // Ticket 86: "Something feels wrong with this reading": the person's own reading, one of four reasons.
