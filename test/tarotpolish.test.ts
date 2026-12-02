@@ -124,3 +124,32 @@ describe("polish everywhere (ticket 85)", () => {
     for (const banned of ["therapy", "therapist", "Angel Therapy", "Silva", "15+ years"]) expect(APP_JS.toLowerCase()).not.toContain(banned.toLowerCase());
   });
 });
+
+// ---------- ticket 86: promises, a reading that feels wrong, and a pause ----------
+import { reportReading } from "../src/tarot/store";
+import { tarotReports } from "../src/tarot/report";
+describe("trust (ticket 86)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  it("keeps a report on the person's own finished reading only, shows the team the explanation without the name, and forgets it with the account", async () => {
+    const p = await personIn();
+    const q = await personIn();
+    const add = async (conv: number, story: string) =>
+      (await w.db.prepare("INSERT INTO tarot_readings (conversation_id, day, kind, n, spread, deck, cards, question, story, created_at, done_at) VALUES (?1, '2026-12-02', 'spread', 1, 'love3', '[]', ?2, 'A private question', ?3, ?4, ?4)")
+        .bind(conv, JSON.stringify([{ id: "m17", r: false }, { id: "cups03", r: true }]), story, new Date().toISOString()).run()).meta.last_row_id as number;
+    const mine = await add(p.id, "Asha, the Star asks you to rest.");
+    const theirs = await add(q.id, "Someone else's reading.");
+    expect((await post("/tarot/api/report", { id: theirs, reason: "unkind" }, p.cookie)).status).toBe(400);
+    expect((await post("/tarot/api/report", { id: mine, reason: "rude" }, p.cookie)).status).toBe(400);
+    expect((await post("/tarot/api/report", { id: mine, reason: "predicted" }, p.cookie)).status).toBe(200);
+    expect(await reportReading(w.db, p.id, mine, "unkind")).toBe(true); // a change of mind replaces, never doubles
+    const r = await tarotReports(w.db, "2000-01-01T00:00:00.000Z", "2999-01-01T00:00:00.000Z");
+    expect(r).toEqual([{ at: expect.any(String), reason: "unkind", cards: "The Star, Three of Cups (upside down)", story: "…, the Star asks you to rest." }]);
+    expect(JSON.stringify(r)).not.toContain("private question");
+    await w.db.batch(tarotWipeStmts(w.db, p.id));
+    expect(await tarotReports(w.db, "2000-01-01T00:00:00.000Z", "2999-01-01T00:00:00.000Z")).toEqual([]);
+  });
+  it("states its promises for anyone, pauses (never blocks) a fourth reading in one theme on one day, and links both", () => {
+    for (const words of ["function showPromises()", "Our promises", "Reflection, never prediction", "no remedies, gemstones or pujas for sale", "#promises", "function showPause()", "Continue anyway", "tooMany(S.theme)", "Something feels wrong with this reading", "not your question"]) expect(APP_JS).toContain(words);
+  });
+});

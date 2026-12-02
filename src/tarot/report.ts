@@ -4,6 +4,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { istDay } from "../slots";
 import { planById, type PlanId } from "./passes";
+import { BY_ID } from "./deck";
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -81,4 +82,23 @@ export async function giftPass(db: D1Database, convId: number, planId: PlanId, b
     .bind(convId, plan.id, iso(start), endsAt, `member:${byMemberId}`, iso(nowMs))
     .run();
   return { endsAt };
+}
+
+// Ticket 86: readings people said feel wrong, this month: the reason, the cards and the explanation they were given (their first name taken
+// out; their question is never shown), so the team can fix how readings are written.
+export type TarotReport = { at: string; reason: string; cards: string; story: string | null };
+export async function tarotReports(db: D1Database, monthStart: string, monthEnd: string): Promise<TarotReport[]> {
+  const r = await db
+    .prepare(
+      `SELECT t.created_at AS at, t.reason, r.cards, r.story, p.name FROM tarot_reports t JOIN tarot_readings r ON r.id = t.reading_id
+       LEFT JOIN tarot_profiles p ON p.conversation_id = t.conversation_id WHERE t.created_at >= ?1 AND t.created_at < ?2 ORDER BY t.created_at DESC LIMIT 30`,
+    )
+    .bind(monthStart, monthEnd)
+    .all<{ at: string; reason: string; cards: string; story: string | null; name: string | null }>();
+  return r.results.map((x) => {
+    const first = (x.name ?? "").trim().split(/\s+/)[0];
+    const cards = (JSON.parse(x.cards) as { id: string; r: boolean }[]).map((d) => `${BY_ID.get(d.id)?.name ?? d.id}${d.r ? " (upside down)" : ""}`).join(", ");
+    const story = x.story && first.length > 1 ? x.story.split(first).join("…") : x.story;
+    return { at: x.at, reason: x.reason, cards, story };
+  });
 }

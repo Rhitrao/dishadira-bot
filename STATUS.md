@@ -1,6 +1,13 @@
 # STATUS
 Updated: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the number-1 research list)
 
+## The number-1 list, tickets 86–91 (Rohit, 2 Dec 2026, 18:31 "Build all that you can", 18:32 "Assume the best where you need guidance")
+Each ticket is its own branch and PR **into main**, built on the one before (merge in order: #105 first). Never stacked bases again: #101–#104 merged into each other's branches and never reached main.
+
+## Ticket 86 (branch tarot-trust, on top of tarot-to-main, migration 0037_tarot_reports, CONTRACT v54)
+- page.ts: showPromises (footer, /tarot#promises), reportLink under each explanation, showPause before a 4th same-theme reading a day. api.ts /api/report; store.ts reportReading (+ wipe); report.ts tarotReports; payments.ts lists them.
+- **Checks**: typecheck clean; tarotpolish 11/11, tarotconsole 4/4, tarothome 15/15.
+
 ## The polish list, tickets 82–85 (Rohit, 1 Dec 2026, 19:34: "get done with all the ones that are yours … assume the best for all of ammas & mine")
 Built on the tarot branches as tickets 75–78 (PRs #101–#104). Those PRs merged into each other's branches, not into main, while main took tickets 75–81 of the website work with migrations 0032–0035. So on 2 Dec they are renumbered 82–85, the migration is 0036_tarot_polish, and branch tarot-to-main brings them into main in one PR. Assumptions taken for Rohit's and Amma's decisions are listed under ticket 83 and in the hand-off.
 
