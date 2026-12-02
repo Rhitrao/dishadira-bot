@@ -12,7 +12,7 @@ import type { Env } from "./env";
 import { razorpay } from "./pay/razorpay";
 import { retryFailedRefund } from "./pay/refund";
 import { PLANS, planById } from "./tarot/passes";
-import { convByNumber, giftPass, tarotFunnel, tarotNumbers, tarotOrders } from "./tarot/report";
+import { convByNumber, giftPass, tarotFunnel, tarotNumbers, tarotOrders, tarotReports } from "./tarot/report";
 import { formatIstLang, iso } from "./slots";
 import { giftConsoleCopy, giftNumbers, unusedGifts } from "./gift";
 import { frontDoorOn } from "./frontdoor";
@@ -87,6 +87,9 @@ const en = {
   tarotRenewed: "Renewals paid",
   tarotCancelled: "Cancelled",
   tarotReasons: "Reasons given",
+  tarotReported: (n: number) => `Readings reported this month (${n})`,
+  reportWords: { unkind: "frightening or unkind", predicted: "predicted something", cards: "didn't fit the cards", other: "something else" } as Record<string, string>,
+  tarotReportNote: "Only the explanation they were given, never their question. Use these to improve how readings are written.",
   reasonWords: { price: "costs too much", unused: "didn't use it enough", fit: "readings didn't feel right", other: "something else" } as Record<string, string>,
   tarotPlan: (label: string) => `Tarot pass, ${label}`,
   giftTitle: "Give a tarot pass",
@@ -162,6 +165,9 @@ const hi: Words = {
   tarotRenewed: "रिन्यू हुए",
   tarotCancelled: "रद्द हुए",
   tarotReasons: "बताए गए कारण",
+  tarotReported: (n: number) => `इस महीने रिपोर्ट हुई रीडिंग (${n})`,
+  reportWords: { unkind: "डरावनी या रूखी", predicted: "भविष्यवाणी की", cards: "कार्ड से मेल नहीं", other: "कुछ और" },
+  tarotReportNote: "सिर्फ़ उन्हें दिया गया अर्थ, उनका सवाल कभी नहीं। इनसे रीडिंग लिखने का तरीक़ा सुधारिए।",
   reasonWords: { price: "बहुत महंगा", unused: "ज़्यादा इस्तेमाल नहीं किया", fit: "रीडिंग ठीक नहीं लगीं", other: "कुछ और" },
   tarotPlan: (label) => `टैरो पास, ${label}`,
   giftTitle: "टैरो पास दीजिए",
@@ -360,7 +366,7 @@ async function tarotSection(c: ConsoleCtx, ym: string, a: string, b: string, now
   const m = c.get("member");
   const w = W(m);
   const lang = m.locale;
-  const [n, orders, f] = await Promise.all([tarotNumbers(c.env.DB, a, b, now), tarotOrders(c.env.DB, a, b), tarotFunnel(c.env.DB, a, b)]);
+  const [n, orders, f, reports] = await Promise.all([tarotNumbers(c.env.DB, a, b, now), tarotOrders(c.env.DB, a, b), tarotFunnel(c.env.DB, a, b), tarotReports(c.env.DB, a, b)]);
   const stat = (k: string, v: string) => html`<div class="stat"><p class="k">${k}</p><p class="v">${v}</p></div>`;
   const label = (id: string) => (id === "sub30" ? (lang === "hi" ? "30 दिन, ऑटोपे" : "30 days, autopay") : planById(id)?.label ?? id); // ticket 74
   const list = orders.length
@@ -384,7 +390,12 @@ async function tarotSection(c: ConsoleCtx, ym: string, a: string, b: string, now
 <div class="stats">${stat(w.tarotShown, String(f.shown))}${stat(w.tarotStarted, String(f.started))}${stat(w.tarotRenewed, String(f.renewals))}${stat(w.tarotCancelled, String(f.cancelled))}</div>${
     Object.keys(f.reasons).length ? html`<p class="note">${w.tarotReasons}: ${Object.entries(f.reasons).map(([k, v]) => `${w.reasonWords[k] ?? k} ${v}`).join(" · ")}</p>` : ""
   }<p class="note">${w.tarotNote}</p>`;
-  return section(w.secTarot, html`${numbers}${list}${gift}`, orders.length);
+  const reported = reports.length
+    ? html`<div class="card"><h3>${w.tarotReported(reports.length)}</h3><p class="why">${w.tarotReportNote}</p>${reports.map(
+        (r) => html`<details class="fld"><summary>${whenText(r.at, lang)} · ${w.reportWords[r.reason] ?? r.reason} · ${r.cards}</summary><p class="why">${r.story ?? "—"}</p></details>`,
+      )}</div>`
+    : "";
+  return section(w.secTarot, html`${numbers}${reported}${list}${gift}`, orders.length);
 }
 
 // Ticket 79: gift calls sold and used this month, and every gift not used yet (expired ones first: the buyer may ask for a refund).

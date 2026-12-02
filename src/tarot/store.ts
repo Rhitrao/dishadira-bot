@@ -394,7 +394,8 @@ export const tarotWipeStmts = (db: D1Database, convId: number): D1PreparedStatem
   db.prepare("DELETE FROM tarot_messages WHERE conversation_id = ?1").bind(convId), // ticket 61
   db.prepare("DELETE FROM tarot_free WHERE conversation_id = ?1").bind(convId),
   db.prepare("DELETE FROM tarot_passes WHERE conversation_id = ?1").bind(convId),
-  db.prepare("UPDATE tarot_subs SET cancel_reason = NULL WHERE conversation_id = ?1").bind(convId), // ticket 83: the payment record stays, their words go
+  db.prepare("UPDATE tarot_subs SET cancel_reason = NULL WHERE conversation_id = ?1").bind(convId),
+  db.prepare("DELETE FROM tarot_reports WHERE conversation_id = ?1").bind(convId), // ticket 86 // ticket 83: the payment record stays, their words go
 ];
 
 // The daily wipe: everything of a person whose last reading is older than KEEP_DAYS, and expired logins and sessions.
@@ -414,4 +415,14 @@ export async function wipeOldTarot(db: D1Database, nowMs = Date.now()): Promise<
     db.prepare("DELETE FROM tarot_sessions WHERE expires_at < ?1").bind(iso(nowMs)),
     db.prepare("DELETE FROM tarot_logins WHERE expires_at < ?1").bind(iso(nowMs - 86_400_000)),
   ]);
+}
+
+// Ticket 86: a reading the person says feels wrong (one per reading; their own reading only).
+export const REPORT_REASONS = ["unkind", "predicted", "cards", "other"] as const;
+export async function reportReading(db: D1Database, convId: number, readingId: number, reason: string, nowMs = Date.now()): Promise<boolean> {
+  if (!(REPORT_REASONS as readonly string[]).includes(reason)) return false;
+  const own = await db.prepare("SELECT 1 FROM tarot_readings WHERE id = ?1 AND conversation_id = ?2 AND done_at IS NOT NULL").bind(readingId, convId).first();
+  if (!own) return false;
+  await db.prepare("INSERT INTO tarot_reports (conversation_id, reading_id, reason, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (reading_id) DO UPDATE SET reason = excluded.reason").bind(convId, readingId, reason, new Date(nowMs).toISOString()).run();
+  return true;
 }

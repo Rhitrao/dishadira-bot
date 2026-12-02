@@ -144,6 +144,7 @@ button.chip{font:inherit;font-size:.82rem;cursor:pointer}
 details.more{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.03)}details.more summary{cursor:pointer;color:var(--gold2)}details.more[open] summary{margin-bottom:12px}details.more .field{margin-top:12px}
 .reasons{display:flex;flex-direction:column;gap:8px;margin:12px 0}.reasons button.on{border-color:var(--gold);background:rgba(217,181,108,.14)}
 .nudge{border-color:var(--gold);background:linear-gradient(160deg,rgba(217,181,108,.12),rgba(233,167,160,.06))}
+ol.promises{padding-left:1.3rem;margin:14px 0;display:flex;flex-direction:column;gap:10px}ol.promises li{line-height:1.5}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
@@ -300,7 +301,9 @@ function header() {
 }
 function footer() {
   return el("div", { class: "note" }, [el("p", { text: "A reflection tool for calm moments. Not advice or prediction." }),
-    el("button", { class: "again", style: "margin:6px auto 0", type: "button", text: "About Disha Dira Tarot", on: { click: showAbout } })]);
+    el("div", { style: "display:flex;gap:14px;justify-content:center;flex-wrap:wrap" }, [
+      el("button", { class: "again", style: "margin:6px 0 0", type: "button", text: "About Disha Dira Tarot", on: { click: showAbout } }),
+      el("button", { class: "again", style: "margin:6px 0 0", type: "button", text: "Our promises", on: { click: showPromises } })])]);
 }
 // Ticket 85: what this is and is not, who is behind it, the rules it keeps, your data, and how to reach a person.
 function showAbout() {
@@ -909,6 +912,7 @@ function questionText() { return S.own || (S.qi !== null ? S.data.themes[S.theme
 
 // The ritual: breathe, shuffle, cut, choose, turn over.
 function ritual() {
+  if (S.kind === "spread" && S.pauseOk !== S.theme && tooMany(S.theme)) return showPause();
   clear(); S.picks = []; S.stage = null;
   var s = el("div", { class: "stage" });
   var b = el("div", { class: "breath", "aria-hidden": "true" });
@@ -1063,6 +1067,7 @@ function storyBox(r) {
     if (!s.text) { body.innerHTML = ""; body.appendChild(el("p", { class: "muted", text: "Please read the cards below." })); return; }
     text = s.text; body.innerHTML = "";
     s.text.split(/\n\n+/).forEach(function (para) { body.appendChild(el("p", { text: para })); });
+    body.appendChild(reportLink(r));
     btn.removeAttribute("disabled");
     VOICE.server = !!s.voice;
     if (VOICE.server) voicePart(r.id, 0).catch(function () {});
@@ -1078,6 +1083,63 @@ function storyBox(r) {
     playParts(r.id, run, done, function () { phoneVoice(text, done, label); });
   });
   return box;
+}
+// Ticket 86: "Something feels wrong with this reading": four reasons, said plainly what sending shares, one tap.
+function reportLink(r) {
+  var wrap = el("div", { class: "small" });
+  var open = el("button", { class: "again", type: "button", style: "margin:8px 0 0;padding:0;background:none;border:0;color:var(--muted);text-decoration:underline", text: "Something feels wrong with this reading", on: { click: function () {
+    wrap.innerHTML = "";
+    wrap.appendChild(el("p", { class: "muted", text: "Thank you for telling us. What felt wrong? Sending this shares this explanation (not your question) with our team, so we can fix how readings are written." }));
+    var list = el("div", { class: "reasons list" });
+    [["unkind", "It felt frightening or unkind"], ["predicted", "It predicted something"], ["cards", "It didn't fit the cards"], ["other", "Something else"]].forEach(function (o) {
+      list.appendChild(el("button", { type: "button", text: o[1], on: { click: function () {
+        api("report", { id: r.id, reason: o[0] }).then(function (x) { wrap.innerHTML = ""; wrap.appendChild(el("p", { class: "muted", text: x.ok ? "Sent. Thank you; we read every one." : "That didn't send. Please try again." })); })
+          .catch(function () { toast("No connection. Please try again."); });
+      } } }));
+    });
+    wrap.appendChild(list);
+  } } });
+  wrap.appendChild(open);
+  return wrap;
+}
+// Ticket 86: our promises, in plain words, for anyone (no login needed; also at /tarot#promises).
+function showPromises() {
+  clear(); document.body.classList.remove("dawn");
+  app.appendChild(bar(S.data && S.data.in ? "Home" : "Back", function () { if (S.data && S.data.in) showHome(); else showLogin(false); }, "Our promises"));
+  app.appendChild(el("h1", { text: "Our promises" }));
+  app.appendChild(el("p", { class: "muted", text: "A mirror, not a crystal ball. Here is what that means, and what you can hold us to." }));
+  app.appendChild(el("ol", { class: "promises" }, [
+    el("li", { text: "Today's card and today's messages are free, always." }),
+    el("li", { text: "Reflection, never prediction. We never tell you about health, death, pregnancy, exams, court cases or exact dates, or whether someone will come back." }),
+    el("li", { text: "No fear. No talk of curses, black magic or the evil eye, and no remedies, gemstones or pujas for sale. Ever." }),
+    el("li", { text: "One plan, one price, said plainly before you pay. Cancel here in one tap, and we remind you before every renewal." }),
+    el("li", { text: "Changed your mind within 3 days of your first payment? Message us for a full refund." }),
+    el("li", { text: "Your details are yours: never sold, never used for adverts, deleted in one tap whenever you like." }),
+    el("li", { text: "Written in the method of a real karmic coach, and a person reads every reading you tell us felt wrong." }),
+    el("li", { text: "A person to talk to: message us on WhatsApp, Monday to Saturday; we reply within one working day." }),
+  ]));
+  app.appendChild(el("p", { class: "small muted", text: "If you are in crisis or thinking of harming yourself, please call Tele-MANAS on 14416 (free, any time), or 112 in an emergency." }));
+  app.appendChild(el("div", { class: "actions" }, [el("a", { class: "btn ghost", href: waLink("Hello, a question about your promises"), rel: "noopener", text: "Message us on WhatsApp" })]));
+}
+// Ticket 86: after three readings in one theme on one day, a gentle pause before a fourth. It never blocks: "Continue anyway" goes on.
+function tooMany(theme) {
+  var d = S.data, n = 0; if (!d || !d.journal) return false;
+  d.journal.forEach(function (j) { if (j.day === d.day && j.kind === "spread" && j.theme === theme) n++; });
+  return n >= 3;
+}
+function showPause() {
+  clear(); document.body.classList.remove("dawn");
+  var t = S.data.themes[S.theme];
+  app.appendChild(el("div", { class: "stage" }, [
+    el("div", { class: "breath", "aria-hidden": "true" }),
+    el("h2", { text: "Maybe let it settle" }),
+    el("p", { text: "You have asked about " + t.label + " three times today. When something weighs on us, more cards rarely make it lighter. Take a breath, sit with what came up, and come back tomorrow." }),
+    el("p", { class: "muted small", text: "If it feels heavy, talking it through with someone you trust can help more than another reading." }),
+    el("div", { class: "actions" }, [
+      el("button", { class: "btn", type: "button", text: "Back to my cards", on: { click: showHome } }),
+      el("button", { class: "btn ghost", type: "button", text: "Continue anyway", on: { click: function () { S.pauseOk = S.theme; ritual(); } } }),
+    ]),
+  ]));
 }
 // The phone's own voice: a female English voice if the phone has one (Indian English first), slow and soft.
 function phoneVoice(text, done, label) {
@@ -1243,5 +1305,5 @@ function load(quiet, paid) {
 var PAID = (/[?&]paid=(tp_[a-z0-9]{16})/.exec(location.search) || [])[1] || null;
 if (location.search) history.replaceState(null, "", "/tarot" + (/link=old/.test(location.search) ? "?link=old" : ""));
 try { if (localStorage.getItem("ddBig") === "1") document.documentElement.classList.add("big"); } catch (e) {}
-stars(); load(false, PAID);
+stars(); var first = load(false, PAID); if (location.hash === "#promises" && first && first.then) first.then(showPromises); // ticket 86: a link straight to the promises
 })();`;

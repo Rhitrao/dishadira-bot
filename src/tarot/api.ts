@@ -39,8 +39,7 @@ import { cardView, isSpread, isTheme, spreadFits, SPREADS, summarize, THEMES, ty
 import {
   activePass, deleteHistory, markFreeUsed, pinLogin, testerNumbers, themeAccess, todayMessages, FREE_READINGS_PER_THEME,
   asEntry, deleteProfile, readingById, pollCode, startCode, tarotWipeStmts, endSession, finishReading, getProfile, history, isTester, journal, latest, newSession, parseProfile, redeemLogin, saveProfile,
-  seenCards, sessionConv, setNote, startReading, streak, todayRows, SESSION_DAYS, type JournalEntry,
-} from "./store";
+  seenCards, sessionConv, setNote, startReading, streak, todayRows, SESSION_DAYS, type JournalEntry, reportReading } from "./store";
 
 type Ctx = Context<{ Bindings: Env }>;
 export const COOKIE = "dd_tarot";
@@ -415,6 +414,15 @@ tarot.post("/api/sub/cancel", async (c) => {
   const r = await cancelSub(c.env, conv);
   if (r === "error") return c.json({ error: "pay" }, 502);
   return c.json({ ok: true, sub: await subView(c.env.DB, conv) });
+});
+
+// Ticket 86: "Something feels wrong with this reading": the person's own reading, one of four reasons.
+tarot.post("/api/report", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const b = await body(c);
+  if (!b || typeof b.id !== "number" || typeof b.reason !== "string" || !(await reportReading(c.env.DB, conv, b.id, b.reason))) return c.json({ error: "bad" }, 400);
+  return c.json({ ok: true });
 });
 
 // Ticket 83: why someone cancelled (optional, after cancelling), and the plan having been shown (a count per day, nothing about who).

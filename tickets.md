@@ -979,3 +979,10 @@ Same request (polish list). Branch tarot-polish (on top of ticket 84), CONTRACT 
 3. **When the page fails**: Reload, and "Still stuck? Message us on WhatsApp".
 4. **Wording**: "See the plan" and "With the plan" on a used theme (no more "passes").
 - Not in this ticket: Hindi screens and readings (needs Amma's or a native speaker's review of tone before it goes out).
+
+### Ticket 86: our promises, a reading that feels wrong, and a pause
+Rohit, 2 Dec 2026, 18:31, on the research doc "becoming the world's number 1 tarot app": "Build all that you can", and 18:32: "Assume the best where you need guidance, you are the expert". Branch tarot-trust (on top of tarot-to-main, #105), migration 0037_tarot_reports, CONTRACT v54.
+1. **Our promises**: eight plain promises and Tele-MANAS, from every footer and at /tarot#promises without logging in.
+2. **Something feels wrong with this reading**: under each explanation; four reasons; says what sending shares. One report per reading (a new reason replaces it). The owner's Payments screen lists this month's reports: reason, cards, the explanation with the first name taken out; never the question. Removed with the tarot account.
+3. **A pause**: a fourth reading in one theme on one day first shows "Maybe let it settle" with "Back to my cards" and "Continue anyway".
+- Tests: tarotpolish.test.ts (trust).
