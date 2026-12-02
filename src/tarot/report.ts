@@ -31,6 +31,22 @@ export async function tarotNumbers(db: D1Database, monthStart: string, monthEnd:
   return { playersWeek: players?.n ?? 0, readingsToday: today?.n ?? 0, activePasses: active?.n ?? 0, passesSold: sold?.n ?? 0, paidPaise: sold?.paise ?? 0 };
 }
 
+// Ticket 83: the plan's month, as counts: how often it was shown, plans started (first payment made), renewals paid, cancellations,
+// and the reasons people chose to give (counted by choice; their own words are not shown here).
+export type TarotFunnel = { shown: number; started: number; renewals: number; cancelled: number; reasons: Record<string, number> };
+export async function tarotFunnel(db: D1Database, monthStart: string, monthEnd: string): Promise<TarotFunnel> {
+  const d0 = istDay(Date.parse(monthStart)), d1 = istDay(Date.parse(monthEnd));
+  const [shown, started, renewals, cancels] = await Promise.all([
+    db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM tarot_events WHERE day >= ?1 AND day < ?2").bind(d0, d1).first<{ n: number }>(),
+    db.prepare("SELECT COUNT(*) AS n FROM tarot_subs WHERE paid_count >= 1 AND created_at >= ?1 AND created_at < ?2").bind(monthStart, monthEnd).first<{ n: number }>(),
+    db.prepare("SELECT COUNT(*) AS n FROM tarot_orders WHERE plan = 'sub30' AND state = 'PAID' AND link_id NOT LIKE '%#1' AND created_at >= ?1 AND created_at < ?2").bind(monthStart, monthEnd).first<{ n: number }>(),
+    db.prepare("SELECT cancel_reason AS r FROM tarot_subs WHERE cancelled_at >= ?1 AND cancelled_at < ?2").bind(monthStart, monthEnd).all<{ r: string | null }>(),
+  ]);
+  const reasons: Record<string, number> = {};
+  for (const c of cancels.results) if (c.r) reasons[c.r.split(":")[0]] = (reasons[c.r.split(":")[0]] ?? 0) + 1;
+  return { shown: shown?.n ?? 0, started: started?.n ?? 0, renewals: renewals?.n ?? 0, cancelled: cancels.results.length, reasons };
+}
+
 export type TarotOrderRow = { id: number; plan: string; amount: number; at: string; paymentId: string | null; convId: number; name: string | null; waId: string | null };
 export async function tarotOrders(db: D1Database, monthStart: string, monthEnd: string): Promise<TarotOrderRow[]> {
   const r = await db

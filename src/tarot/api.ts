@@ -27,9 +27,10 @@ import { istDay } from "../slots";
 import { ART } from "./art";
 import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
+import { BY_ID } from "./deck";
 import { razorpay } from "../pay/razorpay";
 import { buyPass, checkOrder, fromApp, passesOn, planById, PLANS } from "./passes";
-import { cancelSub, checkSub, startSub, SUB, subView } from "./subs";
+import { cancelSub, checkSub, countEvent, saveCancelReason, startSub, SUB, subView } from "./subs";
 import { botAudit, detectSafety } from "../safety";
 import { classifyWithoutAI, readingSafety } from "../gate";
 import { insights, personalLines, type Insights } from "./profile";
@@ -61,7 +62,7 @@ const waDigits = () => config.businessNumber.replace(/\D/g, "");
 
 tarot.get("/", (c) => {
   c.header("Cache-Control", "no-store");
-  return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin));
+  return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin, Object.hasOwn(WEB_FILES, "welcome.mp3")));
 });
 
 tarot.get("/app.js", () => new Response(APP_JS, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } }));
@@ -79,7 +80,7 @@ tarot.get("/web/:file", (c) => {
   if (c.req.param("file") === "silence.mp3") return new Response(SILENCE_MP3, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=604800" } }); // ticket 72
   const body = Object.hasOwn(WEB_FILES, c.req.param("file") ?? "") ? WEB_FILES[c.req.param("file")!] : undefined;
   if (!body) return c.text("Not found", 404);
-  return new Response(body, { headers: { "Content-Type": c.req.param("file")!.endsWith(".jpg") ? "image/jpeg" : c.req.param("file")!.endsWith(".webp") ? "image/webp" : "image/png", "Cache-Control": "public, max-age=604800" } });
+  return new Response(body, { headers: { "Content-Type": c.req.param("file")!.endsWith(".mp3") ? "audio/mpeg" : c.req.param("file")!.endsWith(".jpg") ? "image/jpeg" : c.req.param("file")!.endsWith(".webp") ? "image/webp" : "image/png", "Cache-Control": "public, max-age=604800" } });
 });
 
 tarot.get("/fonts/:file", (c) => {
@@ -178,6 +179,7 @@ tarot.get("/api/state", async (c) => {
     // Ticket 74: the one plan on sale (₹111 every 30 days, autopay until cancelled) and where this person stands with it.
     plan: { on: passesOn(c.env) && !fromApp(c.req.header("User-Agent")), rupees: SUB.paise / 100, days: SUB.days },
     sub: await subView(c.env.DB, conv, now),
+    planReadings: await planReadings(c.env.DB, conv), // ticket 84: readings since the plan began, for "your month" on the plan screen
     messages: Object.fromEntries(Object.entries(msgs).map(([th, d]) => [th, cardView(d, th as ThemeId)])),
     day: istDay(now),
     profile,
@@ -189,6 +191,22 @@ tarot.get("/api/state", async (c) => {
     themes: themesView(),
   });
 });
+
+// Ticket 84: a card from the person's collection, opened: only a card they have already drawn.
+tarot.get("/api/card/:id", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const id = c.req.param("id");
+  const card = BY_ID.get(id);
+  if (!card || !(await c.env.DB.prepare("SELECT 1 FROM tarot_seen WHERE conversation_id = ?1 AND card_id = ?2").bind(conv, id).first())) return c.json({ error: "none" }, 404);
+  return c.json({ ok: true, card: { id: card.id, name: card.name, keywords: card.up, meaning: card.meaning, reversed: card.reversed, ask: card.ask } });
+});
+async function planReadings(db: D1Database, conv: number): Promise<number | null> {
+  const s = await db.prepare("SELECT created_at FROM tarot_subs WHERE conversation_id = ?1 AND paid_count >= 1 ORDER BY id DESC LIMIT 1").bind(conv).first<{ created_at: string }>();
+  if (!s) return null;
+  const r = await db.prepare("SELECT COUNT(*) AS n FROM tarot_readings WHERE conversation_id = ?1 AND done_at IS NOT NULL AND done_at >= ?2").bind(conv, s.created_at).first<{ n: number }>();
+  return r?.n ?? 0;
+}
 
 tarot.post("/api/profile", async (c) => {
   const conv = await who(c);
@@ -397,6 +415,23 @@ tarot.post("/api/sub/cancel", async (c) => {
   const r = await cancelSub(c.env, conv);
   if (r === "error") return c.json({ error: "pay" }, 502);
   return c.json({ ok: true, sub: await subView(c.env.DB, conv) });
+});
+
+// Ticket 83: why someone cancelled (optional, after cancelling), and the plan having been shown (a count per day, nothing about who).
+tarot.post("/api/sub/reason", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const b = await body(c);
+  if (!b || typeof b.reason !== "string") return c.json({ error: "bad" }, 400);
+  const ok = await saveCancelReason(c.env.DB, conv, b.reason, typeof b.words === "string" ? b.words : "");
+  return ok ? c.json({ ok: true }) : c.json({ error: "bad" }, 400);
+});
+tarot.post("/api/seen", async (c) => {
+  const conv = await who(c);
+  if (conv === null) return c.json({ error: "login" }, 401);
+  const b = await body(c);
+  if (!b || typeof b.what !== "string" || !(await countEvent(c.env.DB, b.what))) return c.json({ error: "bad" }, 400);
+  return c.json({ ok: true });
 });
 
 // Ticket 62: buying a pass (website only) and checking it after Razorpay sends the payer back. Ticket 74: no longer offered on the page.

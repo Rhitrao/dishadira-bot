@@ -1,0 +1,126 @@
+// Tickets 82–85: the polish list (Rohit, 1 Dec 2026, 19:34: "get done with all the ones that are yours"). The first touch and the first
+// reading, the ask at the right moment, the first week and day 30, and calm pieces everywhere. Synthetic data only.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import app from "../src/index";
+import { linkCode, saveProfile, tarotWipeStmts } from "../src/tarot/store";
+import { remindRenewals } from "../src/tarot/subs";
+import { tarotFunnel } from "../src/tarot/report";
+import { rzpHeaders, subEvent } from "./razorpay";
+import { Wa } from "./wa";
+import { APP_JS, pageHtml } from "../src/tarot/page";
+import { plainStory } from "../src/tarot/story";
+import type { Insights } from "../src/tarot/profile";
+
+describe("first touch and first reading (ticket 82)", () => {
+  it("opens with a face and one plain line, asks only name and birth date first, then goes straight to the first card", () => {
+    for (const words of ["A quiet minute with the cards, just for you", "lotus big", "Add birth time and place (optional, makes it more exact)", "See my first card", "function firstCard()", "beginDaily()"]) expect(APP_JS).toContain(words);
+    expect(APP_JS).not.toContain("See my path");
+  });
+  it("offers the reader's recorded welcome only once the recording is in the Worker", () => {
+    expect(pageHtml("910000000000")).toContain('data-welcome=""');
+    expect(pageHtml("910000000000", false, "", true)).toContain('data-welcome="1"');
+    expect(APP_JS).toContain("/tarot/web/welcome.mp3");
+  });
+  it("speaks to the person by name from the first words", () => {
+    const e = { id: 1, kind: "daily", spread: "daily", theme: null, question: "", day: "2026-12-01", cards: [{ id: "cups03", r: false }], note: null } as never;
+    expect(plainStory(e, { firstName: "Asha" } as Insights, [])).toMatch(/^Asha, here is your card for today/);
+    expect(plainStory(e, null, [])).toMatch(/^Here is your card for today/);
+  });
+});
+
+// ---------- ticket 83: the ask at the right moment ----------
+
+vi.setConfig({ testTimeout: 120_000 });
+const w = new Wa();
+const ORIGIN = "https://bot.example.test";
+const env = () => ({ ...(w.env() as object), TAROT_GAME: "true", TAROT_PASSES: "true", PUBLIC_URL: ORIGIN }) as never;
+const post = (path: string, body: unknown, cookie = "") =>
+  app.request(`${ORIGIN}${path}`, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json", Origin: ORIGIN, ...(cookie ? { Cookie: cookie } : {}) } }, env());
+async function personIn(): Promise<{ id: number; cookie: string }> {
+  const id = (await w.db.prepare("INSERT INTO conversations (wa_id) VALUES (?1)").bind(w.newPhone()).run()).meta.last_row_id;
+  const r = (await (await post("/tarot/api/code/start", {})).json()) as { code: string; secret: string };
+  await linkCode(w.db, r.code, id);
+  const cookie = (await post("/tarot/api/code/poll", { code: r.code, secret: r.secret })).headers.get("Set-Cookie")!.split(";")[0];
+  await saveProfile(w.db, id, { name: "Asha", dob: "1990-05-15", birthTime: null, tzMinutes: 330, birthPlace: null });
+  return { id, cookie };
+}
+async function paying(): Promise<{ id: number; cookie: string; sub: string; end: number }> {
+  const p = await personIn();
+  const url = ((await (await post("/tarot/api/sub/start", {}, p.cookie)).json()) as { url: string }).url;
+  const sub = url.split("/").pop()!;
+  const end = Math.floor(Date.now() / 1000) + 2 * 86_400; // renews in two days
+  const raw = JSON.stringify(subEvent("subscription.charged", sub, { paidCount: 1, currentEnd: end }));
+  await app.request(`${ORIGIN}/pay/razorpay/webhook`, { method: "POST", body: raw, headers: { "Content-Type": "application/json", ...(await rzpHeaders(raw)) } }, env());
+  return { ...p, sub, end };
+}
+
+describe("the ask (ticket 83)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  it("shows the plan only after a finished free reading, once a day, with outcomes first, plain terms and an equal Not now", () => {
+    for (const words of ["function planNudge(r)", "showReading(reading, true)", "Would you like to keep going?", "What you get", "The terms, plainly", "Not now", "within one working day", "Within 3 days of your first payment, message us for a full refund", "Welcome in", "Manage or cancel"]) expect(APP_JS).toContain(words);
+    for (const banned of ["Offer ends", "Only today", "Hurry", "Are you sure you want to lose", "No, I don't"]) expect(APP_JS).not.toContain(banned);
+  });
+  it("counts the plan being shown, takes an optional reason after cancelling, and shows both to the owner as counts", async () => {
+    const p = await paying();
+    expect((await post("/tarot/api/seen", { what: "plan_card" }, p.cookie)).status).toBe(200);
+    expect((await post("/tarot/api/seen", { what: "plan_screen" }, p.cookie)).status).toBe(200);
+    expect((await post("/tarot/api/seen", { what: "anything" }, p.cookie)).status).toBe(400);
+    expect((await post("/tarot/api/sub/reason", { reason: "price" }, p.cookie)).status).toBe(400); // not cancelled yet
+    expect((await post("/tarot/api/sub/cancel", {}, p.cookie)).status).toBe(200);
+    expect((await post("/tarot/api/sub/reason", { reason: "nonsense" }, p.cookie)).status).toBe(400);
+    expect((await post("/tarot/api/sub/reason", { reason: "unused", words: "  Busy\nmonth  " }, p.cookie)).status).toBe(200);
+    expect(await w.db.prepare("SELECT cancel_reason AS r FROM tarot_subs WHERE conversation_id = ?1").bind(p.id).first()).toEqual({ r: "unused: Busy month" });
+    const f = await tarotFunnel(w.db, "2000-01-01T00:00:00.000Z", "2999-01-01T00:00:00.000Z");
+    expect(f).toEqual({ shown: 2, started: 1, renewals: 0, cancelled: 1, reasons: { unused: 1 } });
+    await w.db.batch(tarotWipeStmts(w.db, p.id));
+    expect(await w.db.prepare("SELECT cancel_reason AS r FROM tarot_subs WHERE conversation_id = ?1").bind(p.id).first()).toEqual({ r: null });
+  });
+  it("sends a calm renewal note three days ahead, once, inside the 24-hour window only", async () => {
+    const a = await paying();
+    const b = await paying();
+    await w.db.prepare("UPDATE conversations SET last_user_at = ?2, locale = 'en' WHERE id = ?1").bind(a.id, new Date().toISOString()).run();
+    await w.db.prepare("UPDATE conversations SET last_user_at = ?2 WHERE id = ?1").bind(b.id, new Date(Date.now() - 25 * 3_600_000).toISOString()).run();
+    const before = w.sent().length;
+    expect(await remindRenewals(env())).toBe(1);
+    const note = w.texts().slice(before).join("\n");
+    expect(note).toContain("renews on");
+    expect(note).toContain("₹111");
+    expect(note).toContain("Cancel autopay");
+    expect(note).toContain(`${ORIGIN}/tarot`);
+    expect(await remindRenewals(env())).toBe(0); // once per cycle
+  });
+});
+
+// ---------- ticket 84: the first week ----------
+describe("the first week (ticket 84)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  it("opens a card from the collection only when the person has drawn it", async () => {
+    const p = await personIn();
+    const get = (path: string) => app.request(`${ORIGIN}${path}`, { headers: { Cookie: p.cookie } }, env());
+    expect((await get("/tarot/api/card/cups03")).status).toBe(404);
+    await w.db.prepare("INSERT INTO tarot_seen (conversation_id, card_id, first_at) VALUES (?1, 'cups03', ?2)").bind(p.id, new Date().toISOString()).run();
+    const r = (await (await get("/tarot/api/card/cups03")).json()) as { card: Record<string, unknown> };
+    expect(r.card).toMatchObject({ id: "cups03", name: "Three of Cups" });
+    expect((await get("/tarot/api/card/nope")).status).toBe(404);
+    expect((await app.request(`${ORIGIN}/tarot/api/card/cups03`, {}, env())).status).toBe(401);
+  });
+  it("counts readings since the plan began, and names the week's pattern without predicting", async () => {
+    const p = await paying();
+    const s = (await (await app.request(`${ORIGIN}/tarot/api/state`, { headers: { Cookie: p.cookie } }, env())).json()) as { planReadings: number | null };
+    expect(s.planReadings).toBe(0);
+    const q = await personIn();
+    const t = (await (await app.request(`${ORIGIN}/tarot/api/state`, { headers: { Cookie: q.cookie } }, env())).json()) as { planReadings: number | null };
+    expect(t.planReadings).toBe(null);
+    for (const words of ["Your week in cards", "A pattern to notice, not a prediction", "function showCard(id)", "Since your plan began: "]) expect(APP_JS).toContain(words);
+  });
+});
+
+// ---------- ticket 85: calm pieces everywhere ----------
+describe("polish everywhere (ticket 85)", () => {
+  it("has an About screen with the rules in plain words, larger text, and a person to reach when the page fails", () => {
+    for (const words of ["function showAbout()", "What it will never do", "dishadirahealing@gmail.com", "Tele-MANAS on 14416", "Larger text: on", "html.big", "Still stuck? Message us on WhatsApp"]) expect(APP_JS + pageHtml("910000000000")).toContain(words);
+    for (const banned of ["therapy", "therapist", "Angel Therapy", "Silva", "15+ years"]) expect(APP_JS.toLowerCase()).not.toContain(banned.toLowerCase());
+  });
+});
