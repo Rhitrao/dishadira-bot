@@ -849,8 +849,13 @@ function showProfileForm(p) {
       big = !big; document.documentElement.classList.toggle("big", big); try { if (big) localStorage.setItem("ddBig", "1"); else localStorage.removeItem("ddBig"); } catch (e) {}
       bigBtn.textContent = big ? "Larger text: on" : "Larger text: off"; bigBtn.setAttribute("aria-pressed", big ? "true" : "false");
     } } });
+    // Ticket 89: the ritual's sounds, on or off, remembered on this phone.
+    var sndBtn = el("button", { class: "btn ghost", type: "button", "aria-pressed": SOUND_ON ? "true" : "false", text: SOUND_ON ? "Sounds: on" : "Sounds: off", on: { click: function () {
+      SOUND_ON = !SOUND_ON; try { localStorage.setItem("ddSound", SOUND_ON ? "on" : "off"); } catch (e) {}
+      sndBtn.textContent = SOUND_ON ? "Sounds: on" : "Sounds: off"; sndBtn.setAttribute("aria-pressed", SOUND_ON ? "true" : "false"); if (SOUND_ON) sound("bell");
+    } } });
     app.appendChild(el("h3", { class: "section", text: "Reading comfort" }));
-    app.appendChild(el("div", { class: "actions" }, [bigBtn]));
+    app.appendChild(el("div", { class: "actions" }, [bigBtn, sndBtn]));
     app.appendChild(el("h3", { class: "section", text: "Your data" }));
     var del = twoTap("Delete my account", S.data && S.data.sub && S.data.sub.state === "running" ? "Tap again: this also cancels your plan" : S.data && S.data.pass ? "Tap again: this also ends your pass" : "Tap again to delete everything", function () {
       api("account/delete", {}).then(function () { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} S.data = null; showLogin(false); toast("Your account and readings are deleted."); });
@@ -947,12 +952,38 @@ function ritual() {
   var t = el("p", { class: "serif", style: "font-size:1.4rem", text: "Breathe in slowly…" });
   var q = S.kind === "spread" ? el("p", { class: "muted", text: questionText() }) : el("p", { class: "muted", text: "Hold your day in mind." });
   var skip = el("button", { class: "btn ghost", text: "I'm ready", on: { click: shuffleStep } });
-  s.appendChild(b); s.appendChild(t); s.appendChild(q); s.appendChild(skip); app.appendChild(s);
+  var longer = el("button", { class: "again", type: "button", text: "Breathe with me for a minute", on: { click: function () { done = true; longBreath(); } } });
+  s.appendChild(b); s.appendChild(t); s.appendChild(q); s.appendChild(skip); s.appendChild(longer); app.appendChild(s);
   var done = false; skip.addEventListener("click", function () { done = true; });
   wait(3000).then(function () { if (!done) t.textContent = "…and out."; return wait(3000); }).then(function () { if (!done) shuffleStep(); });
 }
+// Ticket 89: soft sounds for the ritual (a shuffle, a bell as each card turns), on unless turned off in Your details; quiet if the phone
+// will not play them.
+var SOUND_ON = true; try { SOUND_ON = localStorage.getItem("ddSound") !== "off"; } catch (e) {}
+function sound(name) {
+  if (!SOUND_ON) return;
+  try { var a = new Audio("/tarot/web/" + name + ".mp3"); a.volume = 0.5; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+}
+// Ticket 89: an optional minute of slow breathing before the cards (in for 4, hold for 2, out for 6, five times), skippable at any moment.
+function longBreath() {
+  clear(); S.stage = "breath";
+  var s = el("div", { class: "stage" });
+  var b = el("div", { class: "breath", "aria-hidden": "true" });
+  var t = el("p", { class: "serif", style: "font-size:1.5rem", "aria-live": "polite", text: "Settle in. Let your shoulders drop." });
+  var n = el("p", { class: "muted small", text: "" });
+  var skip = el("button", { class: "btn ghost", text: "I'm ready", on: { click: function () { stop = true; shuffleStep(); } } });
+  s.appendChild(b); s.appendChild(t); s.appendChild(n); s.appendChild(skip); app.appendChild(s);
+  var stop = false, p = wait(2500);
+  [1, 2, 3, 4, 5].forEach(function (i) {
+    p = p.then(function () { if (stop) return; n.textContent = "Breath " + i + " of 5"; t.textContent = "Breathe in…"; return wait(4000); })
+      .then(function () { if (stop) return; t.textContent = "Hold…"; return wait(2000); })
+      .then(function () { if (stop) return; t.textContent = "And slowly out…"; return wait(6000); });
+  });
+  p.then(function () { if (!stop && S.stage === "breath") shuffleStep(); });
+}
 function shuffleStep() {
   if (S.stage === "shuffle") return; S.stage = "shuffle";
+  sound("shuffle");
   clear();
   var s = el("div", { class: "stage" });
   var deck = el("button", { class: "deck", "aria-label": "Shuffle the deck" });
@@ -1034,7 +1065,7 @@ function reveal(reading) {
   var skipped = false; s.addEventListener("click", function () { skipped = true; });
   var p = wait(500), gap = reading.cards.length > 5 ? 900 : 1500;
   table.cards.forEach(function (ce, i) {
-    p = p.then(function () { ce.classList.add("flipped"); tick(); if (i === 0) document.body.classList.add("dawn"); t.textContent = reading.cards[i].name + (reading.cards[i].reversed ? ", upside down" : ""); return skipped ? null : wait(gap); });
+    p = p.then(function () { ce.classList.add("flipped"); tick(); sound("bell"); if (i === 0) document.body.classList.add("dawn"); t.textContent = reading.cards[i].name + (reading.cards[i].reversed ? ", upside down" : ""); return skipped ? null : wait(gap); });
   });
   p.then(function () { return skipped ? null : wait(700); }).then(function () { load(true).then(function () { showReading(reading, true); }); });
 }

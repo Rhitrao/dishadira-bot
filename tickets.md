@@ -999,3 +999,11 @@ Same request. Branch tarot-billing (on top of ticket 87), CONTRACT v56, no migra
 2. **Stopped** (halted): "Autopay has stopped… Nothing more will be charged", and they may start the plan again; shown for 14 days. One WhatsApp note on subscription.halted, inside the 24-hour window only.
 3. **Review**: in the Android app only, once ever, straight after a fresh reading once readings span three days, never beside the plan card: "Is this helping you?" → Google Play, or "Not now".
 - Tests: tarotpolish.test.ts (billing trouble, review ask).
+
+### Ticket 89: the ritual: sounds and a longer breath
+Same request. Branch tarot-ritual (on top of ticket 88), CONTRACT v57, no migration.
+1. **Sounds**: images/tarot-web/bell.mp3 (three sine tones, 2.6 s) and shuffle.mp3 (filtered noise, 0.9 s), made with ffmpeg here, no samples or licences; served at /tarot/web/. The shuffle plays as the deck shuffles, the bell as each card turns, at half volume.
+2. **Sounds: on/off** in Your details, remembered on the phone (localStorage ddSound).
+3. **Breathe with me for a minute**: on the breathing screen; five slow breaths (in 4, hold 2, out 6), "I'm ready" skips at any moment.
+4. .mp3 files are bundled as Data (wrangler.toml rule, vitest.config.ts, modules.d.ts), which also lets Amma's welcome.mp3 (ticket 82) be added later.
+- Tests: tarotpolish.test.ts (ritual).

@@ -15,3 +15,7 @@ declare module "*.jpg" {
   const data: ArrayBuffer;
   export default data;
 }
+declare module "*.mp3" {
+  const data: ArrayBuffer;
+  export default data;
+}

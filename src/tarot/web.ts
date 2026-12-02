@@ -6,6 +6,8 @@ import icon192 from "../../images/tarot-web/icon-192.png";
 import icon512 from "../../images/tarot-web/icon-512.png";
 import preview from "../../images/tarot-web/preview.jpg";
 import coachFace from "../../images/coach/shantha-face.webp";
+import bell from "../../images/tarot-web/bell.mp3";
+import shuffle from "../../images/tarot-web/shuffle.mp3";
 
 export const WEB_FILES: Record<string, ArrayBuffer> = {
   "apple-touch-icon.png": appleIcon,
@@ -13,6 +15,8 @@ export const WEB_FILES: Record<string, ArrayBuffer> = {
   "icon-512.png": icon512,
   "preview.jpg": preview,
   "shantha-face.webp": coachFace, // ticket 73: the coach's photo in the game
+  "bell.mp3": bell, // ticket 89: a soft bell as a card turns (made for us: three sine tones, no samples)
+  "shuffle.mp3": shuffle, // ticket 89: a soft shuffle (filtered noise)
 };
 
 export const MANIFEST = JSON.stringify({
