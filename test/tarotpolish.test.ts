@@ -153,3 +153,31 @@ describe("trust (ticket 86)", () => {
     for (const words of ["function showPromises()", "Our promises", "Reflection, never prediction", "no remedies, gemstones or pujas for sale", "#promises", "function showPause()", "Continue anyway", "tooMany(S.theme)", "Something feels wrong with this reading", "not your question"]) expect(APP_JS).toContain(words);
   });
 });
+
+// ---------- ticket 87: the reading remembers ----------
+import { recentReadings } from "../src/tarot/store";
+import { readingFacts } from "../src/tarot/story";
+describe("reading memory (ticket 87)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  it("gives the last three finished readings of 14 days, newest first, and the explanation connects a returning card", async () => {
+    const p = await personIn();
+    let n = 0;
+    const add = async (day: string, cards: unknown, q: string | null, done = true) =>
+      (await w.db.prepare("INSERT INTO tarot_readings (conversation_id, day, kind, n, spread, theme, deck, cards, question, created_at, done_at) VALUES (?1, ?2, ?3, ?10, ?4, ?5, '[]', ?6, ?7, ?8, ?9)")
+        .bind(p.id, day, q ? "spread" : "daily", q ? "love3" : "daily", q ? "love" : null, JSON.stringify(cards), q, new Date().toISOString(), done ? new Date().toISOString() : null, ++n).run()).meta.last_row_id as number;
+    const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    await add("2026-01-01", [{ id: "m01", r: false }], null); // too old
+    await add(today, [{ id: "m17", r: false }], null);
+    await add(today, [{ id: "cups03", r: true }, { id: "m09", r: false }, { id: "m17", r: false }], "Will I feel closer to her?");
+    await add(today, [{ id: "m02", r: false }], null, false); // not finished
+    const now = await add(today, [{ id: "m17", r: false }], null);
+    const recent = await recentReadings(w.db, p.id, now);
+    expect(recent.map((r) => r.kind)).toEqual(["spread", "daily"]);
+    const e = { id: now, kind: "daily", spread: "daily", theme: null, question: "", day: today, cards: [{ id: "m17", r: false }], note: null } as never;
+    expect(plainStory(e, null, [], recent)).toMatch(/The Star also came to you on \d+ \w{3}\. When a card returns/);
+    const facts = readingFacts(e, null, [], recent);
+    expect(facts).toContain("Their recent readings");
+    expect(facts).toMatch(/reading, asking "Will I feel closer to her\?": Three of Cups \(upside down\), The Hermit, The Star/);
+  });
+});
