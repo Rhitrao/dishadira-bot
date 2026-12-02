@@ -1,5 +1,33 @@
 # STATUS
-Updated: 2026-12-01 (Tickets 77–81: warmer first contact, the takeaway, gift calls, a kind cancel, the website in Hindi)
+Updated: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the number-1 research list)
+
+## The polish list, tickets 82–85 (Rohit, 1 Dec 2026, 19:34: "get done with all the ones that are yours … assume the best for all of ammas & mine")
+Built on the tarot branches as tickets 75–78 (PRs #101–#104). Those PRs merged into each other's branches, not into main, while main took tickets 75–81 of the website work with migrations 0032–0035. So on 2 Dec they are renumbered 82–85, the migration is 0036_tarot_polish, and branch tarot-to-main brings them into main in one PR. Assumptions taken for Rohit's and Amma's decisions are listed under ticket 83 and in the hand-off.
+
+## Ticket 85 (branch tarot-polish, on top of ticket 84, CONTRACT v53, no migration)
+- page.ts: showAbout (footer link), larger-text toggle (html.big, localStorage ddBig), failure screen with WhatsApp, plan wording on used themes.
+- **Checks**: typecheck clean; tarotpolish 9/9, tarotsubs 5/5, tarothome 15/15. Looked at login, welcome, home, plan, About, an opened card and Your details at 390 px in Chromium (API mocked): no script errors.
+- **Next**: Hindi screens and readings (a ticket of its own, with a native speaker's review); the WhatsApp daily card once Rohit approves a Meta template.
+
+## Ticket 84 (branch tarot-first-week, on top of ticket 83, CONTRACT v52, no migration)
+- page.ts: showCard from the collection; weekBox on home; "Since your plan began" on the plan screen. api.ts: /api/card/:id (drawn cards only), planReadings in state.
+- **Checks**: typecheck clean; tarotpolish 8/8, tarothome 15/15.
+- **Left for Rohit's call**: the WhatsApp daily card needs a Meta-approved message template (Meta settings are his); a reminder on the website needs web push.
+
+## Ticket 83 (branch tarot-the-ask, on top of ticket 82, migration 0036_tarot_polish, CONTRACT v51)
+- page.ts: planNudge after a fresh free reading; plan screen with outcomes, terms, refund line, Not now, WhatsApp reply promise; showThanks after paying; renewal line on home in the last 3 days; showCancelled with an optional reason; seen() counts the plan shown once a day per phone.
+- subs.ts: saveCancelReason, countEvent, remindRenewals (cron, 24-hour window only, once per cycle); api.ts /api/sub/reason and /api/seen; store.ts clears the reason on account delete; report.ts tarotFunnel; payments.ts shows it.
+- **Checks**: typecheck clean; tarotpolish 6/6, tarotsubs 5/5, tarotconsole 4/4, tarothome 15/15, release 15/15, logging 6/6 (one at a time).
+- **Assumed (Rohit: "assume the best")**: full refund on request within 3 days of the first payment; a reply on WhatsApp within one working day. Change either by telling me; both are single lines on the plan screen.
+- **Deploy**: migration 0036 applies with Deploy → test (as 0031 did).
+
+## Ticket 82 (branch tarot-first-reading, on top of ticket 74, CONTRACT v50, no migration)
+- page.ts: login with the coach's photo and one plain line; welcome form asks name, birth date and consent, the rest folded; "See my first card" → today's card at once; breathing circle while the explanation is written; welcome-voice button only when welcome.mp3 is in WEB_FILES (api.ts serves .mp3).
+- story.ts: first name passed to the assistant and used first; plainStory opens "Asha, …"; the prompt asks for a personal fact early, one or two small things to do today, and a closing question.
+- **Checks**: typecheck clean; tarotpolish 3/3, tarotstory 11/11, tarothome 15/15, tarot 19/19 (one at a time).
+- **Waiting on Amma**: the welcome voice note (send it in chat; I add it as images/tarot-web/welcome.mp3).
+
+Earlier: 2026-12-01 (Tickets 77–81: warmer first contact, the takeaway, gift calls, a kind cancel, the website in Hindi)
 
 ## Ticket 81 (branch site-plus, on top of ticket 76 / PR #95, CONTRACT v49, no migration)
 - **Every WhatsApp link has a source code**: "Book a call · web", "TAROT · web", "Hi · web" (home and policy pages, 404); on the Hindi page "Book a call · webhi", "TAROT · webhi", "Hi · webhi". The bot reads them only once ticket 77 is in: **merge 77 before (or with) 81**, or "TAROT · web" will not be recognised as TAROT.
@@ -206,12 +234,6 @@ Updated: 2026-12-01 (Tickets 77–81: warmer first contact, the takeaway, gift c
 - **Needs a native Hindi read**: GIFT_COPY.hi and GIFT_CONSOLE.hi in src/gift.ts (row, ask for the name, pay message, thank-you, the note, welcome, unknown/used/expired, the Payments section).
 - **For Rohit**: Razorpay's webhook already sends payment_link.* events, which carry the gf_ links; nothing to change there. Outside the 24-hour window the buyer's note can't go (no template): it comes as an OUTSIDE_WINDOW item; reply in the Inbox when the buyer writes.
 - **Checks**: typecheck clean; gift 7/7, frontdoor 22/22, packages 47/47, payments 13/13, site 5/5, pay 34/34, logging 6/6, config 9/9, release 15/15, takeaway 20/20 (one at a time; CI runs the full suite).
-
-
-
-
-
-
 ## Ticket 78 (branch after-call, on top of ticket 76 / PR #95, CONTRACT v46, migration 0033_takeaways)
 - **src/takeaway.ts**: the takeaway form on the call's card (Today, the person page; owner and the call's practitioner; KARMIC_FRONT_DOOR on; once the call is marked done; 7 days), sending (window → messages; else `call_takeaway` if approved; else UNSENT + TAKEAWAY_UNSENT item, text shown, "Send now" later), her taps (`ta_*`: Book this, Not now, Yes/No check-in, It helped / Not yet / Talk to Shantha), the day-3 check-in on the 2-minute cron (working hours, window or `gentle_checkin`, else skipped), forward to a friend (wa.me "Book a call · friend"), STOP. Table `takeaways` (0033), deleted by Remove their data.
 - **src/send.ts**: a template can carry Quick reply payloads; `record` keeps a label in the chat history instead of the takeaway's words (staff and the gist never read them). **src/whatsapp.ts**: a template Quick reply whose payload is a `ta_` id is that tap; STOP stops pending check-ins.

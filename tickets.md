@@ -945,3 +945,37 @@ Rohit, 1 Dec 2026 (through the coordinator). Branch site-plus (on top of ticket 
 7. **test/site.test.ts** extended; test/nextfree.test.ts for the route and /coach's player.
 - Not in this ticket: the bot reading the codes (ticket 77); Hindi policy pages; recording, story or quotes themselves (Shantha and Rohit).
 - Rules: no merge or deploy; no Cloudflare, Meta or Razorpay changes; screenshots never committed; nothing written in Shantha's voice.
+
+### Ticket 82: first touch and first reading
+(Built as tarot ticket 75, PR #101; tickets 82–85 were renumbered on 2 Dec because main took tickets 75–81 for the website work. They reach main through branch tarot-to-main.)
+Rohit, 1 Dec 2026, 19:34, on the polish list (Claude Doc "Disha Dira Tarot: the polish list"): "get done with all the ones that are yours and assume the one for mine, assume the best for all of ammas & mine". Branch tarot-first-reading (on top of ticket 74), CONTRACT v43, no migration.
+1. **Login screen**: the coach's photo (no name), "A quiet minute with the cards, just for you."; a "Hear a short welcome" button appears only once images/tarot-web/welcome.mp3 is added to WEB_FILES.
+2. **Welcome form**: name and birth date (and the 18+ consent) only; birth time, time zone, place and email folded under "Add birth time and place". "See my first card" goes straight into today's card.
+3. **Personal from the first word**: the explanation opens with the first name (assistant and rule-built); one fact about the person early; one or two small things to do today; ends on a question to sit with.
+4. **Waiting**: a small breathing circle while the explanation is written.
+- Tests: tarotpolish.test.ts; tarotstory.test.ts (opener).
+
+### Ticket 83: the ask at the right moment, and leaving well
+Same request (polish list, Rohit 1 Dec 19:34). Branch tarot-the-ask (on top of ticket 82), migration 0036_tarot_polish, CONTRACT v44.
+1. **After a finished free reading** in a theme (not on replays, not for testers, once a day): "Would you like to keep going?", the price and terms in one sentence, "See the plan" and an equal "Not now".
+2. **Plan screen**: what you get (three outcomes), then the terms plainly, a full refund on request within 3 days of the first payment, "Not now", and "we reply within one working day" on WhatsApp.
+3. **After paying**: a "Welcome in" screen (what is open, when it renews, how to cancel).
+4. **Before renewing**: home says "Your plan renews on …" in the last 3 days; a WhatsApp note 3 days ahead, inside the 24-hour window only, once per cycle (cron).
+5. **After cancelling**: a kind goodbye and one optional question (four choices, 200 characters of their own words); cleared with the account.
+6. **Owner's Payments screen**: plan shown, plans started, renewals paid, cancelled, and the reasons as counts.
+- Assumed for Rohit (his "assume the best"): the 3-day full refund on request, and a one-working-day reply on WhatsApp.
+
+### Ticket 84: the first week
+Same request (polish list). Branch tarot-first-week (on top of ticket 83), CONTRACT v45, no migration.
+1. **Collection**: a found card opens (name, keywords, meaning, upside-down meaning, its question); GET /tarot/api/card/:id answers only for a card the person has drawn.
+2. **Your week in cards**: with 3+ readings in the last 7 days, home names the kind of card that came most, in plain words, "a pattern to notice, not a prediction".
+3. **Your month**: the plan screen says how many readings since the plan began and how many of the 78 cards met.
+- Not in this ticket: a web reminder (needs push; the app already has its own daily reminder) and the WhatsApp daily card (needs a Meta-approved template, Rohit's call).
+
+### Ticket 85: polish everywhere
+Same request (polish list). Branch tarot-polish (on top of ticket 84), CONTRACT v46, no migration.
+1. **About**: from every footer: what it is, what it will never do (the content rules in plain words, Tele-MANAS), your details, a person on WhatsApp or by email.
+2. **Larger text**: in Your details, remembered on the phone.
+3. **When the page fails**: Reload, and "Still stuck? Message us on WhatsApp".
+4. **Wording**: "See the plan" and "With the plan" on a used theme (no more "passes").
+- Not in this ticket: Hindi screens and readings (needs Amma's or a native speaker's review of tone before it goes out).

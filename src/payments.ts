@@ -12,7 +12,7 @@ import type { Env } from "./env";
 import { razorpay } from "./pay/razorpay";
 import { retryFailedRefund } from "./pay/refund";
 import { PLANS, planById } from "./tarot/passes";
-import { convByNumber, giftPass, tarotNumbers, tarotOrders } from "./tarot/report";
+import { convByNumber, giftPass, tarotFunnel, tarotNumbers, tarotOrders } from "./tarot/report";
 import { formatIstLang, iso } from "./slots";
 import { giftConsoleCopy, giftNumbers, unusedGifts } from "./gift";
 import { frontDoorOn } from "./frontdoor";
@@ -82,6 +82,12 @@ const en = {
   tarotSold: (n: number) => `Tarot payments this month (${n})`,
   tarotNote: "The ₹111 plan (autopay every 30 days) and any older passes, paid on the website through Razorpay; not part of the money above. To refund or cancel one, open it in Razorpay.",
   tarotNone: "No tarot passes paid this month.",
+  tarotShown: "Plan shown",
+  tarotStarted: "Plans started",
+  tarotRenewed: "Renewals paid",
+  tarotCancelled: "Cancelled",
+  tarotReasons: "Reasons given",
+  reasonWords: { price: "costs too much", unused: "didn't use it enough", fit: "readings didn't feel right", other: "something else" } as Record<string, string>,
   tarotPlan: (label: string) => `Tarot pass, ${label}`,
   giftTitle: "Give a tarot pass",
   giftWhy: "For someone whose payment went wrong, or as a gift. It starts when their current pass ends. Recorded in the audit log.",
@@ -151,6 +157,12 @@ const hi: Words = {
   tarotSold: (n) => `इस महीने टैरो के पेमेंट (${n})`,
   tarotNote: "पास वेबसाइट पर Razorpay से ख़रीदे जाते हैं; ये ऊपर की रक़म में शामिल नहीं हैं। रिफ़ंड के लिए उसे Razorpay में खोलिए।",
   tarotNone: "इस महीने कोई टैरो पास नहीं बिका।",
+  tarotShown: "प्लान दिखाया गया",
+  tarotStarted: "शुरू हुए प्लान",
+  tarotRenewed: "रिन्यू हुए",
+  tarotCancelled: "रद्द हुए",
+  tarotReasons: "बताए गए कारण",
+  reasonWords: { price: "बहुत महंगा", unused: "ज़्यादा इस्तेमाल नहीं किया", fit: "रीडिंग ठीक नहीं लगीं", other: "कुछ और" },
   tarotPlan: (label) => `टैरो पास, ${label}`,
   giftTitle: "टैरो पास दीजिए",
   giftWhy: "जिनका पेमेंट अटक गया, या तोहफ़े के तौर पर। यह उनके मौजूदा पास के ख़त्म होने पर शुरू होता है। ऑडिट लॉग में दर्ज होता है।",
@@ -348,7 +360,7 @@ async function tarotSection(c: ConsoleCtx, ym: string, a: string, b: string, now
   const m = c.get("member");
   const w = W(m);
   const lang = m.locale;
-  const [n, orders] = await Promise.all([tarotNumbers(c.env.DB, a, b, now), tarotOrders(c.env.DB, a, b)]);
+  const [n, orders, f] = await Promise.all([tarotNumbers(c.env.DB, a, b, now), tarotOrders(c.env.DB, a, b), tarotFunnel(c.env.DB, a, b)]);
   const stat = (k: string, v: string) => html`<div class="stat"><p class="k">${k}</p><p class="v">${v}</p></div>`;
   const label = (id: string) => (id === "sub30" ? (lang === "hi" ? "30 दिन, ऑटोपे" : "30 days, autopay") : planById(id)?.label ?? id); // ticket 74
   const list = orders.length
@@ -368,7 +380,10 @@ async function tarotSection(c: ConsoleCtx, ym: string, a: string, b: string, now
 <label class="fld"><span>${w.giftNumber}</span><input name="number" type="text" inputmode="tel" required maxlength="20" autocomplete="off"></label>
 <label class="fld"><span>${w.giftPlan}</span><select name="plan">${PLANS.map((p) => html`<option value="${p.id}"${p.id === "d11" ? " selected" : ""}>${p.label} (₹${p.paise / 100})</option>`)}</select></label>
 <div class="acts"><button class="btn" type="submit">${w.giftButton}</button></div></form>`;
-  const numbers = html`<div class="stats">${stat(w.tarotPlayers, String(n.playersWeek))}${stat(w.tarotToday, String(n.readingsToday))}${stat(w.tarotActive, String(n.activePasses))}${stat(w.tarotSold(n.passesSold), rupeesText(n.paidPaise))}</div><p class="note">${w.tarotNote}</p>`;
+  const numbers = html`<div class="stats">${stat(w.tarotPlayers, String(n.playersWeek))}${stat(w.tarotToday, String(n.readingsToday))}${stat(w.tarotActive, String(n.activePasses))}${stat(w.tarotSold(n.passesSold), rupeesText(n.paidPaise))}</div>
+<div class="stats">${stat(w.tarotShown, String(f.shown))}${stat(w.tarotStarted, String(f.started))}${stat(w.tarotRenewed, String(f.renewals))}${stat(w.tarotCancelled, String(f.cancelled))}</div>${
+    Object.keys(f.reasons).length ? html`<p class="note">${w.tarotReasons}: ${Object.entries(f.reasons).map(([k, v]) => `${w.reasonWords[k] ?? k} ${v}`).join(" · ")}</p>` : ""
+  }<p class="note">${w.tarotNote}</p>`;
   return section(w.secTarot, html`${numbers}${list}${gift}`, orders.length);
 }
 
