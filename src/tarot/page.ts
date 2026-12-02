@@ -1304,7 +1304,7 @@ function showPromises() {
     el("li", { text: "Today's card and today's messages are free, always." }),
     el("li", { text: "Reflection, never prediction. We never tell you about health, death, pregnancy, exams, court cases or exact dates, or whether someone will come back." }),
     el("li", { text: "No fear. No talk of curses, black magic or the evil eye, and no remedies, gemstones or pujas for sale. Ever." }),
-    el("li", { text: "One plan, one price, said plainly before you pay. Cancel here in one tap, and we remind you before every renewal." }),
+    el("li", { text: "One plan, one price, said plainly before you pay. Cancel here in one tap; your bank or UPI app tells you before every renewal, and so does this page." }),
     el("li", { text: "Changed your mind within 3 days of your first payment? Message us for a full refund." }),
     el("li", { text: "Your details are yours: never sold, never used for adverts, deleted in one tap whenever you like." }),
     el("li", { text: "Written in the method of a real karmic coach, and a person reads every reading you tell us felt wrong." }),
