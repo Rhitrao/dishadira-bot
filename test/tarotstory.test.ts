@@ -55,7 +55,7 @@ describe("the assistant's words", () => {
     w.ai = aiReply(STORY_TEXT);
     const { cookie, readingId } = await person({ TAROT_AI: "true" });
     const r = await get(`/tarot/api/story/${readingId}`, cookie, { TAROT_AI: "true" });
-    expect(await r.json()).toEqual({ text: STORY_TEXT, by: "ai", voice: false });
+    expect(await r.json()).toEqual({ text: STORY_TEXT, by: "ai", voice: false, lang: "en" });
     const call = w.aiCalls()[0];
     expect(call.system).toMatch(/never prediction/);
     expect(call.messages[0].content).toMatch(/Their question: How can I feel closer to my sister\?/);
@@ -167,3 +167,27 @@ describe("ticket 73: Shantha Rao's page", () => {
   });
 });
 
+
+// Ticket 91: explanations in Hindi for a person who chooses it.
+import { storyIsSafe as safe91 } from "../src/tarot/story";
+const HINDI_TEXT =
+  "आशा, आपका सवाल अपनी बहन के और क़रीब आने के बारे में है, और आपके कार्ड कहते हैं कि दरवाज़ा खुला है, बस पहला छोटा क़दम आपकी तरफ़ से चाहिए।\n\nआपकी अपनी जगह पर कार्ड दिखाते हैं कि आप सुनने के लिए तैयार हैं। आप दोनों के बीच एक ख़ामोश सा प्यार है।\n\nआज उसे एक छोटा, गर्म संदेश भेजिए। समझाने से ज़्यादा सुनिए। कोई एक खुशी की याद बाँटिए।\n\nआप उसे क्या बताना चाहेंगी कि वह आपके लिए कितनी मायने रखती है?";
+describe("Hindi (ticket 91)", () => {
+  it("are written in Hindi once the person chooses it, read by the phone's Hindi voice, and checked for Hindi words we never use", async () => {
+    w.ai = aiReply(STORY_TEXT);
+    const { readingId, cookie } = await person({ TAROT_AI: "true" });
+    const e = { TAROT_AI: "true", TAROT_VOICE: "true", AI: { run: async () => new Uint8Array(10) } };
+    expect(((await (await get(`/tarot/api/story/${readingId}`, cookie, e)).json()) as { lang: string }).lang).toBe("en");
+    const post = (path: string, body: unknown) =>
+      app.request(`${ORIGIN}${path}`, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: cookie } }, { ...(w.env() as object), TAROT_GAME: "true" } as never);
+    expect((await post("/tarot/api/lang", { lang: "fr" })).status).toBe(400);
+    expect((await post("/tarot/api/lang", { lang: "hi" })).status).toBe(200);
+    w.ai = aiReply(HINDI_TEXT);
+    const r = (await (await get(`/tarot/api/story/${readingId}`, cookie, e)).json()) as { text: string; voice: boolean; lang: string };
+    expect(r).toEqual({ text: HINDI_TEXT, by: "ai", voice: false, lang: "hi" });
+    expect(w.aiCalls().at(-1)!.system).toMatch(/Hindi, in Devanagari script/);
+    expect(safe91(HINDI_TEXT)).toBe(true);
+    for (const bad of ["आपकी मौत", "काला जादू है", "यह गारंटी है", "बुरी नज़र लगी है"]) expect(safe91(`${HINDI_TEXT} ${bad}`), bad).toBe(false);
+    expect(safe91(`${HINDI_TEXT} आप स्वतंत्र हैं।`)).toBe(true);
+  });
+});

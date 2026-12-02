@@ -1016,3 +1016,12 @@ Same request (the research found learning is why the best-loved tarot app is lov
 4. **Certificate**: once every great card is in box 2 or more: the person's name, the date, "Print or save" (print shows only the certificate).
 5. Entry: "Learn the cards" above Your collection on home. No jargon ("great cards", "families", "people cards").
 - Tests: tarotpolish.test.ts (learn).
+
+### Ticket 91: readings explained in Hindi
+Same request (57% of Indian internet users prefer Indian languages). Branch tarot-hindi (on top of ticket 90), migration 0039_tarot_lang, CONTRACT v59.
+1. **Choice**: "Readings in English" / "रीडिंग हिंदी में" in Your details (POST /tarot/api/lang; needs a profile; `lang` in the state).
+2. **The explanation**: with Hindi chosen, the assistant is told to write simple, warm, everyday Hindi in Devanagari (card names may stay English); every other rule unchanged. A kept English explanation is written again once in Hindi (and back) when the language changes.
+3. **Safety**: storyIsSafe also refuses Hindi words for death, illness, pregnancy, lottery, guarantees, curses, black magic and the evil eye (plain substrings; "स्वतंत्र" stays allowed).
+4. **Voice**: the server voice (Aura 2) is English only, so a Hindi explanation says voice false and the phone reads it with its Hindi voice.
+- Not yet: the screens and the cards' own words in Hindi (a later ticket, after a native speaker reviews the tone); the rule-built explanation (assistant off) stays English.
+- Tests: tarotstory.test.ts (Hindi), tarotpolish.test.ts (choice).

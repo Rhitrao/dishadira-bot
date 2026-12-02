@@ -257,3 +257,19 @@ describe("learn the cards (ticket 90)", () => {
     for (const banned of ["Major Arcana", "Minor Arcana", "court card"]) expect(APP_JS).not.toContain(banned);
   });
 });
+
+// ---------- ticket 91: Hindi ----------
+describe("Hindi choice (ticket 91)", () => {
+  beforeEach(() => w.start());
+  afterEach(() => w.stop());
+  it("keeps the language on the profile, says it in the state, needs a profile, and offers the choice in Your details", async () => {
+    const p = await personIn();
+    const st = async () => (await (await app.request(`${ORIGIN}/tarot/api/state`, { headers: { Cookie: p.cookie } }, env())).json()) as { lang: string };
+    expect((await st()).lang).toBe("en");
+    await post("/tarot/api/lang", { lang: "hi" }, p.cookie);
+    expect((await st()).lang).toBe("hi");
+    await w.db.prepare("DELETE FROM tarot_profiles WHERE conversation_id = ?1").bind(p.id).run();
+    expect((await post("/tarot/api/lang", { lang: "en" }, p.cookie)).status).toBe(409);
+    for (const words of ["रीडिंग हिंदी में", "Readings in English", "/^hi/i.test(v.lang)"]) expect(APP_JS).toContain(words);
+  });
+});

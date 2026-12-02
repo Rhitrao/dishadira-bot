@@ -977,6 +977,18 @@ function showProfileForm(p) {
     } } });
     app.appendChild(el("h3", { class: "section", text: "Reading comfort" }));
     app.appendChild(el("div", { class: "actions" }, [bigBtn, sndBtn]));
+    // Ticket 91: the explanation of each reading in English or Hindi.
+    var langRow = el("div", { class: "actions", role: "group", "aria-label": "Language of your readings" });
+    [["en", "Readings in English"], ["hi", "रीडिंग हिंदी में"]].forEach(function (o) {
+      var on = (S.data.lang || "en") === o[0];
+      langRow.appendChild(el("button", { class: on ? "btn" : "btn ghost", type: "button", "aria-pressed": on ? "true" : "false", lang: o[0], text: o[1], on: { click: function () {
+        api("lang", { lang: o[0] }).then(function (r) {
+          if (!r.ok) { toast("Please add your details first."); return; }
+          S.data.lang = r.lang; toast(r.lang === "hi" ? "अब आपकी रीडिंग का अर्थ हिंदी में आएगा।" : "Your readings will now be explained in English."); showProfileForm(S.data.profile);
+        }).catch(function () { toast("No connection. Please try again."); });
+      } } }));
+    });
+    app.appendChild(langRow);
     app.appendChild(el("h3", { class: "section", text: "Your data" }));
     var del = twoTap("Delete my account", S.data && S.data.sub && S.data.sub.state === "running" ? "Tap again: this also cancels your plan" : S.data && S.data.pass ? "Tap again: this also ends your pass" : "Tap again to delete everything", function () {
       api("account/delete", {}).then(function () { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} S.data = null; showLogin(false); toast("Your account and readings are deleted."); });
@@ -1326,10 +1338,12 @@ function phoneVoice(text, done, label) {
   if (!window.speechSynthesis) { toast("This phone cannot read aloud."); done(); return; }
   var vs = window.speechSynthesis.getVoices();
   var female = /female|woman|samantha|veena|lekha|heera|kalpana|zira|susan|karen|moira|tessa|fiona|victoria|serena|neerja|swara/i;
-  var pick = vs.filter(function (v) { return /^en[-_]IN/i.test(v.lang) && female.test(v.name); })[0] || vs.filter(function (v) { return /^en/i.test(v.lang) && female.test(v.name); })[0] || vs.filter(function (v) { return /^en[-_]IN/i.test(v.lang); })[0] || null;
+  var hindi = /[\u0900-\u097F]/.test(text); // ticket 91: a Hindi explanation is read in a Hindi voice
+  var pick = hindi ? (vs.filter(function (v) { return /^hi/i.test(v.lang) && female.test(v.name); })[0] || vs.filter(function (v) { return /^hi/i.test(v.lang); })[0] || null)
+    : vs.filter(function (v) { return /^en[-_]IN/i.test(v.lang) && female.test(v.name); })[0] || vs.filter(function (v) { return /^en/i.test(v.lang) && female.test(v.name); })[0] || vs.filter(function (v) { return /^en[-_]IN/i.test(v.lang); })[0] || null;
   var u = new SpeechSynthesisUtterance(text.replace(/\n\n+/g, " … "));
   if (pick) u.voice = pick;
-  u.lang = pick ? pick.lang : "en-IN"; u.rate = 0.9; u.pitch = 1.08;
+  u.lang = pick ? pick.lang : hindi ? "hi-IN" : "en-IN"; u.rate = 0.9; u.pitch = 1.08;
   u.onend = done; u.onerror = done;
   label(" Pause");
   window.speechSynthesis.speak(u);

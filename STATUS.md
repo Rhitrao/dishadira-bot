@@ -4,6 +4,11 @@ Updated: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the nu
 ## The number-1 list, tickets 86–91 (Rohit, 2 Dec 2026, 18:31 "Build all that you can", 18:32 "Assume the best where you need guidance")
 Each ticket is its own branch and PR **into main**, built on the one before (merge in order: #105 first). Never stacked bases again: #101–#104 merged into each other's branches and never reached main.
 
+## Ticket 91 (branch tarot-hindi, on top of ticket 90, migration 0039_tarot_lang, CONTRACT v59)
+- store.ts getLang / setLang; story.ts HINDI rule, FORBIDDEN_HI, hasDevanagari, aiStory(lang); api.ts /api/lang, `lang` in state and story; page.ts language buttons, Hindi phone voice.
+- **Checks**: typecheck clean; tarotstory 12/12, tarotpolish 18/18, tarothome 15/15, tarot 19/19, tarotsubs 5/5, tarotconsole 4/4, tarotpasses 8/8, release 15/15, logging 6/6.
+- **Next**: Hindi screens and card words, with a native speaker's review; Kannada after (the research doc asks Rohit which first).
+
 ## Ticket 90 (branch tarot-learn, on top of ticket 89, migration 0038_tarot_learn, CONTRACT v58)
 - store.ts learnProgress / learnAnswer (+ wipe); api.ts GET/POST /api/learn; page.ts LESSONS, showLearn, showLesson, showLearnCard, quiz, showCertificate; print CSS.
 - **Checks**: typecheck clean; tarotpolish 17/17.

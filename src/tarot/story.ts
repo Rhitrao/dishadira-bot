@@ -28,7 +28,10 @@ export const STORY = {
 
 // Words the explanation must never contain, whoever wrote it: predictions of the things we do not read for, and fear.
 const FORBIDDEN = /\b(you will die|death of|will die|cancer|pregnan\w*|miscarriage|divorce will|lottery|jackpot|guarantee\w*|definitely will|curse\w*|black magic|evil eye|jadu|jadoo)\b/i;
-export const storyIsSafe = (text: string) => text.length >= 80 && text.length <= STORY.maxChars + 200 && !FORBIDDEN.test(text) && detectSafety(text) === null;
+// Ticket 91: the same, in Hindi (Devanagari has no \b word edges, so these are plain substrings).
+const FORBIDDEN_HI = /(मौत|मृत्यु|मर जा|मरेंगे|कैंसर|गर्भ|प्रेगनें|लॉटरी|जैकपॉट|गारंटी|पक्का होगा|ज़रूर होगा|जरूर होगा|श्राप|शाप|काला जादू|जादू-टोना|जादू टोना|टोना|बुरी नज़र|बुरी नजर|नज़र दोष|नजर दोष|तंत्र-मंत्र|तंत्र मंत्र)/;
+export const hasDevanagari = (text: string) => /[\u0900-\u097F]/.test(text);
+export const storyIsSafe = (text: string) => text.length >= 80 && text.length <= STORY.maxChars + 200 && !FORBIDDEN.test(text) && !FORBIDDEN_HI.test(text) && detectSafety(text) === null;
 
 const upright = (d: Drawn) => (d.r ? "upside down" : "upright");
 
@@ -75,6 +78,9 @@ Rules:
 - When a place is a month or a stretch of time, speak of the energy to work with in that time, never of events that will happen or exact dates.
 - Never name any real person, and never suggest booking, buying or paying for anything.
 - 120 to 220 words. Plain text only: no headings, no lists, no bullet points, no emoji. It will also be read aloud.`;
+// Ticket 91: for a person who chose Hindi.
+const HINDI = `
+- Write the whole explanation in simple, warm, everyday Hindi, in Devanagari script, the way people speak it at home in India (no heavy Sanskrit words). Card names may stay in English. Every rule above still applies.`;
 
 const TOOL = {
   name: "write_explanation",
@@ -120,14 +126,14 @@ async function aiStoriesToday(db: D1Database, nowMs: number): Promise<number> {
 export const tarotAiOn = (env: Env) => env.TAROT_AI === "true";
 
 // The kept explanation, or a new one from the assistant (kept), or null: the caller then shows plainStory().
-export async function aiStory(env: Env, db: D1Database, convId: number, e: JournalEntry & { story?: string | null }, ins: Insights | null, past: Drawn[], nowMs = Date.now(), recent: Recent[] = []): Promise<string | null> {
-  if (e.story) return e.story;
+export async function aiStory(env: Env, db: D1Database, convId: number, e: JournalEntry & { story?: string | null }, ins: Insights | null, past: Drawn[], nowMs = Date.now(), recent: Recent[] = [], lang: "en" | "hi" = "en"): Promise<string | null> {
+  if (e.story && hasDevanagari(e.story) === (lang === "hi")) return e.story; // ticket 91: written again once if they changed language
   if (!tarotAiOn(env) || !env.ANTHROPIC_API_KEY) return null;
   if ((await aiStoriesToday(db, nowMs)) >= STORY.perDayTotal) return null;
   const r = await postToModel(
     env.ANTHROPIC_API_KEY,
     {
-      system: SYSTEM,
+      system: lang === "hi" ? SYSTEM + HINDI : SYSTEM,
       messages: [{ role: "user", content: readingFacts(e, ins, past, recent) }],
       tools: [TOOL],
       tool_choice: { type: "tool", name: TOOL.name },

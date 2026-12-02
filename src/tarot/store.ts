@@ -456,3 +456,14 @@ export async function learnAnswer(db: D1Database, convId: number, cardId: string
     .run();
   return { box, due };
 }
+
+// Ticket 91: the language of the person's explanations ('en' or 'hi'); English until they choose, and with no profile.
+export type TarotLang = "en" | "hi";
+export async function getLang(db: D1Database, convId: number): Promise<TarotLang> {
+  const r = await db.prepare("SELECT lang FROM tarot_profiles WHERE conversation_id = ?1").bind(convId).first<{ lang: string }>();
+  return r?.lang === "hi" ? "hi" : "en";
+}
+export async function setLang(db: D1Database, convId: number, lang: TarotLang): Promise<boolean> {
+  const r = await db.prepare("UPDATE tarot_profiles SET lang = ?2 WHERE conversation_id = ?1").bind(convId, lang).run();
+  return (r.meta.changes ?? 0) > 0;
+}
