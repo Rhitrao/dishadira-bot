@@ -4,6 +4,11 @@ Updated: 2026-12-03 (Tickets 92–96: the daily card channel)
 ## The daily card channel, tickets 92–96 (Rohit, 3 Dec 2026, 07:10: "execute this … put a small fee … Assume the best")
 Plan: Claude Doc "Disha Dira daily card channel on WhatsApp: action plan"; calendar sheet "Daily card channel calendar 2027–2030". Each ticket a branch and a PR into main, built on the one before; merge in order.
 - **Decisions taken**: the public WhatsApp Channel stays free (WhatsApp's paid Channel subscriptions are not confirmed in India, and a Channel cannot be locked); the small fee is Disha Dira Daily, ₹49 every 30 days, a personal card each morning from the bot (included in the ₹111 plan); ads are Click-to-WhatsApp to the bot; posting to the Channel stays one tap (no official Channel API; unofficial ones risk a ban).
+- **Rohit, 07:14**: "Own card has to be image with message on WhatsApp": every card the bot sends (Today's card, the posters' post, Disha Dira Daily) goes as the card's picture with the words (public/tarot/card/<id>.jpg).
+- **The sheet** "Daily card channel calendar 2027–2030" was rebuilt from the Worker's own dayPlan() (re-imported; it now matches channel-days.json card for card). The plan doc has "The small fee" and "What is built".
+- **Merge order**: channel-calendar (92) → channel-writer (93) → channel-console (94) → channel-bot (95) → channel-daily (96), each into main. Deploy → test applies 0040–0042.
+- **Open questions**: the plan doc's two comments (post language; the ₹500/day budget); whether Meta files daily_card as Utility or Marketing.
+- **Next**: Rohit's steps in docs/GO-LIVE.md §22; after the Channel's first two weeks, read the counts on /app/channel and tune the weekly rhythm.
 
 ## Ticket 96 (branch channel-daily, on top of ticket 95, migration 0042_tarot_daily, CONTRACT v64)
 - src/tarot/daily.ts (dailyOffer, dailyChoice, stopDaily, applyDailyEvent, personalCard, morningOut, sendDailyCards, dailyCounts); send.ts: a reply-button message may carry a picture header; webhook: notes.app "daily" first; DAILY_JOBS "daily-cards" 06:30; env TAROT_DAILY (test "true", top level and live "false"); wipe and Delete my account stop it; docs/TEMPLATES.md §15 daily_card; docs/GO-LIVE.md §22.
