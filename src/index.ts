@@ -21,6 +21,7 @@ import { retryRefunds } from "./pay/refund";
 import { razorpayWebhook } from "./pay/webhook";
 import { reconcileTarot } from "./tarot/passes";
 import { reconcileSubs, remindRenewals } from "./tarot/subs";
+import { channelOn, writeAhead } from "./tarot/channelpost";
 import { nudgeUnpaidHolds, payLinkPage } from "./paylink";
 import { mailOpenRequests } from "./requests";
 import { REMINDER_AT, sendReminders } from "./remind";
@@ -101,22 +102,23 @@ export const RECONCILE_CRON = "*/2 * * * *";
 // The two daily jobs ride on the 2-minute cron. Each runs once per IST day, on the first tick at or after its time (so a missed
 // tick only delays it by 2 minutes); the day's claim is one settings row, released if the job fails so the next tick tries again.
 export const DAILY_JOBS = [
-  { key: "reminders", at: REMINDER_AT, needsSends: true, run: (env: Env) => sendReminders(env) },
-  { key: "digest", at: "21:00", needsSends: false, run: (env: Env) => runDigest(env) },
+  { key: "reminders", at: REMINDER_AT, needsSends: true, on: () => true, run: (env: Env) => sendReminders(env) },
+  { key: "digest", at: "21:00", needsSends: false, on: () => true, run: (env: Env) => runDigest(env) },
+  { key: "channel", at: "05:00", needsSends: false, on: (env: Env) => channelOn(env), run: (env: Env, nowMs: number) => writeAhead(env, nowMs) }, // ticket 93: the channel posts, today and 6 days ahead
 ] as const;
 
 export async function runDailyJobs(env: Env, nowMs: number): Promise<string[]> {
   const ran: string[] = [];
   const day = istDay(nowMs);
   for (const job of DAILY_JOBS) {
-    if (nowMs < Date.parse(`${day}T${job.at}:00+05:30`)) continue;
+    if (nowMs < Date.parse(`${day}T${job.at}:00+05:30`) || !job.on(env)) continue;
     // While sends are paused, reminders are not claimed, so resuming sends the same evening still sends them.
     if (job.needsSends && !(await sendsOn(env))) continue;
     const key = `daily:${job.key}:${day}`;
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?1, 'ran', ?2)").bind(key, iso(nowMs)).run();
     if (!claim.meta.changes) continue;
     try {
-      await job.run(env);
+      await job.run(env, nowMs);
       ran.push(job.key);
     } catch {
       await env.DB.prepare("DELETE FROM settings WHERE key = ?1").bind(key).run().catch(() => undefined);

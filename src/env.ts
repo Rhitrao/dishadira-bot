@@ -62,6 +62,9 @@ export type Env = {
   // Ticket 59: "true" reads that explanation aloud with Workers AI (Deepgram Aura 2) through the AI binding; anything else: the page uses the
   // phone's own voice. Top level and live "false", test "true".
   TAROT_VOICE?: string;
+  // Ticket 93 (CONTRACT v61): "true" writes the daily card channel's posts at 5 am IST, today and 6 days ahead (src/tarot/channelpost.ts);
+  // anything else: no posts are written. Top level and live "false", test "true".
+  TAROT_CHANNEL?: string;
   // Ticket 62 (CONTRACT v30): "true" sells tarot passes on the website through Razorpay payment links (never inside the Android or iOS
   // app); anything else: the passes screen says "Passes open soon". Top level and live "false", test "true".
   TAROT_PASSES?: string;
