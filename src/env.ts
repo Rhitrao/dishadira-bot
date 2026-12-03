@@ -65,6 +65,9 @@ export type Env = {
   // Ticket 93 (CONTRACT v61): "true" writes the daily card channel's posts at 5 am IST, today and 6 days ahead (src/tarot/channelpost.ts);
   // anything else: no posts are written. Top level and live "false", test "true".
   TAROT_CHANNEL?: string;
+  // Ticket 94: the Disha Dira WhatsApp Channel's invite link (https://whatsapp.com/channel/…), set by Rohit once the Channel exists; unset:
+  // no "Open the Channel" or "Follow the channel" buttons.
+  CHANNEL_URL?: string;
   // Ticket 62 (CONTRACT v30): "true" sells tarot passes on the website through Razorpay payment links (never inside the Android or iOS
   // app); anything else: the passes screen says "Passes open soon". Top level and live "false", test "true".
   TAROT_PASSES?: string;

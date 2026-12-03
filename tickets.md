@@ -1042,3 +1042,10 @@ Rohit, 3 Dec 2026, 07:10 ("execute this … Assume the best") and 07:14 ("Own ca
 4. **The code's own lines**: the date, the kind (or festival) and the card in bold on top; at the foot the moon (phase, % lit, tithi, month), the day number, the call to action with the tagged link `/tarot?ref=ch-<day>` and "A reflection, not a prediction."
 5. **The card pictures for WhatsApp**: WhatsApp sends only JPEG or PNG pictures, and the app's art is 260-px WebP. scripts/channel/cards.py makes 78 JPEGs (1080×1350: the 1909 Waite–Smith scan from Wikimedia Commons, public domain, on the app's night colours, the card's name and three words, "Disha Dira" small at the foot) in public/tarot/card/, served as static files by wrangler [assets] (outside the 3 MiB Worker bundle). Used by the channel's "Save image" (ticket 94) and the personal card (ticket 96).
 - Tests: test/channelpost.test.ts.
+
+### Ticket 94: the Channel posts page and /tarot/today
+Branch channel-console (on top of ticket 93), CONTRACT v62, no migration.
+1. **/app/channel** (see_money, so the owner; a "Channel posts" button under Payments' tarot numbers while TAROT_CHANNEL is "true"): today and the next 6 days, each with its card picture (tap to save), its words in an editable box, "Save picture", "Open the Channel" (only when CHANNEL_URL is set), "Save words" (by 'person', edited_by, never written over by the 5 am job) and "Posted" (posted_at). No script: the console allows none.
+2. **/tarot/today** (public, while TAROT_CHANNEL is "true", cached 10 minutes): today's picture, the post without WhatsApp's * and _ marks or the link line, "Draw your own cards" (/tarot?ref=today-<day>) and "Get this card every morning on WhatsApp" (CHANNEL_URL). If the post is not written yet, the rule-built one.
+3. **CHANNEL_URL**: an env var Rohit sets once the Channel exists.
+- Tests: test/channelpage.test.ts.
