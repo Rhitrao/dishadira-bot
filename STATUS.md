@@ -5,6 +5,11 @@ Updated: 2026-12-03 (Tickets 92–96: the daily card channel)
 Plan: Claude Doc "Disha Dira daily card channel on WhatsApp: action plan"; calendar sheet "Daily card channel calendar 2027–2030". Each ticket a branch and a PR into main, built on the one before; merge in order.
 - **Decisions taken**: the public WhatsApp Channel stays free (WhatsApp's paid Channel subscriptions are not confirmed in India, and a Channel cannot be locked); the small fee is Disha Dira Daily, ₹49 every 30 days, a personal card each morning from the bot (included in the ₹111 plan); ads are Click-to-WhatsApp to the bot; posting to the Channel stays one tap (no official Channel API; unofficial ones risk a ban).
 
+## Ticket 96 (branch channel-daily, on top of ticket 95, migration 0042_tarot_daily, CONTRACT v64)
+- src/tarot/daily.ts (dailyOffer, dailyChoice, stopDaily, applyDailyEvent, personalCard, morningOut, sendDailyCards, dailyCounts); send.ts: a reply-button message may carry a picture header; webhook: notes.app "daily" first; DAILY_JOBS "daily-cards" 06:30; env TAROT_DAILY (test "true", top level and live "false"); wipe and Delete my account stop it; docs/TEMPLATES.md §15 daily_card; docs/GO-LIVE.md §22.
+- **Assumed** (Rohit, "Assume the best"): ₹49 every 30 days; free with the ₹111 plan; the same 3-day refund promise; one card a day at 6:30 am; English card words with Hindi greeting lines for Hindi readers.
+- **Checks**: typecheck clean; daily 8/8, tarotsubs 5/5, whatsapp 35/35, tarot 19/19, channelbot 7/7, channelpage 5/5, channelpost 5/5, remind 14/14.
+
 ## Ticket 95 (branch channel-bot, on top of ticket 94, migration 0041_channel_events, CONTRACT v63)
 - src/tarot/channelbot.ts (isTodayWord, todayOut, nudgePosters, channelChoice, countEvent, channelCounts); /tarot/today moved to src/tarot/channeltoday.ts (so the tarot routes import nothing from the console); whatsapp.ts: the word in the chat and as a first message, the Posted tap; DAILY_JOBS "channel-nudge" 06:25; secret TAROT_CHANNEL_POSTERS.
 - **Checks**: typecheck clean; channelbot 7/7, channelpage 5/5, channelpost 5/5, tarot 19/19, whatsapp 35/35.

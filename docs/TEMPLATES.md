@@ -263,6 +263,30 @@ Hello from Disha Dira. How has the small step been since your call with Shantha 
 
 ---
 
+## 15. daily_card (ticket 96: a draft, not submitted)
+
+Disha Dira Daily's morning card for a subscriber whose 24-hour window has closed. Inside the window the bot sends the same card free (a reply-button message with the picture on top). **Until this is approved, a subscriber whose window is closed gets no card that morning** (counted in the audit log as "window closed"); each card asks them to tap Thank you, which keeps the window open.
+
+**Category**: Meta decides. Submit as **Utility** (content the person paid for and asked to receive each day); if Meta moves it to Marketing it costs about ₹0.88–1.10 a message in India, which a ₹49 month can carry for a few days but not every day, so keep the Thank-you habit.
+
+**Header**: Image (the card's picture, `https://<worker>/tarot/card/<id>.jpg`, sent by the bot).
+
+**Body** (`{{1}}` first name, `{{2}}` the card's name, `{{3}}` one line for the day)
+
+```
+Good morning, {{1}}. Your Disha Dira Daily card today is {{2}}.
+
+{{3}}
+
+A reflection, not a prediction. Send STOP DAILY to stop.
+```
+
+**Buttons:** two **Quick reply** buttons: `Thank you`, `Stop Daily` (payloads `daily_ty`, `daily_stop`).
+
+**Hindi** (`daily_card_hi`): "सुप्रभात, {{1}}। आज आपका Disha Dira Daily कार्ड {{2}} है।\n\n{{3}}\n\nयह चिंतन है, भविष्यवाणी नहीं। रोकने के लिए STOP DAILY भेजिए।" Buttons `Thank you`, `Stop Daily`.
+
+---
+
 ## Ticket 41: new versions that say "voice call, no video" (for Rohit to submit)
 
 Owner's request, 4 Nov 2026: every description of the call must say it is a **voice call by phone (audio only, no video)**. The bot's own messages inside the 24-hour window already say so (`docs/COPY.md`). An approved template can't be changed in place, so these four approved ones need a **new version under a new name**; until each is approved, the current one keeps going out unchanged (its `approved` flag stays as it is). `session_link` (11) is not submitted yet, so its wording above already says it. `session_offer`, `payment_update`, `package_confirmed`, `follow_up`, `session_reminder` and `review_ask` don't describe the call and stay as they are.

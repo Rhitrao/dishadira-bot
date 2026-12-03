@@ -11,6 +11,7 @@ import type { Env } from "../env";
 import { istDay } from "../slots";
 import { dayPlan } from "./channel";
 import { channelCounts } from "./channelbot";
+import { dailyCounts } from "./daily";
 import { addDays, CHANNEL, cardImageUrl, longDate, postFor } from "./channelpost";
 
 const W = {
@@ -44,7 +45,8 @@ ${p ? html`<form method="post" action="/app/channel"><input type="hidden" name="
 <button class="btn secondary" type="submit" name="do" value="save">${W.save}</button>${p.posted_at ? "" : html`<button class="btn secondary" type="submit" name="do" value="posted">${W.posted}</button>`}</div></form>` : ""}</article>`;
   }));
   const n = await channelCounts(c.env.DB);
-  const counts = html`<p class="note">Last 7 days: ${n.link} visits from post links, ${n.today} asked "Today's card" in the chat, ${n.ads} new chats from ads.</p>`;
+  const d = await dailyCounts(c.env.DB);
+  const counts = html`<p class="note">Last 7 days: ${n.link} visits from post links, ${n.today} asked "Today's card" in the chat, ${n.ads} new chats from ads. Disha Dira Daily: ${d.on} on (${d.paid} paying ₹49, ${d.included} with the ₹111 plan).</p>`;
   const body = html`<header class="screen"><h1>${W.title}</h1></header><p class="note">${W.why}${c.env.CHANNEL_URL ? "" : ` ${W.noChannel}`}</p>${counts}${rows}`;
   const flash = c.req.query("ok") === "save" ? W.saved : c.req.query("ok") === "posted" ? W.markedPosted : undefined;
   return appPage(c, { active: "payments", title: W.title, body, flash });

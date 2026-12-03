@@ -21,6 +21,7 @@ import { cardReply, isCardChoice, isCardWord, THEME_IDS } from "./cardtest";
 import { isTarotWord, tarotCodeIn, tarotCodeOut, tarotGameOn, tarotOut } from "./tarot/bot";
 import { channelChoice, isTodayWord, todayOut } from "./tarot/channelbot";
 import { channelOn } from "./tarot/channelpost";
+import { dailyChoice, dailyOffer, dailyOn, isDailyWord, isStopDaily } from "./tarot/daily";
 import { ACTION_TOPICS, isOutOfScope, isSexualHealth, isVideoQuestion, matchTopic, sentRecently, topicOut, topicText, type Topic } from "./router";
 import { intentChoice, intentText, isIntentStep, raiseOutOfScope } from "./intent";
 import { rescheduleChoice } from "./outcomes";
@@ -595,6 +596,13 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
       else await routeTopic("video");
       return;
     }
+    // Ticket 96: DAILY (Disha Dira Daily's offer, price and terms first) and STOP DAILY.
+    if (tarotGameOn(env) && dailyOn(env) && (isDailyWord(said) || isStopDaily(said))) {
+      const lang = langOf(conv!.locale);
+      if (isStopDaily(said)) await dailyChoice(env, "daily_stop", conv!.id, lang, (out) => reply(out, "daily"));
+      else for (const [i, out] of (await dailyOffer(env, conv!.id, lang)).entries()) await reply(out, i ? `daily-${i}` : "daily");
+      return;
+    }
     // Ticket 95: "Today's card" gets the channel's card of the day (picture and words), then the "Open your cards" button.
     if (tarotGameOn(env) && channelOn(env) && isTodayWord(said)) {
       const outs = await todayOut(env, db, conv!.id, langOf(conv!.locale));
@@ -807,6 +815,7 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
     }
     if (choice === "menu_book" || choice === "book_call" || /^(pk|go|gate|cat|tp)_/.test(choice ?? "")) await db.prepare("UPDATE person_state SET book_tap_at = ?2 WHERE conversation_id = ?1").bind(conv!.id, nowIso()).run(); // a buying tap (warm leads in the digest)
     if (await channelChoice(env, choice, conv!.id, (out) => reply(out, "channel"))) return; // ticket 95: a poster's "Posted"
+    if (dailyOn(env) && (await dailyChoice(env, choice, conv!.id, langOf(conv!.locale), (out) => reply(out, `daily-${choice}`)))) return; // ticket 96
     if (await dayCancelChoice(env, choice, conv!.id, m.id)) return; // ticket 80: a day we cancelled (src/daycancel.ts)
     if (await giftChoice(env, choice, conv!.id, m.id)) return; // ticket 79: "Gift a call to someone" (src/gift.ts)
     if (await takeawayChoice(env, choice, conv!.id, m.id)) return; // ticket 78: the call's takeaway and the day-3 check-in (src/takeaway.ts)

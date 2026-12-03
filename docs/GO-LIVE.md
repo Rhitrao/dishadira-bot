@@ -304,3 +304,14 @@ Before you run **Deploy → live** (in this order):
 - [ ] 15. **Kind words**: send Claude three messages women have written, each with her permission to show it, with her first name and city only (no surname, number or photo). Claude pastes them, word for word, into the "Kind words" section above Prices in both home pages, and removes `hidden`.
 - [ ] 16. **Next free call**: works once the live Worker with ticket 81 is deployed (`https://bot.disha-dira.com/api/next-free`). Until then, and whenever bookings are paused or nothing is free within 7 days, the line under the hero button simply isn't there. It never shows on a `pages.dev` preview address (only disha-dira.com and www.disha-dira.com may read it).
 - [ ] 17. **Hindi page**: `https://disha-dira.com/hi/`. Ask a native Hindi speaker (ideally Shantha) to read it before it goes live: the list is in STATUS.md under "Needs a native Hindi read". The quote at the top is her English quote translated; she should approve it or give her own words.
+
+### 22. The daily card channel and Disha Dira Daily (tickets 92–96)
+1. Merge the PRs in order into main, then **Actions → Deploy → test**. Migrations 0040–0042 are applied by the deploy.
+2. **Workers Paid** ($5 a month) before deploying to live: the Worker is 2,890 KiB gzipped of the Free plan's 3,072.
+3. **Make the Channel** on the business number's WhatsApp (Updates → + → New channel): name "Disha Dira", the logo, a description that says "A daily tarot card for reflection, not prediction". Copy its invite link.
+4. Cloudflare → the Worker → Settings → Variables: `CHANNEL_URL` = that link (test and live). Secret `TAROT_CHANNEL_POSTERS` = the number(s) that post, with country code.
+5. Each morning the poster sends any word to the bot once (that keeps the 24-hour window open) and gets the post at 6:25 with a Posted button; or opens /app/channel on the console. Post the picture with the words as its caption.
+6. Live: set `TAROT_CHANNEL = "true"` in wrangler.toml [env.live.vars] (a PR) when the Channel exists; `TAROT_DAILY = "true"` once Razorpay Subscriptions work on live (the ₹111 plan already uses them).
+7. Meta → WhatsApp Manager → Message templates: submit `daily_card` and `daily_card_hi` (docs/TEMPLATES.md §15). Tell Claude when approved.
+8. Ads: Click-to-WhatsApp with the prefilled text "Today's card". The bot answers with the card's picture and the post, the login button, the Channel and DAILY.
+

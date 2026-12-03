@@ -3,6 +3,7 @@ import type { Env } from "../env";
 import { iso } from "../slots";
 import { applyTarotPay, isTarotLink, tellTarotPayer } from "../tarot/passes";
 import { applySubEvent } from "../tarot/subs";
+import { applyDailyEvent } from "../tarot/daily";
 import { applyGiftPay, isGiftLink } from "../gift";
 import { applyStatus } from "./apply";
 import { applyRefundEvent } from "./refund";
@@ -19,7 +20,7 @@ export async function razorpayWebhook(c: C, provider: PaymentProvider = razorpay
     // Ticket 74: a verified subscription.* event for the tarot game's autopay (idempotent: each paid cycle is added once).
     if (/"event"\s*:\s*"subscription\./.test(raw)) {
       try {
-        await applySubEvent(c.env, raw);
+        if ((await applyDailyEvent(c.env, raw)) === "ignored") await applySubEvent(c.env, raw); // ticket 96: notes.app "daily" first
       } catch {
         return c.text("retry", 500);
       }
