@@ -1049,3 +1049,10 @@ Branch channel-console (on top of ticket 93), CONTRACT v62, no migration.
 2. **/tarot/today** (public, while TAROT_CHANNEL is "true", cached 10 minutes): today's picture, the post without WhatsApp's * and _ marks or the link line, "Draw your own cards" (/tarot?ref=today-<day>) and "Get this card every morning on WhatsApp" (CHANNEL_URL). If the post is not written yet, the rule-built one.
 3. **CHANNEL_URL**: an env var Rohit sets once the Channel exists.
 - Tests: test/channelpage.test.ts.
+
+### Ticket 95: the channel in the chat
+Branch channel-bot (on top of ticket 94), CONTRACT v63, migration 0041_channel_events.
+1. **"Today's card"** (today's card, daily card, card of the day, send me today's card, आज का कार्ड …; also as the very first message, after the language): the card's 1080×1350 picture with today's post as its caption (at most 1,024 characters; a longer post loses its link lines), then the "Open your cards" login button with "follow the Disha Dira Channel <CHANNEL_URL>". Replies, so free inside the window. Only while TAROT_GAME and TAROT_CHANNEL are "true".
+2. **The posters** (secret TAROT_CHANNEL_POSTERS): at 6:25 am IST (DAILY_JOBS "channel-nudge", needs sends), each poster who wrote to the bot in the last 24 hours gets the picture with the post, then "Hold it and Forward to the Channel, or copy …" with a **Posted** button (ch_posted_<day>): it marks the post posted and, being their reply, keeps the window open for tomorrow. Not sent once posted. A Posted tap from anyone else changes nothing.
+3. **Counts** (channel_events, no number, no conversation): "link" for /tarot?ref=ch-<day> or today-<day>, "today" for each chat ask; the Channel posts page shows the last 7 days with new chats from ads (conversations.source_ad_id).
+- Tests: test/channelbot.test.ts.

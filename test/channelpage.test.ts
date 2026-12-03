@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
 import { writeAhead } from "../src/tarot/channelpost";
-import { plainText } from "../src/tarot/channel-page";
+import { plainText } from "../src/tarot/channeltoday";
 import { ConsoleHarness, OWNER, PRAC } from "./console-env";
 
 // 15 Jan 2027, 7 am IST: Makar Sankranti, the Five of Wands.

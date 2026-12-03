@@ -30,6 +30,9 @@ export const SECRET_NAMES = [
   // Ticket 61: a short PIN those testers may log in with (number + PIN) on the test Worker, instead of the WhatsApp link. Unset (live): no PIN
   // login at all. Never in git.
   "TAROT_TESTER_PIN",
+  // Ticket 95: who posts to the WhatsApp Channel: numbers with country code, comma-separated. At 6:25 am IST each of them whose 24-hour window
+  // is open gets the day's post from the bot, with a "Posted" button. Unset: no one. Never in git.
+  "TAROT_CHANNEL_POSTERS",
 ] as const;
 
 export type SecretName = (typeof SECRET_NAMES)[number];

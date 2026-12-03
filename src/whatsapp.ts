@@ -19,6 +19,8 @@ import { menuOut } from "./menu";
 import { applyLabel, ensureState, noSellActive } from "./noise";
 import { cardReply, isCardChoice, isCardWord, THEME_IDS } from "./cardtest";
 import { isTarotWord, tarotCodeIn, tarotCodeOut, tarotGameOn, tarotOut } from "./tarot/bot";
+import { channelChoice, isTodayWord, todayOut } from "./tarot/channelbot";
+import { channelOn } from "./tarot/channelpost";
 import { ACTION_TOPICS, isOutOfScope, isSexualHealth, isVideoQuestion, matchTopic, sentRecently, topicOut, topicText, type Topic } from "./router";
 import { intentChoice, intentText, isIntentStep, raiseOutOfScope } from "./intent";
 import { rescheduleChoice } from "./outcomes";
@@ -593,6 +595,15 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
       else await routeTopic("video");
       return;
     }
+    // Ticket 95: "Today's card" gets the channel's card of the day (picture and words), then the "Open your cards" button.
+    if (tarotGameOn(env) && channelOn(env) && isTodayWord(said)) {
+      const outs = await todayOut(env, db, conv!.id, langOf(conv!.locale));
+      if (outs) {
+        await reply(outs[0], "today");
+        await reply(outs[1], "today-more");
+        return;
+      }
+    }
     // Ticket 57: with TAROT_GAME on, the bare word TAROT gets the tarot game's "Open your cards" login button (src/tarot/bot.ts).
     const tarotCode = tarotGameOn(env) ? tarotCodeIn(said) : null; // ticket 60: "TAROT ABCD2345" from the app or the website
     if (tarotGameOn(env) && (tarotCode || (isTarotWord(said) && classifyWithoutAI(said) === "TO_CLASSIFIER"))) {
@@ -730,6 +741,15 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
           await giftCode(firstGift, locale, (out, step) => sendMessage(env, conv!.id, out, `${key}:${step}`), key);
           return;
         }
+        // Ticket 95: "Today's card" as the first message (the ads' prefilled text): the card of the day, in the language just chosen.
+        if (asked && tarotGameOn(env) && channelOn(env) && isTodayWord(asked.text)) {
+          const outs = await todayOut(env, db, conv!.id, langOf(locale));
+          if (outs) {
+            await sendMessage(env, conv!.id, outs[0], `${key}:today`);
+            await sendMessage(env, conv!.id, outs[1], `${key}:today-more`);
+            return;
+          }
+        }
         // Ticket 57: TAROT as the first message (the game's "Continue with WhatsApp" text): the login button, in the language just chosen.
         const firstCode = asked && tarotGameOn(env) ? tarotCodeIn(asked.text) : null; // ticket 60
         if (asked && tarotGameOn(env) && (firstCode || (isTarotWord(asked.text) && classifyWithoutAI(asked.text) === "TO_CLASSIFIER"))) {
@@ -786,6 +806,7 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
       return;
     }
     if (choice === "menu_book" || choice === "book_call" || /^(pk|go|gate|cat|tp)_/.test(choice ?? "")) await db.prepare("UPDATE person_state SET book_tap_at = ?2 WHERE conversation_id = ?1").bind(conv!.id, nowIso()).run(); // a buying tap (warm leads in the digest)
+    if (await channelChoice(env, choice, conv!.id, (out) => reply(out, "channel"))) return; // ticket 95: a poster's "Posted"
     if (await dayCancelChoice(env, choice, conv!.id, m.id)) return; // ticket 80: a day we cancelled (src/daycancel.ts)
     if (await giftChoice(env, choice, conv!.id, m.id)) return; // ticket 79: "Gift a call to someone" (src/gift.ts)
     if (await takeawayChoice(env, choice, conv!.id, m.id)) return; // ticket 78: the call's takeaway and the day-3 check-in (src/takeaway.ts)
