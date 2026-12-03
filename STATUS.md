@@ -5,6 +5,11 @@ Updated: 2026-12-03 (Tickets 92–96: the daily card channel)
 Plan: Claude Doc "Disha Dira daily card channel on WhatsApp: action plan"; calendar sheet "Daily card channel calendar 2027–2030". Each ticket a branch and a PR into main, built on the one before; merge in order.
 - **Decisions taken**: the public WhatsApp Channel stays free (WhatsApp's paid Channel subscriptions are not confirmed in India, and a Channel cannot be locked); the small fee is Disha Dira Daily, ₹49 every 30 days, a personal card each morning from the bot (included in the ₹111 plan); ads are Click-to-WhatsApp to the bot; posting to the Channel stays one tap (no official Channel API; unofficial ones risk a ban).
 
+## Ticket 93 (branch channel-writer, on top of ticket 92, migration 0040_channel_posts, CONTRACT v61)
+- src/tarot/channelpost.ts (writeAhead, writePost, composePost, rulesBody, cardImageUrl); DAILY_JOBS "channel" at 05:00 IST behind TAROT_CHANNEL (jobs now take an `on` check and the cron's time); env TAROT_CHANNEL (test "true", top level and live "false").
+- **Card pictures for WhatsApp** (Rohit, 07:14: "Own card has to be image with message"): scripts/channel/cards.py → public/tarot/card/<id>.jpg, 1080×1350, from the Wikimedia Commons scans (public domain); wrangler `assets = { directory = "./public" }`, so they are static files outside the bundle. Each WhatsApp card goes out as this picture with the message as its caption.
+- **Checks**: typecheck clean; channelpost 5/5, channel 4/4, remind 14/14, logging 6/6, release 15/15; dry-run test: 2,890 KiB gzipped (Free plan limit 3,072), 77 static files.
+
 ## Ticket 92 (branch channel-calendar, CONTRACT v60, no migration)
 - scripts/channel/sky.cjs + build.cjs → src/tarot/channel-days.json; src/tarot/channel.ts dayPlan(). package.json: dev dependency astronomy-engine 2.1.19.
 - **Checks**: typecheck clean; channel 4/4; the build checks 100/100 festival dates against Drik Panchang (New Delhi).

@@ -1033,3 +1033,12 @@ Rohit, 3 Dec 2026, 07:10, on the Claude Doc "Disha Dira daily card channel on Wh
 3. **Accuracy**: festival rules (tithi at sunrise, midday, afternoon, Pradosh, midnight, moonrise; Bhadra for Holika Dahan; 6 ghatis for Raksha Bandhan; udaya fallback) reproduce Drik Panchang (New Delhi) for 25 festivals × 2027–2030; the build throws if any of the 100 differs. Moon-sighting festivals are left out.
 4. **src/tarot/channel.ts** dayPlan(day): the facts, the universal day number, the post kind (weekly rhythm: Sun reflection, Mon week ahead, Tue learn, Wed poll, Thu affirmation, Fri ask your own, Sat voice note; festivals, full and new moons take the day), the opening line, theme, call to action and notes.
 - Tests: test/channel.test.ts.
+
+### Ticket 93: the channel writer
+Rohit, 3 Dec 2026, 07:10 ("execute this … Assume the best") and 07:14 ("Own card has to be image with message on WhatsApp when we send it to customer"). Branch channel-writer (on top of ticket 92), CONTRACT v61, migration 0040_channel_posts.
+1. **channel_posts** (day, card, kind, text, by ai|rules|person, edited_by, posted_at). No customer data.
+2. **The 5 am IST job** (DAILY_JOBS "channel", only while TAROT_CHANNEL is "true"): today and the next 6 days, each once. A post already there is kept, so a person's edit is never written over.
+3. **The middle**: with TAROT_AI "true", the assistant writes 60–90 universal words and one question in English and Hindi, from the card library and the day's plan, told the card's last three posts so it does not repeat itself; checked by the reading's safety check, a word count and no links. Otherwise, or if it fails: the card's meaning and self line, the moon line, the card's own question.
+4. **The code's own lines**: the date, the kind (or festival) and the card in bold on top; at the foot the moon (phase, % lit, tithi, month), the day number, the call to action with the tagged link `/tarot?ref=ch-<day>` and "A reflection, not a prediction."
+5. **The card pictures for WhatsApp**: WhatsApp sends only JPEG or PNG pictures, and the app's art is 260-px WebP. scripts/channel/cards.py makes 78 JPEGs (1080×1350: the 1909 Waite–Smith scan from Wikimedia Commons, public domain, on the app's night colours, the card's name and three words, "Disha Dira" small at the foot) in public/tarot/card/, served as static files by wrangler [assets] (outside the 3 MiB Worker bundle). Used by the channel's "Save image" (ticket 94) and the personal card (ticket 96).
+- Tests: test/channelpost.test.ts.
