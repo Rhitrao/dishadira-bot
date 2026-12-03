@@ -1025,3 +1025,11 @@ Same request (57% of Indian internet users prefer Indian languages). Branch taro
 4. **Voice**: the server voice (Aura 2) is English only, so a Hindi explanation says voice false and the phone reads it with its Hindi voice.
 - Not yet: the screens and the cards' own words in Hindi (a later ticket, after a native speaker reviews the tone); the rule-built explanation (assistant off) stays English.
 - Tests: tarotstory.test.ts (Hindi), tarotpolish.test.ts (choice).
+
+### Ticket 92: the channel calendar in the Worker
+Rohit, 3 Dec 2026, 07:10, on the Claude Doc "Disha Dira daily card channel on WhatsApp: action plan": "Okay let's execute this … Assume the best where a decision is required." Branch channel-calendar (from main), CONTRACT v60, no migration.
+1. **scripts/channel/build.cjs FROM TO** (dev dependency astronomy-engine 2.1.19) writes src/tarot/channel-days.json: per IST day the card of the day, moon phase and % lit at 6 am IST, tithi at New Delhi sunrise, amanta month (Adhik marked), nakshatra (Lahiri), sidereal sun sign, festivals, exact sky events (moon quarters, sankrantis, equinoxes, solstices, eclipses with India visibility). About 14 KB gzipped.
+2. **The card of the day**: all 78 evenly (18–19 times in four years), never twice within 70 days, never the same card on the same date a year later, no hard-looking card (Death, the Devil, the Tower; 3, 5, 7, 8, 9, 10 of Swords; 5 of Cups; 5 of Pentacles) on a festival. Seeded, so the build is the same every time.
+3. **Accuracy**: festival rules (tithi at sunrise, midday, afternoon, Pradosh, midnight, moonrise; Bhadra for Holika Dahan; 6 ghatis for Raksha Bandhan; udaya fallback) reproduce Drik Panchang (New Delhi) for 25 festivals × 2027–2030; the build throws if any of the 100 differs. Moon-sighting festivals are left out.
+4. **src/tarot/channel.ts** dayPlan(day): the facts, the universal day number, the post kind (weekly rhythm: Sun reflection, Mon week ahead, Tue learn, Wed poll, Thu affirmation, Fri ask your own, Sat voice note; festivals, full and new moons take the day), the opening line, theme, call to action and notes.
+- Tests: test/channel.test.ts.

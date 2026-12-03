@@ -1,5 +1,15 @@
 # STATUS
-Updated: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the number-1 research list)
+Updated: 2026-12-03 (Tickets 92–96: the daily card channel)
+
+## The daily card channel, tickets 92–96 (Rohit, 3 Dec 2026, 07:10: "execute this … put a small fee … Assume the best")
+Plan: Claude Doc "Disha Dira daily card channel on WhatsApp: action plan"; calendar sheet "Daily card channel calendar 2027–2030". Each ticket a branch and a PR into main, built on the one before; merge in order.
+- **Decisions taken**: the public WhatsApp Channel stays free (WhatsApp's paid Channel subscriptions are not confirmed in India, and a Channel cannot be locked); the small fee is Disha Dira Daily, ₹49 every 30 days, a personal card each morning from the bot (included in the ₹111 plan); ads are Click-to-WhatsApp to the bot; posting to the Channel stays one tap (no official Channel API; unofficial ones risk a ban).
+
+## Ticket 92 (branch channel-calendar, CONTRACT v60, no migration)
+- scripts/channel/sky.cjs + build.cjs → src/tarot/channel-days.json; src/tarot/channel.ts dayPlan(). package.json: dev dependency astronomy-engine 2.1.19.
+- **Checks**: typecheck clean; channel 4/4; the build checks 100/100 festival dates against Drik Panchang (New Delhi).
+
+Earlier: 2026-12-02 (Tarot tickets 82–85 brought into main; tickets 86+ the number-1 research list)
 
 ## The number-1 list, tickets 86–91 (Rohit, 2 Dec 2026, 18:31 "Build all that you can", 18:32 "Assume the best where you need guidance")
 Each ticket is its own branch and PR **into main**, built on the one before. Merge in order: #105 (tickets 82–85), #106 (86), #107 (87), #108 (88), #109 (89), #110 (90), #111 (91). Deploy → test applies migrations 0036–0039.
