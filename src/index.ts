@@ -23,6 +23,7 @@ import { reconcileTarot } from "./tarot/passes";
 import { reconcileSubs, remindRenewals } from "./tarot/subs";
 import { channelOn, writeAhead } from "./tarot/channelpost";
 import { nudgePosters } from "./tarot/channelbot";
+import { dailyOn, DAILY, sendDailyCards } from "./tarot/daily";
 import { nudgeUnpaidHolds, payLinkPage } from "./paylink";
 import { mailOpenRequests } from "./requests";
 import { REMINDER_AT, sendReminders } from "./remind";
@@ -107,6 +108,7 @@ export const DAILY_JOBS = [
   { key: "digest", at: "21:00", needsSends: false, on: () => true, run: (env: Env) => runDigest(env) },
   { key: "channel", at: "05:00", needsSends: false, on: (env: Env) => channelOn(env), run: (env: Env, nowMs: number) => writeAhead(env, nowMs) }, // ticket 93: the channel posts, today and 6 days ahead
   { key: "channel-nudge", at: "06:25", needsSends: true, on: (env: Env) => channelOn(env) && !!env.TAROT_CHANNEL_POSTERS, run: (env: Env, nowMs: number) => nudgePosters(env, nowMs) }, // ticket 95
+  { key: "daily-cards", at: DAILY.at, needsSends: true, on: (env: Env) => dailyOn(env), run: (env: Env, nowMs: number) => sendDailyCards(env, nowMs) }, // ticket 96
 ] as const;
 
 export async function runDailyJobs(env: Env, nowMs: number): Promise<string[]> {

@@ -23,9 +23,9 @@ export const isTodayWord = (text: string): boolean => TODAY_WORDS.has(normalize(
 // WhatsApp takes at most 1,024 characters under a picture: a longer post loses its link lines (the next message has the buttons anyway).
 export const caption = (text: string) => (text.length <= 1024 ? text : text.split("\n").filter((l) => !/https?:\/\//.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").slice(0, 1024));
 
-const MORE: Record<Lang, (channel: string | undefined) => string> = {
-  en: (ch) => `That is everyone's card for today. Want your own cards, for your own question? Tap below.${ch ? `\n\nGet this card every morning: follow the Disha Dira Channel ${ch}` : ""}`,
-  hi: (ch) => `यह आज सबके लिए कार्ड है। अपने सवाल के लिए अपने कार्ड चाहिए? नीचे दबाइए।${ch ? `\n\nहर सुबह यह कार्ड पाने के लिए Disha Dira Channel फ़ॉलो कीजिए: ${ch}` : ""}`,
+const MORE: Record<Lang, (channel: string | undefined, daily: boolean) => string> = {
+  en: (ch, daily) => `That is everyone's card for today. Want your own cards, for your own question? Tap below.${ch ? `\n\nGet this card every morning: follow the Disha Dira Channel ${ch}` : ""}${daily ? "\n\nYour own card every morning, drawn for you alone: send DAILY." : ""}`,
+  hi: (ch, daily) => `यह आज सबके लिए कार्ड है। अपने सवाल के लिए अपने कार्ड चाहिए? नीचे दबाइए।${ch ? `\n\nहर सुबह यह कार्ड पाने के लिए Disha Dira Channel फ़ॉलो कीजिए: ${ch}` : ""}${daily ? "\n\nहर सुबह सिर्फ़ आपके लिए आपका अपना कार्ड: DAILY भेजिए।" : ""}`,
 };
 
 // The two messages for "Today's card", or null (no plan for today, or no public address): the word then goes the usual way.
@@ -36,7 +36,7 @@ export async function todayOut(env: Env, db: D1Database, convId: number, lang: L
   const login = await tarotOut(env, db, convId, lang, nowMs);
   if (!t || !plan || !login || login.type !== "cta") return null;
   await countEvent(db, "today", day, nowMs);
-  return [{ type: "image", url: cardImageUrl(env, plan.card.id), caption: caption(t.text) }, { ...login, body: MORE[lang](env.CHANNEL_URL) }];
+  return [{ type: "image", url: cardImageUrl(env, plan.card.id), caption: caption(t.text) }, { ...login, body: MORE[lang](env.CHANNEL_URL, env.TAROT_DAILY === "true") }];
 }
 
 export async function countEvent(db: D1Database, kind: "today" | "link", ref: string, nowMs = Date.now()): Promise<void> {

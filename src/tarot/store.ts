@@ -396,6 +396,7 @@ export const tarotWipeStmts = (db: D1Database, convId: number): D1PreparedStatem
   db.prepare("DELETE FROM tarot_passes WHERE conversation_id = ?1").bind(convId),
   db.prepare("UPDATE tarot_subs SET cancel_reason = NULL WHERE conversation_id = ?1").bind(convId),
   db.prepare("DELETE FROM tarot_reports WHERE conversation_id = ?1").bind(convId), // ticket 86
+  db.prepare("UPDATE tarot_daily SET state = 'off', last_day = NULL WHERE conversation_id = ?1").bind(convId), // ticket 96: no more cards
   db.prepare("DELETE FROM tarot_learn WHERE conversation_id = ?1").bind(convId), // ticket 90 // ticket 83: the payment record stays, their words go
 ];
 

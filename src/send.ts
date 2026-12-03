@@ -9,7 +9,8 @@ export type ListSection = { title: string; rows: ListRow[] };
 export type TemplateName = keyof typeof config.templates;
 export type Out =
   | { type: "text"; text: string }
-  | { type: "buttons"; body: string; buttons: { id: string; title: string }[] }
+  // Ticket 96: `image`, an https JPEG or PNG shown above the words (the reply-button message's header).
+  | { type: "buttons"; body: string; buttons: { id: string; title: string }[]; image?: string }
   // `rows` is one section titled like the button; `sections` is for lists that need their own section titles.
   | { type: "list"; body: string; button: string; rows?: ListRow[]; sections?: ListSection[] }
   | { type: "cta"; body: string; label: string; url: string }
@@ -57,11 +58,13 @@ export function buildPayload(out: Out, to: string, locale = "en"): Record<string
     case "buttons":
       if (out.buttons.length < 1 || out.buttons.length > 3) throw new Error("buttons: 1 to 3");
       if (out.buttons.some((b) => b.title.length > 20)) throw new Error("button title over 20 chars");
+      if (out.image && !/^https:\/\/\S+$/.test(out.image)) throw new Error("buttons image: an https link");
       return {
         ...base,
         type: "interactive",
         interactive: {
           type: "button",
+          ...(out.image ? { header: { type: "image", image: { link: out.image } } } : {}),
           body: { text: out.body },
           action: { buttons: out.buttons.map((b) => ({ type: "reply", reply: { id: b.id, title: b.title } })) },
         },

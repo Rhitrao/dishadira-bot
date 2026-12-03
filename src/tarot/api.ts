@@ -28,6 +28,7 @@ import { ART } from "./art";
 import { channelOn } from "./channelpost";
 import { todayPage } from "./channeltoday";
 import { channelRef, countEvent as countChannel } from "./channelbot";
+import { stopDaily } from "./daily";
 import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
 import { BY_ID, DECK } from "./deck";
@@ -400,6 +401,7 @@ tarot.post("/api/account/delete", async (c) => {
   if (conv === null) return c.json({ error: "login" }, 401);
   if (!(await body(c))) return c.json({ error: "bad" }, 400);
   await cancelSub(c.env, conv).catch(() => "error"); // ticket 74: no more charges after the account is gone
+  await stopDaily(c.env, conv).catch(() => false); // ticket 96: and none for Disha Dira Daily
   await c.env.DB.batch(tarotWipeStmts(c.env.DB, conv));
   deleteCookie(c, COOKIE, { path: "/tarot", secure: true });
   return c.json({ ok: true });

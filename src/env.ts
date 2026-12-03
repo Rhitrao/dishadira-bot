@@ -71,6 +71,9 @@ export type Env = {
   // Ticket 94: the Disha Dira WhatsApp Channel's invite link (https://whatsapp.com/channel/…), set by Rohit once the Channel exists; unset:
   // no "Open the Channel" or "Follow the channel" buttons.
   CHANNEL_URL?: string;
+  // Ticket 96 (CONTRACT v64): "true" (with TAROT_CHANNEL) offers Disha Dira Daily (DAILY in the chat: ₹49 every 30 days by autopay, or free
+  // with the ₹111 plan) and sends each subscriber their own card at 6:30 am IST inside the 24-hour window. Top level and live "false", test "true".
+  TAROT_DAILY?: string;
   // Ticket 62 (CONTRACT v30): "true" sells tarot passes on the website through Razorpay payment links (never inside the Android or iOS
   // app); anything else: the passes screen says "Passes open soon". Top level and live "false", test "true".
   TAROT_PASSES?: string;
