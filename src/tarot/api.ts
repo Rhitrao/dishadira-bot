@@ -26,7 +26,8 @@ import { FILES as FONT_FILES } from "../fonts";
 import { istDay } from "../slots";
 import { ART } from "./art";
 import { channelOn } from "./channelpost";
-import { todayPage } from "./channel-page";
+import { todayPage } from "./channeltoday";
+import { channelRef, countEvent as countChannel } from "./channelbot";
 import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
 import { BY_ID, DECK } from "./deck";
@@ -61,8 +62,10 @@ tarot.use("*", async (c, next) => {
 
 const waDigits = () => config.businessNumber.replace(/\D/g, "");
 
-tarot.get("/", (c) => {
+tarot.get("/", async (c) => {
   c.header("Cache-Control", "no-store");
+  const ref = channelRef(c.req.query("ref")); // ticket 95: a visit from a channel post or /tarot/today, counted (no one's number)
+  if (ref) await countChannel(c.env.DB, "link", ref);
   return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin, Object.hasOwn(WEB_FILES, "welcome.mp3")));
 });
 
