@@ -14,6 +14,7 @@ import { gist } from "./gist";
 import { inbox, unassignedCount } from "./inbox";
 import { notes } from "./notes";
 import { payments } from "./payments";
+import { channelConsole } from "./tarot/channel-page";
 import { people } from "./people";
 import { sessionLink } from "./sessionlink";
 import { settings } from "./settings";
@@ -153,6 +154,7 @@ consoleApp.route("/", today); // Today (ticket 21, src/today.ts): GET /app and i
 consoleApp.route("/inbox", inbox); // ticket 22: src/inbox.ts
 consoleApp.route("/calendar", calendar); // ticket 27: src/calendar.ts
 consoleApp.route("/people", people); // ticket 23: the list and /app/people/<id> (src/people.ts)
+consoleApp.route("/channel", channelConsole); // ticket 94: the channel posts (src/tarot/channel-page.ts)
 consoleApp.route("/payments", payments); // ticket 24 (src/payments.ts)
 consoleApp.route("/session-link", sessionLink); // ticket 40: the team's ₹799 session link (src/sessionlink.ts)
 consoleApp.route("/settings/team", team);

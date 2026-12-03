@@ -389,7 +389,7 @@ async function tarotSection(c: ConsoleCtx, ym: string, a: string, b: string, now
   const numbers = html`<div class="stats">${stat(w.tarotPlayers, String(n.playersWeek))}${stat(w.tarotToday, String(n.readingsToday))}${stat(w.tarotActive, String(n.activePasses))}${stat(w.tarotSold(n.passesSold), rupeesText(n.paidPaise))}</div>
 <div class="stats">${stat(w.tarotShown, String(f.shown))}${stat(w.tarotStarted, String(f.started))}${stat(w.tarotRenewed, String(f.renewals))}${stat(w.tarotCancelled, String(f.cancelled))}</div>${
     Object.keys(f.reasons).length ? html`<p class="note">${w.tarotReasons}: ${Object.entries(f.reasons).map(([k, v]) => `${w.reasonWords[k] ?? k} ${v}`).join(" · ")}</p>` : ""
-  }<p class="note">${w.tarotNote}</p>`;
+  }<p class="note">${w.tarotNote}</p>${c.env.TAROT_CHANNEL === "true" ? html`<div class="acts"><a class="btn secondary" href="/app/channel">Channel posts</a></div>` : ""}`;
   const reported = reports.length
     ? html`<div class="card"><h3>${w.tarotReported(reports.length)}</h3><p class="why">${w.tarotReportNote}</p>${reports.map(
         (r) => html`<details class="fld"><summary>${whenText(r.at, lang)} · ${w.reportWords[r.reason] ?? r.reason} · ${r.cards}</summary><p class="why">${r.story ?? "—"}</p></details>`,

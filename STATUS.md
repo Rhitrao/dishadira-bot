@@ -5,6 +5,10 @@ Updated: 2026-12-03 (Tickets 92–96: the daily card channel)
 Plan: Claude Doc "Disha Dira daily card channel on WhatsApp: action plan"; calendar sheet "Daily card channel calendar 2027–2030". Each ticket a branch and a PR into main, built on the one before; merge in order.
 - **Decisions taken**: the public WhatsApp Channel stays free (WhatsApp's paid Channel subscriptions are not confirmed in India, and a Channel cannot be locked); the small fee is Disha Dira Daily, ₹49 every 30 days, a personal card each morning from the bot (included in the ₹111 plan); ads are Click-to-WhatsApp to the bot; posting to the Channel stays one tap (no official Channel API; unofficial ones risk a ban).
 
+## Ticket 94 (branch channel-console, on top of ticket 93, CONTRACT v62, no migration)
+- src/tarot/channel-page.ts (channelConsole at /app/channel, todayPage at /tarot/today); env CHANNEL_URL; Payments links to it.
+- **Checks**: typecheck clean; channelpage 5/5, tarotconsole 4/4, tarot 19/19.
+
 ## Ticket 93 (branch channel-writer, on top of ticket 92, migration 0040_channel_posts, CONTRACT v61)
 - src/tarot/channelpost.ts (writeAhead, writePost, composePost, rulesBody, cardImageUrl); DAILY_JOBS "channel" at 05:00 IST behind TAROT_CHANNEL (jobs now take an `on` check and the cron's time); env TAROT_CHANNEL (test "true", top level and live "false").
 - **Card pictures for WhatsApp** (Rohit, 07:14: "Own card has to be image with message"): scripts/channel/cards.py → public/tarot/card/<id>.jpg, 1080×1350, from the Wikimedia Commons scans (public domain); wrangler `assets = { directory = "./public" }`, so they are static files outside the bundle. Each WhatsApp card goes out as this picture with the message as its caption.

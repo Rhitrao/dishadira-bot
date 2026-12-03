@@ -25,6 +25,8 @@ import type { Env } from "../env";
 import { FILES as FONT_FILES } from "../fonts";
 import { istDay } from "../slots";
 import { ART } from "./art";
+import { channelOn } from "./channelpost";
+import { todayPage } from "./channel-page";
 import { APP_JS, pageHtml } from "./page";
 import { MANIFEST, WEB_FILES } from "./web";
 import { BY_ID, DECK } from "./deck";
@@ -62,6 +64,14 @@ const waDigits = () => config.businessNumber.replace(/\D/g, "");
 tarot.get("/", (c) => {
   c.header("Cache-Control", "no-store");
   return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin, Object.hasOwn(WEB_FILES, "welcome.mp3")));
+});
+
+// Ticket 94: today's channel post as a public page (no login), while TAROT_CHANNEL is "true".
+tarot.get("/today", async (c) => {
+  const page = channelOn(c.env) ? await todayPage(c.env) : null;
+  if (!page) return c.text("Not found", 404);
+  c.header("Cache-Control", "public, max-age=600");
+  return c.html(page);
 });
 
 tarot.get("/app.js", () => new Response(APP_JS, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } }));
