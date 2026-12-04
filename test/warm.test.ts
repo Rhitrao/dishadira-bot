@@ -33,14 +33,14 @@ const pay = async (link: string, amount: number) => {
 
 describe("where she came from: the code on the first message", () => {
   it("reads '· code', ' - code' and ' | code' (1 to 12 letters and digits, a letter in it); nothing else", () => {
-    expect(splitSource("Book a call · web")).toEqual({ text: "Book a call", source: "web" });
-    expect(splitSource("Book a call · A1")).toEqual({ text: "Book a call", source: "A1" });
-    expect(splitSource("TAROT · A3")).toEqual({ text: "TAROT", source: "A3" });
-    expect(splitSource("TAROT·web")).toEqual({ text: "TAROT", source: "web" });
-    expect(splitSource("Book a call - A1")).toEqual({ text: "Book a call", source: "A1" });
-    expect(splitSource("Book a call | web ")).toEqual({ text: "Book a call", source: "web" });
+    expect(splitSource("Book a call · web")).toEqual({ text: "Book a call", source: "web", dot: true });
+    expect(splitSource("Book a call · A1")).toEqual({ text: "Book a call", source: "A1", dot: true });
+    expect(splitSource("TAROT · A3")).toEqual({ text: "TAROT", source: "A3", dot: true });
+    expect(splitSource("TAROT·web")).toEqual({ text: "TAROT", source: "web", dot: true });
+    expect(splitSource("Book a call - A1")).toEqual({ text: "Book a call", source: "A1", dot: false });
+    expect(splitSource("Book a call | web ")).toEqual({ text: "Book a call", source: "web", dot: false });
     for (const t of ["Book a call", "self-care", "Book a call · ", "· web", "Book a call · thirteenchars1", "call me - 9800000101", "Book a call · we b", "Book a call · वेब"])
-      expect(splitSource(t), t).toEqual({ text: t, source: null });
+      expect(splitSource(t), t).toEqual({ text: t, source: null, dot: false });
   });
 
   it("'Book a call · web' as the first message: exactly the messages of 'Book a call' (the flag off, as on live), and the code is kept", async () => {
@@ -76,15 +76,23 @@ describe("where she came from: the code on the first message", () => {
     expect(await w.count("SELECT COUNT(*) AS n FROM conversations WHERE source = 'A3'")).toBe(1);
   });
 
-  it("only on the first message of a conversation: later the same words are a message like any other; a new conversation replaces the code", async () => {
+  it("' - code' and ' | code' only on the first message of a conversation: later they are words like any other; a new conversation replaces the code", async () => {
     const from = await w.greeted("en");
-    await w.typed(from, "thanks · web");
+    await w.typed(from, "thanks - web");
     expect((await w.conv(from)).source).toBeNull();
-    expect(await w.count("SELECT COUNT(*) AS n FROM messages WHERE body = 'thanks · web'")).toBe(1);
+    expect(await w.count("SELECT COUNT(*) AS n FROM messages WHERE body = 'thanks - web'")).toBe(1);
     // A day later (nothing from her in the last 24 hours): a new conversation, and its code counts.
     vi.setSystemTime(Date.now() + 25 * 3_600_000);
     await w.typed(from, "Book a call · A1");
     expect((await w.conv(from)).source).toBe("A1");
+  });
+
+  it("ticket 98: '· code' (only our links write the middle dot) is read on ANY message: 'TAROT · web' later in the day is 'TAROT'", async () => {
+    const from = await w.greeted("en");
+    await w.typed(from, "thanks · web");
+    expect((await w.conv(from)).source).toBe("web");
+    expect(await w.count("SELECT COUNT(*) AS n FROM messages WHERE body = 'thanks'")).toBe(1);
+    expect(await w.count("SELECT COUNT(*) AS n FROM messages WHERE body = 'thanks · web'")).toBe(0);
   });
 
   it("the code is copied onto the ₹99 call she then books (flag off too)", async () => {

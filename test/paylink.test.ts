@@ -102,7 +102,7 @@ describe("GET /p/:token", () => {
       expect(res.status, state).toBe(200);
       const body = await res.text();
       expect(body).toContain(allCopy.en.pagePaidTitle);
-      expect(body).toContain("Your booking is confirmed; the details are in WhatsApp. You can close this page.");
+      expect(body).toContain("Your booking is done. You&#39;ll get a WhatsApp message with the details. You can close this page and go back to WhatsApp.");
       expect(body).not.toContain("rzp.io");
     }
   });
@@ -337,4 +337,26 @@ describe("the reminder before the hold ends", () => {
     await t.typed(hi, "मदद");
     expect((await t.conv(hi)).mode).toBe("HUMAN");
   });
+
+  it("ticket 98: every booking link sends the payer back to /paid, a 'booking done' page in both languages; a payment that didn't go through says so", async () => {
+    const { from } = await heldCall();
+    const pay = await newestPayment();
+    expect(t.fake.callbacks.get(String(pay.ref))).toBe(`${PUBLIC}/paid?for=booking`);
+    const done = await open("/paid?for=booking&razorpay_payment_id=pay_X&razorpay_payment_link_status=paid");
+    expect(done.status).toBe(200);
+    const html = await done.text();
+    expect(html).toContain(allCopy.en.pageDoneTitle);
+    expect(html).toContain("WhatsApp message with the details in a minute");
+    expect(html).toContain(allCopy.hi.pageDoneTitle);
+    expect(html).toContain(WA_ME);
+    expect(html).not.toContain("http-equiv=\"refresh\"");
+    expect(done.headers.get("Content-Security-Policy")).toBe(PAYLINK_CSP);
+    expect(await (await open("/paid?for=package")).text()).toContain("Your package is done.");
+    expect(await (await open("/paid?for=gift")).text()).toContain("Your gift is done.");
+    const failed = await (await open("/paid?for=booking&razorpay_payment_link_status=cancelled")).text();
+    expect(failed).toContain("The payment didn&#39;t go through");
+    expect(failed).not.toContain(allCopy.en.pageDoneTitle);
+    expect(from).toBeTruthy();
+  });
 });
+

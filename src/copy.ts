@@ -281,6 +281,12 @@ export type Copy = {
   pagePaidBody: string;
   pagePaidPackBody: string;
   pageExpiredTitle: string;
+  pageDoneTitle: string; // ticket 98: GET /paid, where Razorpay sends the payer's browser after paying
+  pageDoneBody: string;
+  pageDonePackBody: string;
+  pageDoneGiftBody: string;
+  pageNotPaidTitle: string;
+  pageNotPaidBody: string;
   pageExpiredBody: string;
   pageExpiredPackBody: string;
   pageNotFoundTitle: string;
@@ -645,9 +651,15 @@ const en: Copy = {
   pageBrand: "Disha Dira",
   pageBtnWhatsApp: "Back to WhatsApp",
   pagePaidTitle: "Payment received",
-  pagePaidBody: "Your booking is confirmed; the details are in WhatsApp. You can close this page.",
+  pagePaidBody: "Your booking is done. You'll get a WhatsApp message with the details. You can close this page and go back to WhatsApp.",
   pagePaidPackBody: "Your sessions are added to your package; the details are in WhatsApp. You can close this page.",
   pageExpiredTitle: "This payment link has expired",
+  pageDoneTitle: "Payment received: your booking is done",
+  pageDoneBody: "You'll get a WhatsApp message with the details in a minute. You can close this page and go back to WhatsApp.",
+  pageDonePackBody: "Your package is done. You'll get a WhatsApp message with the details in a minute. You can close this page and go back to WhatsApp.",
+  pageDoneGiftBody: "Your gift is done. You'll get a WhatsApp message with the note to forward in a minute. You can close this page and go back to WhatsApp.",
+  pageNotPaidTitle: "The payment didn't go through",
+  pageNotPaidBody: "No money was taken for this booking. Go back to WhatsApp and tap the payment link again, or message us if you need help.",
   pageExpiredBody: "Your time is no longer held. Go back to WhatsApp and tap Book again.",
   pageExpiredPackBody: "Go back to WhatsApp and choose your package again.",
   pageNotFoundTitle: "Link not found",
@@ -982,9 +994,15 @@ const hi: Copy = {
   pageBrand: "दिशा दिरा",
   pageBtnWhatsApp: "WhatsApp पर वापस जाएँ",
   pagePaidTitle: "भुगतान मिल गया",
-  pagePaidBody: "आपकी बुकिंग तय हो गई है; पूरी जानकारी WhatsApp पर है। आप यह पेज बंद कर सकते हैं।",
+  pagePaidBody: "आपकी बुकिंग हो गई है। पूरी जानकारी के साथ आपको WhatsApp पर मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं।",
   pagePaidPackBody: "आपके सेशन आपके पैकेज में जुड़ गए हैं; पूरी जानकारी WhatsApp पर है। आप यह पेज बंद कर सकते हैं।",
   pageExpiredTitle: "इस भुगतान लिंक का समय खत्म हो गया है",
+  pageDoneTitle: "भुगतान मिल गया: आपकी बुकिंग हो गई है",
+  pageDoneBody: "एक मिनट में आपको WhatsApp पर पूरी जानकारी का मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं।",
+  pageDonePackBody: "आपका पैकेज हो गया है। एक मिनट में आपको WhatsApp पर पूरी जानकारी का मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं।",
+  pageDoneGiftBody: "आपका गिफ़्ट तैयार है। एक मिनट में आपको WhatsApp पर आगे भेजने वाला मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं।",
+  pageNotPaidTitle: "भुगतान पूरा नहीं हुआ",
+  pageNotPaidBody: "इस बुकिंग के लिए कोई पैसा नहीं कटा। WhatsApp पर लौटकर भुगतान लिंक फिर से टैप करें, या मदद के लिए हमें मैसेज करें।",
   pageExpiredBody: "आपका समय अब रोका हुआ नहीं है। WhatsApp पर वापस जाएँ और फिर से \"बुक करें\" दबाएँ।",
   pageExpiredPackBody: "WhatsApp पर वापस जाएँ और पैकेज फिर से चुनें।",
   pageNotFoundTitle: "लिंक नहीं मिला",

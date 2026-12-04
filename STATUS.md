@@ -1,7 +1,14 @@
 # STATUS
-Updated: 2026-12-04 (Ticket 97: the Website workflow's own Cloudflare token)
+Updated: 2026-12-04 (Ticket 98: "TAROT · web" in any chat, and a booking-done page after paying)
 
 
+
+## Ticket 98 (branch pay-return, from main 7a445f3, CONTRACT v66, no migration)
+- **Code word**: "· code" is now read on any message, so "TAROT · web" works in a chat that is already open; "-"/"|" codes only on a first message, as before.
+- **After paying**: Razorpay sends the browser to /paid (call, session, package, gift): "Payment received: your booking is done. You'll get a WhatsApp message with the details in a minute." (EN + HI), or "The payment didn't go through". The /p/ paid text matches.
+- **Checks**: typecheck clean; paylink, warm, copy, gift, packages tests pass (108); docs/COPY.md regenerated.
+- **Needs a native Hindi read**: pageDoneTitle, pageDoneBody, pageDonePackBody, pageDoneGiftBody, pageNotPaidTitle, pageNotPaidBody, pagePaidBody (hi).
+- **Next step**: merge, Deploy → test, book a ₹99 call from the test number and pay; then Deploy → live.
 ## Ticket 97 (branch website-token, from main 13c165c, CONTRACT v65, no migration)
 - **Why**: Website runs 47161613253 and 47246024632 failed at "Publish" with Cloudflare "Authentication error [code: 10000]" on the disha-dira Pages project; the site check and the download step passed both times.
 - **Change**: the Website workflow prefers CLOUDFLARE_PAGES_TOKEN / CLOUDFLARE_PAGES_ACCOUNT_ID, and falls back to the Worker's secrets. GO-LIVE §21 says how to make them.

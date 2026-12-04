@@ -24,7 +24,7 @@ import { reconcileSubs, remindRenewals } from "./tarot/subs";
 import { channelOn, writeAhead } from "./tarot/channelpost";
 import { nudgePosters } from "./tarot/channelbot";
 import { dailyOn, DAILY, sendDailyCards } from "./tarot/daily";
-import { nudgeUnpaidHolds, payLinkPage } from "./paylink";
+import { nudgeUnpaidHolds, paidPage, payLinkPage } from "./paylink";
 import { mailOpenRequests } from "./requests";
 import { REMINDER_AT, sendReminders } from "./remind";
 import { runDigest } from "./report";
@@ -54,7 +54,7 @@ app.onError((_e, c) => {
 // them (/b/ does: its WhatsApp text says the ₹99); /api/next-free loads them itself, only when its 5-minute cache is empty (ticket 81).
 app.use("*", async (c, next) => {
   setFrontDoorWords(c.env); // ticket 52: the bot's words follow KARMIC_FRONT_DOOR (src/copy.ts)
-  if (!["/health", "/fb", "/ig"].includes(c.req.path) && !c.req.path.startsWith("/app/fonts/") && !c.req.path.startsWith("/app/brand/") && !["/app/manifest.webmanifest", "/app/sw.js", "/app/alerts.js"].includes(c.req.path) && !c.req.path.startsWith("/p/") && c.req.path !== "/api/next-free") await loadPrices(c.env);
+  if (!["/health", "/fb", "/ig"].includes(c.req.path) && !c.req.path.startsWith("/app/fonts/") && !c.req.path.startsWith("/app/brand/") && !["/app/manifest.webmanifest", "/app/sw.js", "/app/alerts.js"].includes(c.req.path) && !c.req.path.startsWith("/p/") && c.req.path !== "/paid" && c.req.path !== "/api/next-free") await loadPrices(c.env);
   await next();
 });
 
@@ -89,6 +89,7 @@ app.get("/ig", profileRedirect);
 app.post("/pay/razorpay/webhook", thenPush((c) => razorpayWebhook(c)));
 // Our own payment link (ticket 29): public, outside /amma, /admin and /app, so Cloudflare Access never stands in front of it.
 app.get("/p/:token", payLinkPage);
+app.get("/paid", paidPage); // ticket 98: after paying, a "booking done" page
 // With CONSOLE_V2 on, the old pages send people to /app (src/switchover.ts); off, they work exactly as before.
 for (const path of ["/amma", "/amma/*", "/admin", "/admin/*"]) app.use(path, switchOver);
 app.route("/amma", amma);

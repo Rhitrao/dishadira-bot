@@ -83,6 +83,23 @@ export async function existingPayLink(env: Env, paymentId: number): Promise<stri
 // The time a link stays open, as the customer reads it: "2:20 pm" / "दोपहर 2:20" (India time).
 export const untilLabel = (untilUtc: string, locale: string | null | undefined) => formatIstLang(untilUtc, langOf(locale)).time;
 
+// ---- GET /paid (ticket 98) ----
+// Where Razorpay sends the payer's browser once she has paid (callback_url, GET): before, nothing was set, and in WhatsApp's own browser
+// she was left on a blank screen. It only says what happens next; the booking itself is confirmed by the webhook, as before. Razorpay adds
+// razorpay_payment_link_status; anything but "paid" says the payment didn't go through. The language isn't known here: both languages.
+export type PaidFor = "booking" | "package" | "gift";
+export function paidReturnUrl(env: Pick<Env, "PUBLIC_URL">, kind: PaidFor): string | undefined {
+  const base = (env.PUBLIC_URL ?? "").replace(/\/+$/, "");
+  return /^https:\/\/[^/]+$/.test(base) ? `${base}/paid?for=${kind}` : undefined;
+}
+export function paidPage(c: Context<{ Bindings: Env }>) {
+  const status = c.req.query("razorpay_payment_link_status");
+  if (status && status !== "paid") return c.html(bothPages((x) => x.pageNotPaidTitle, (x) => x.pageNotPaidBody), 200, headers);
+  const kind = c.req.query("for");
+  const body = (x: Copy) => (kind === "package" ? x.pageDonePackBody : kind === "gift" ? x.pageDoneGiftBody : x.pageDoneBody);
+  return c.html(bothPages((x) => x.pageDoneTitle, body), 200, headers);
+}
+
 // ---- GET /p/:token ----
 
 const waLink = () => `https://wa.me/${config.businessNumber.replace(/\D/g, "")}`;

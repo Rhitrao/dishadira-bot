@@ -1,7 +1,8 @@
 // Ticket 77 (CONTRACT v45): a warmer first contact, and knowing where each woman came from.
 //  - Where she came from (not behind a flag): the website and the ads pre-fill a first message such as "Book a call · web", "Book a call · A1"
-//    or "TAROT · web". On the first message of a conversation (nothing from her in the last 24 hours) a trailing "· <code>", " - <code>" or
-//    " | <code>" (1 to 12 letters and digits, at least one letter) is taken off; the rest of the message is handled exactly as before, and the
+//    or "TAROT · web". A trailing "· <code>" (the middle dot only our links write) is taken off ANY message (ticket 98: a woman who
+//    already chatted that day tapped "TAROT · web" and got "can't answer typed questions"); " - <code>" or " | <code>" only on the first
+//    message of a conversation (nothing from her in the last 24 hours). A code is 1 to 12 letters and digits, at least one letter; the rest of the message is handled exactly as before, and the
 //    code is kept on the conversation (conversations.source) and copied onto the call or session she then starts (intros.source,
 //    sessions.source). The owner sees "Came from: web" and a count by code (src/today.ts).
 //  - Behind KARMIC_FRONT_DOOR "true" (the rest; with it off nothing here sends or changes a word):
@@ -23,12 +24,11 @@ type WarmEnv = Pick<Env, "KARMIC_FRONT_DOOR" | "PUBLIC_URL" | "WELCOME_AUDIO_URL
 
 // ---- where she came from ----
 // "Book a call · web", "TAROT·A3", "Book a call - A1", "Book a call | web". A "-" or "|" needs a space before it, so "self-care" is not a code.
-const SOURCE_TAIL = /^(.*?\S)(?:\s*·|\s+[-–—|])\s*([A-Za-z0-9]{1,12})\s*$/su;
-export function splitSource(text: string): { text: string; source: string | null } {
+const SOURCE_TAIL = /^(.*?\S)(?:\s*(·)|\s+[-–—|])\s*([A-Za-z0-9]{1,12})\s*$/su;
+export function splitSource(text: string): { text: string; source: string | null; dot: boolean } {
   const m = SOURCE_TAIL.exec(text);
-  // At least one letter: a run of digits (a phone number, an amount) is never a code.
-  if (!m || !/[A-Za-z]/.test(m[2])) return { text, source: null };
-  return { text: m[1], source: m[2] };
+  if (!m || !/[A-Za-z]/.test(m[3])) return { text, source: null, dot: false };
+  return { text: m[1], source: m[3], dot: m[2] === "·" };
 }
 
 // The first message of a conversation: nothing else from this person in the 24 hours before it (WhatsApp's own idea of a conversation).
