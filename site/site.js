@@ -24,6 +24,13 @@
     }
   }
 
+  // 4. Ticket 101: the bottom "Book" bar appears once the hero's own button has scrolled out of view.
+  const dock = document.querySelector(".dock"), cta = document.querySelector(".hero .btn");
+  if (dock && cta && "IntersectionObserver" in window) {
+    document.body.classList.add("dockwait");
+    new IntersectionObserver(([e]) => document.body.classList.toggle("dockon", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(cta);
+  }
+
   for (const box of document.querySelectorAll("[data-audio]")) {
     const src = box.getAttribute("data-audio");
     fetch(src, { method: "HEAD" })

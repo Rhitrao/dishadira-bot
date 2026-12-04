@@ -13,6 +13,8 @@
 html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.62 Jost,"Noto Sans Devanagari",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 .5em;letter-spacing:-.01em;text-wrap:balance}
+/* ticket 101: lining figures in the serif (15 min, ₹99, 0–1 min), not old-style ones that read as "I : I" */
+h1,h2,h3,.facts b,.minutes .at,.row .p,.phase .num,.card .n,.step:before,.namecard b,.dock b,.quote-line,blockquote{font-variant-numeric:lining-nums}
 h1{font-size:clamp(2.35rem,7.4vw,3.9rem)}
 h2{font-size:clamp(1.95rem,5.6vw,2.8rem)}
 h3{font-size:1.45rem}
@@ -34,13 +36,13 @@ img{max-width:100%}
 .top nav a{color:var(--soft);text-decoration:none;font-size:.92rem}
 .top nav a:hover{color:var(--rose)}
 .lang{margin-left:auto;font-size:.9rem;color:var(--mist);white-space:nowrap}
-.lang a{color:var(--soft);text-decoration:none;padding:6px 2px}.lang a:hover{color:var(--rose)}
+.lang a{color:var(--soft);text-decoration:none;padding:12px 6px;margin:-12px -2px}.lang a:hover{color:var(--rose)}
 .lang b{color:var(--ink);font-weight:500}
 
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;background:var(--rose);color:#fff8ef;font:500 1.02rem Jost,sans-serif;text-decoration:none;text-align:center;box-shadow:0 14px 30px -14px rgba(155,61,74,.7);transition:background .18s,transform .1s}
 .btn:hover{background:var(--rose2)}.btn:active{transform:translateY(1px)}
-.btn.small{min-height:40px;padding:0 18px;font-size:.92rem;box-shadow:none}
+.btn.small{min-height:40px;padding:0 18px;font-size:.92rem;box-shadow:none;white-space:nowrap}
 .btn.gold{background:var(--gold);box-shadow:0 14px 30px -14px rgba(184,135,59,.8)}.btn.gold:hover{background:#a5762f}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(29,22,64,.35);box-shadow:none}.btn.ghost:hover{background:var(--paper)}
 .under{font-size:.86rem;color:var(--mist);margin:.7em 0 0}
@@ -74,7 +76,7 @@ audio{display:block;width:100%;height:40px}
 .cards{display:grid;gap:16px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:24px}
 .card .n{float:right;font-family:"Cormorant Garamond",serif;color:var(--mist)}
-.card .ic{font-size:1.4rem;color:var(--rose);line-height:1}
+.card .ic{color:var(--rose);line-height:0;width:44px;height:44px;border-radius:50%;background:var(--blush);display:flex;align-items:center;justify-content:center}
 .card h3{margin-top:.4em}
 .card p{color:var(--soft);margin:.3em 0 0}
 .quote-line{font-family:"Cormorant Garamond",serif;font-size:clamp(1.6rem,4.6vw,2.2rem);line-height:1.25;text-align:center;max-width:22em;margin:0 auto}
@@ -158,6 +160,10 @@ footer.site .fine{font-size:.8rem;color:#a7a0bd;max-width:62em}
 .dock span{font-size:.9rem;line-height:1.25;flex:1;min-width:0}
 .dock .face{width:44px;height:44px;border-radius:50%;margin-left:-12px;flex:0 0 auto}
 .dock b{font-family:"Cormorant Garamond",serif;font-size:1.2rem}
+.dock .narrow{display:none}
+/* ticket 101: the dock waits until the hero's own button has scrolled away (site.js adds dockwait; without the script it simply shows) */
+.dockwait .dock{transform:translateY(160%);opacity:0;transition:transform .35s ease,opacity .35s ease}
+.dockwait.dockon .dock{transform:none;opacity:1}
 
 /* policy pages */
 .doc{padding:48px 0 72px}
@@ -196,6 +202,16 @@ footer.site .fine{font-size:.8rem;color:#a7a0bd;max-width:62em}
 :lang(hi) em{font-style:normal}
 body:lang(hi){line-height:1.75}
 @media (max-width:440px){.dock{padding-left:16px}.dock b{font-size:1.05rem;white-space:nowrap}.dock span{font-size:.84rem}}
+@media (max-width:400px){
+  .top .wrap{gap:10px}.brand{font-size:1.2rem;gap:8px}.brand img{width:30px;height:30px}.top .btn.small{padding:0 14px}
+  .pill .opt{display:none}
+  .dock .wide{display:none}.dock .narrow{display:inline}
+  .hero{padding-top:28px}
+  section{padding:60px 0}
+  .card,.phase,.step{border-radius:20px}
+  .prices{padding:22px 18px}
+  .minutes li{grid-template-columns:78px 1fr;gap:10px;padding:14px 16px}
+}
 @media (max-width:380px){.fan img{width:124px}.fan{height:280px}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.dockwait .dock{transition:none}}
 @media print{.top,.dock{display:none}body{background:#fff}}

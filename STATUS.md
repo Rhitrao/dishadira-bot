@@ -1,5 +1,11 @@
 # STATUS
-Updated: 2026-12-04 (Ticket 100: ad codes keep %20 spaces in the WhatsApp button text)
+Updated: 2026-12-04 (Ticket 101: the website reads better on a phone)
+
+## Ticket 101 (branch site-mobile, on top of ticket 100, CONTRACT v69, no migration, website only)
+- **Why**: at 360 px the header's "Book a call" broke onto two lines, the hero pill left "हिंदी" alone on a line, the bottom bar cut "Karmic Clarity Ca…" and covered the hero from the first second, the topic symbols (◐ ✧ ❀) drew differently per phone, and the serif's old-style figures made "1 : 1" read as "I : I".
+- **Change**: site/style.css (phone sizes under 400 px, dockwait/dockon, icon circle, lining-nums), site/index.html and site/hi/index.html (six inline SVG icons, the pill's language part in .opt, the dock's wide and narrow labels), site/site.js (the dock waits for the hero button; 3,889 characters, under the 4,000 limit).
+- **Checks**: typecheck; test/site.test.ts; screenshots at 360×740 (English, Hindi, facts, minutes, prices, footer) and 1280×800: no sideways scroll on any page.
+- **Next step**: merge #120 then this; Actions → Website → live.
 
 ## Ticket 100 (branch site-adcode-spaces, from main e0de4c8, CONTRACT v68, no migration, website only)
 - **Found in the launch checks**: live disha-dira.com/?a=R2 gave `wa.me/…?text=Book+a+call+%C2%B7+R2`. If WhatsApp shows the "+", the bot sees "Book+a+call+·+R2" and reads neither the words nor the code.

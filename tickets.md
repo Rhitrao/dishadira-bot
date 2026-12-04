@@ -1088,3 +1088,13 @@ Rohit, 4 Dec 2026: "I want her to go to the website" (the ads open disha-dira.co
 Found in the launch checks, 4 Dec 2026: on the live site, /?a=R2 made the button link `?text=Book+a+call+%C2%B7+R2` (URLSearchParams writes spaces as "+"). WhatsApp may put a literal "+" in her message, and then the bot reads neither "Book a call" nor the code.
 1. site/site.js writes the new text with encodeURIComponent, the same %20 form as the page's own links.
 2. test/site.test.ts checks the script never sets "text" through searchParams.
+
+### Ticket 101: the website reads better on a phone (CONTRACT v69)
+Rohit, 4 Dec 2026: "refine the UI for better mobile viewing, minor things to be refined". Checked at 360 and 375 px wide (English and Hindi).
+1. Header: "Book a call" never breaks onto two lines; on phones under 400 px the brand and gaps are a little smaller; the EN | हिं links get a bigger tap area.
+2. Hero pill: on phones under 400 px it shows "Karmic Coaching for women · by phone" (the languages are already in the facts below), so it stays on one line.
+3. The bottom bar: on phones the button says "Book now" ("बुक करें"), so "Karmic Clarity Call" is no longer cut; site.js shows the bar only after the hero's own button has scrolled out of view (without the script it shows as before).
+4. The six topic icons are small drawn icons in a soft circle, not text symbols that each phone draws differently.
+5. Lining figures in the serif (15 min, 1 : 1, 0–1 min, ₹5,000), so numbers no longer read as letters.
+6. A little less padding on small phones (sections, prices box, the minute-by-minute list).
+
