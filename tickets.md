@@ -1066,3 +1066,8 @@ Rohit, 3 Dec 2026, 07:10 ("let's put a small fee to include them in the channel,
 4. **Stopping**: STOP DAILY or Stop Daily cancels the autopay at once (what is paid stays paid) and turns it off; "Delete my account" does the same.
 5. **Owner**: counts only on /app/channel (on, paying ₹49, with the ₹111 plan). Money stays in Razorpay.
 - Tests: test/daily.test.ts.
+
+### Ticket 97: the Website workflow gets its own Cloudflare token (CONTRACT v65)
+Rohit, 4 Dec 2026: Actions → Website failed twice with "Authentication error [code: 10000]" on /pages/projects/disha-dira, although the token he edited shows Cloudflare Pages: Edit. The Pages project (disha-dira, with disha-dira.com) may be in another Cloudflare account than the one the Worker's token and account ID cover.
+1. .github/workflows/website.yml: `CLOUDFLARE_API_TOKEN` = `secrets.CLOUDFLARE_PAGES_TOKEN`, else `secrets.CLOUDFLARE_API_TOKEN`; `CLOUDFLARE_ACCOUNT_ID` = `secrets.CLOUDFLARE_PAGES_ACCOUNT_ID`, else `secrets.CLOUDFLARE_ACCOUNT_ID`. Nothing else changes; Deploy is untouched.
+2. docs/GO-LIVE.md §21: how to make that token (Account → Cloudflare Pages → Edit, for the account that holds disha-dira) and the two secrets.

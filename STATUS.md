@@ -1,6 +1,12 @@
 # STATUS
-Updated: 2026-12-03 (Tickets 92–96: the daily card channel)
+Updated: 2026-12-04 (Ticket 97: the Website workflow's own Cloudflare token)
 
+
+## Ticket 97 (branch website-token, from main 13c165c, CONTRACT v65, no migration)
+- **Why**: Website runs 47161613253 and 47246024632 failed at "Publish" with Cloudflare "Authentication error [code: 10000]" on the disha-dira Pages project; the site check and the download step passed both times.
+- **Change**: the Website workflow prefers CLOUDFLARE_PAGES_TOKEN / CLOUDFLARE_PAGES_ACCOUNT_ID, and falls back to the Worker's secrets. GO-LIVE §21 says how to make them.
+- **Checks**: YAML only; no code or test changes.
+- **Next step**: Rohit makes the Pages token and the two secrets, then Actions → Website → preview. Until then the site can be uploaded by hand from the run's "website" download (Pages → Create deployment).
 ## The daily card channel, tickets 92–96 (Rohit, 3 Dec 2026, 07:10: "execute this … put a small fee … Assume the best")
 Plan: Claude Doc "Disha Dira daily card channel on WhatsApp: action plan"; calendar sheet "Daily card channel calendar 2027–2030". Each ticket a branch and a PR into main, built on the one before; merge in order.
 - **Decisions taken**: the public WhatsApp Channel stays free (WhatsApp's paid Channel subscriptions are not confirmed in India, and a Channel cannot be locked); the small fee is Disha Dira Daily, ₹49 every 30 days, a personal card each morning from the bot (included in the ₹111 plan); ads are Click-to-WhatsApp to the bot; posting to the Channel stays one tap (no official Channel API; unofficial ones risk a ban).
