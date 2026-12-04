@@ -24,11 +24,11 @@
     }
   }
 
-  // 4. Ticket 101: the bottom "Book" bar appears once the hero's own button has scrolled out of view.
+  // 4. Tickets 101-102: the bottom "Book" bar shows whenever the hero's own button is not on screen.
   const dock = document.querySelector(".dock"), cta = document.querySelector(".hero .btn");
   if (dock && cta && "IntersectionObserver" in window) {
     document.body.classList.add("dockwait");
-    new IntersectionObserver(([e]) => document.body.classList.toggle("dockon", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(cta);
+    new IntersectionObserver(([e]) => document.body.classList.toggle("dockon", !e.isIntersecting)).observe(cta);
   }
 
   for (const box of document.querySelectorAll("[data-audio]")) {
