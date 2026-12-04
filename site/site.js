@@ -2,8 +2,27 @@
 // 1. "Hear Shantha" and the free pause: each [data-audio] block stays hidden until its recording is on the site (site/audio/README.md).
 // 2. "Next free call" under the hero button: the earliest ₹99 call the bot would offer now, in India time; nothing if there is none
 //    within 7 days or the call fails.
+// 3. Ticket 99: an ad that sends her here adds ?a=<its code> (A1, A2H, A3…). Every WhatsApp button then carries that code instead of
+//    "web" ("Book a call · A1"), so the bot's "Came from" still names the ad; the language switch keeps it. Read from the address only.
 (() => {
   const hi = document.documentElement.lang.startsWith("hi");
+
+  const ad = new URLSearchParams(location.search).get("a") || "";
+  if (/^[A-Za-z0-9]{1,12}$/.test(ad) && /[A-Za-z]/.test(ad)) {
+    for (const link of document.querySelectorAll('a[href^="https://wa.me/"]')) {
+      const url = new URL(link.href);
+      const text = url.searchParams.get("text");
+      if (!text || !/ · webhi$| · web$/.test(text)) continue;
+      url.searchParams.set("text", text.replace(/ · webhi$| · web$/, " · " + ad));
+      link.href = url.toString();
+    }
+    for (const link of document.querySelectorAll('a[hreflang]')) {
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin) continue;
+      url.searchParams.set("a", ad);
+      link.href = url.pathname + url.search + url.hash;
+    }
+  }
 
   for (const box of document.querySelectorAll("[data-audio]")) {
     const src = box.getAttribute("data-audio");

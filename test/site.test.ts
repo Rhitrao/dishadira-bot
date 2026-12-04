@@ -167,9 +167,18 @@ describe("ticket 81", () => {
   it("the script talks only to the site itself and the bot's next-free route, and keeps nothing", () => {
     const js = read("site.js");
     expect(js.length).toBeLessThan(4000);
-    expect([...js.matchAll(/https?:\/\/[^\s"'`)]+/g)].map((m) => m[0])).toEqual(["https://bot.disha-dira.com/api/next-free"]);
+    expect([...js.matchAll(/https?:\/\/[^\s"'`)]+/g)].map((m) => m[0])).toEqual(["https://wa.me/", "https://bot.disha-dira.com/api/next-free"]); // wa.me: only a selector for the buttons (ticket 99)
     for (const s of ["localStorage", "sessionStorage", "document.cookie", "innerHTML", "eval(", "setInterval"]) expect(js, s).not.toContain(s);
     expect(js).toContain('"Next free call"');
     expect(js).toContain('"अगला खाली समय"');
   });
+
+  it("ticket 99: an ad's ?a=<code> replaces 'web' on every WhatsApp button, only for a code of letters and digits", () => {
+    const js = read("site.js");
+    expect(js).toContain('new URLSearchParams(location.search).get("a")');
+    expect(js).toContain("/^[A-Za-z0-9]{1,12}$/.test(ad) && /[A-Za-z]/.test(ad)");
+    expect(js).toContain('a[href^="https://wa.me/"]');
+    for (const f of ["index.html", "hi/index.html"]) expect(read(f), f).toContain('src="/site.js"');
+  });
 });
+

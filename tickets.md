@@ -1077,3 +1077,9 @@ Rohit, 4 Dec 2026: (1) from his WhatsApp Web, "TAROT · web" brought the tarot l
 1. src/warm.ts, src/whatsapp.ts: a trailing "· <code>" (the middle dot only our links write) is taken off and kept on any message; " - <code>" and " | <code>" stay first-message only (people type dashes).
 2. Payment links (src/booking.ts, src/session.ts, src/packages.ts, src/gift.ts) carry callback_url = PUBLIC_URL/paid?for=booking|package|gift. GET /paid (src/paylink.ts) shows "Payment received: your booking is done. You'll get a WhatsApp message with the details in a minute." in English and Hindi with a Back to WhatsApp button; no refresh, no database change (the webhook still confirms). If Razorpay's razorpay_payment_link_status is anything but "paid": "The payment didn't go through".
 3. The /p/ page's paid text says the same: booking done, a WhatsApp message with the details.
+
+### Ticket 99: ads send women to the website, and the website keeps the ad's code (CONTRACT v67)
+Rohit, 4 Dec 2026: "I want her to go to the website" (the ads open disha-dira.com, not WhatsApp).
+1. site/site.js: an ad's link adds `?a=<code>` (A1, A2H, A3…). The script swaps " · web" / " · webhi" at the end of every wa.me button's text for " · <code>" and carries `?a=` on the language switch, so "Came from" on Today still names the ad. Codes must be 1–12 letters and digits with a letter; anything else leaves the buttons as they are. Nothing is stored.
+2. test/site.test.ts checks the script reads `?a=` that way.
+3. The Launch Kit's campaign and journey (Rohit's doc) say: objective Traffic, destination disha-dira.com/?a=<code>.
