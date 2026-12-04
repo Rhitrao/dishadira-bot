@@ -1098,3 +1098,10 @@ Rohit, 4 Dec 2026: "refine the UI for better mobile viewing, minor things to be 
 5. Lining figures in the serif (15 min, 1 : 1, 0–1 min, ₹5,000), so numbers no longer read as letters.
 6. A little less padding on small phones (sections, prices box, the minute-by-minute list).
 
+### Ticket 102: the website on a real phone: no stale styles, nothing overlapping with large text (CONTRACT v70)
+Rohit, 4 Dec 2026, with screenshots from his Android phone (about 412 px wide, larger system text): "there seems to be overlap, misaligned, mismanagement of space". His phone showed both dock labels at once (new page, stylesheet kept from before for up to 4 hours) and, with large text, the dock button ran over "Karmic Clarity Call".
+1. Every page asks for /style.css?v=<n> and /site.js?v=<n> with one shared version; bump it whenever either file changes. A test checks every page uses the same version.
+2. On phones (under 820 px) the dock is her face and one wide button, "Book your ₹99 call" / "₹99 की कॉल बुक करें"; no text beside it to overlap.
+3. The dock shows whenever the hero's own button is off screen (also on the first screen when large text pushes that button down).
+4. Under 560 px: the header keeps the name and EN | हिं only (the dock books), the hero button is full width, the pill drops its language part. Buttons can wrap to two balanced lines.
+

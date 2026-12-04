@@ -29,7 +29,7 @@ img{max-width:100%}
 
 /* top bar */
 .top{position:sticky;top:0;z-index:10;background:rgba(251,246,238,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
 .brand{display:flex;align-items:center;gap:10px;font-family:"Cormorant Garamond",serif;font-size:1.35rem;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap}
 .brand img{width:34px;height:34px;border-radius:50%}
 .top nav{display:none}
@@ -40,13 +40,13 @@ img{max-width:100%}
 .lang b{color:var(--ink);font-weight:500}
 
 /* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;background:var(--rose);color:#fff8ef;font:500 1.02rem Jost,sans-serif;text-decoration:none;text-align:center;box-shadow:0 14px 30px -14px rgba(155,61,74,.7);transition:background .18s,transform .1s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 26px;line-height:1.25;text-wrap:balance;border-radius:999px;background:var(--rose);color:#fff8ef;font:500 1.02rem Jost,sans-serif;text-decoration:none;text-align:center;box-shadow:0 14px 30px -14px rgba(155,61,74,.7);transition:background .18s,transform .1s}
 .btn:hover{background:var(--rose2)}.btn:active{transform:translateY(1px)}
 .btn.small{min-height:40px;padding:0 18px;font-size:.92rem;box-shadow:none;white-space:nowrap}
 .btn.gold{background:var(--gold);box-shadow:0 14px 30px -14px rgba(184,135,59,.8)}.btn.gold:hover{background:#a5762f}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(29,22,64,.35);box-shadow:none}.btn.ghost:hover{background:var(--paper)}
 .under{font-size:.86rem;color:var(--mist);margin:.7em 0 0}
-.pill{display:inline-block;border:1px solid rgba(155,61,74,.35);color:var(--rose);border-radius:999px;padding:4px 14px;font-size:.82rem;letter-spacing:.02em;background:#fff}
+.pill{display:inline-block;border:1px solid rgba(155,61,74,.35);color:var(--rose);border-radius:18px;padding:5px 14px;font-size:.82rem;line-height:1.45;letter-spacing:.02em;background:#fff}
 .eyebrow{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--rose);margin:0 0 .8em;font-weight:500}
 section{padding:72px 0}
 
@@ -197,15 +197,25 @@ footer.site .fine{font-size:.8rem;color:#a7a0bd;max-width:62em}
   footer.site{padding-bottom:56px}
 }
 @media (min-width:560px) and (max-width:819px){.cards.six{grid-template-columns:repeat(2,1fr)}}
+/* ticket 102: on phones the bottom bar is her face and one wide button, so nothing can overlap, even with large text */
+@media (max-width:819px){
+  .dock{padding:6px;gap:10px}
+  .dock span{display:none}
+  .dock .face{margin-left:0}
+  .dock .btn{flex:1;min-height:48px;white-space:normal;line-height:1.2;padding:6px 18px;font-size:1rem}
+  .dock .wide{display:none}.dock .narrow{display:inline}
+}
+@media (max-width:559px){
+  .pill .opt{display:none}
+  .top .btn.small{display:none} /* the bottom bar books on phones, so the header keeps room for the name and EN | हिं */
+  .hero .btn{width:100%}
+}
 /* the Hindi page: Devanagari needs more line height, and has no italics */
 :lang(hi) h1,:lang(hi) h2,:lang(hi) h3,:lang(hi) .quote-line{line-height:1.35;letter-spacing:0}
 :lang(hi) em{font-style:normal}
 body:lang(hi){line-height:1.75}
-@media (max-width:440px){.dock{padding-left:16px}.dock b{font-size:1.05rem;white-space:nowrap}.dock span{font-size:.84rem}}
 @media (max-width:400px){
   .top .wrap{gap:10px}.brand{font-size:1.2rem;gap:8px}.brand img{width:30px;height:30px}.top .btn.small{padding:0 14px}
-  .pill .opt{display:none}
-  .dock .wide{display:none}.dock .narrow{display:inline}
   .hero{padding-top:28px}
   section{padding:60px 0}
   .card,.phase,.step{border-radius:20px}

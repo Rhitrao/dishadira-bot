@@ -1,5 +1,11 @@
 # STATUS
-Updated: 2026-12-04 (Ticket 101: the website reads better on a phone)
+Updated: 2026-12-04 (Ticket 102: no stale styles, nothing overlapping with large text)
+
+## Ticket 102 (branch site-mobile-2, from main a67bc78, CONTRACT v70, no migration, website only)
+- **Why**: Rohit's phone (≈412 px, larger system text) showed "Book on WhatsApp" and "Book now" together: Cloudflare lets phones keep style.css for 4 hours (cache-control max-age=14400), so the new page met the old stylesheet. With large text the dock button covered "Karmic Clarity Call", and the header name ran into EN | हिं.
+- **Change**: ?v=102 on style.css and site.js in all nine pages (plus a test that they match); the phone dock is face + one wide button; dock shows whenever the hero button is off screen; under 560 px no header button, full-width hero button, short pill; buttons wrap in balanced lines.
+- **Checks**: typecheck; test/site.test.ts 14/14; screenshots at 412 and 360 px with text at 100% and 130% (English and Hindi): no sideways scroll, nothing overlapping.
+- **Next step**: merge, Actions → Website → live, then reload the site on the phone.
 
 ## Ticket 101 (branch site-mobile, on top of ticket 100, CONTRACT v69, no migration, website only)
 - **Why**: at 360 px the header's "Book a call" broke onto two lines, the hero pill left "हिंदी" alone on a line, the bottom bar cut "Karmic Clarity Ca…" and covered the hero from the first second, the topic symbols (◐ ✧ ❀) drew differently per phone, and the serif's old-style figures made "1 : 1" read as "I : I".

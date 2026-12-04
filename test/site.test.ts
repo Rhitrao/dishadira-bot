@@ -158,8 +158,8 @@ describe("ticket 81", () => {
         expect(readme).toContain(/data-audio="\/audio\/([^"]+)"/.exec(p.tag)![1]);
       }
       expect(read(f), f).toContain('<p class="under next" data-next-free hidden></p>');
-      expect(read(f), f).toContain('<script src="/site.js" defer></script>');
-      expect(read(f).match(/<script\b[^>]*>/g), f).toEqual(f === "index.html" ? ['<script src="/site.js" defer>', '<script type="application/ld+json">'] : ['<script src="/site.js" defer>']);
+      expect(read(f), f).toMatch(/<script src="\/site\.js\?v=\w+" defer><\/script>/);
+      expect(read(f).match(/<script\b[^>]*>/g)!.map((t) => t.replace(/\?v=\w+/, "")), f).toEqual(f === "index.html" ? ['<script src="/site.js" defer>', '<script type="application/ld+json">'] : ['<script src="/site.js" defer>']);
     }
     expect(readme).toMatch(/mono, 64–96 kbps/);
   });
@@ -178,7 +178,7 @@ describe("ticket 81", () => {
     expect(js).toContain('new URLSearchParams(location.search).get("a")');
     expect(js).toContain("/^[A-Za-z0-9]{1,12}$/.test(ad) && /[A-Za-z]/.test(ad)");
     expect(js).toContain('a[href^="https://wa.me/"]');
-    for (const f of ["index.html", "hi/index.html"]) expect(read(f), f).toContain('src="/site.js"');
+    for (const f of ["index.html", "hi/index.html"]) expect(read(f), f).toContain('src="/site.js?v=');
   });
 
   it("ticket 100: the new button text is written with encodeURIComponent (%20), never searchParams (+ for spaces)", () => {
@@ -186,5 +186,16 @@ describe("ticket 81", () => {
     expect(js).toContain("?text=${encodeURIComponent(");
     expect(js).not.toContain('searchParams.set("text"');
   });
-});
 
+  it("ticket 102: every page asks for the same version of the stylesheet and the script, so a phone never mixes old and new", () => {
+    const versions = new Set<string>();
+    for (const f of pages) {
+      const css = [...read(f).matchAll(/href="\/style\.css(\?v=\w+)?"/g)].map((m) => m[1]);
+      expect(css, f).toHaveLength(1);
+      expect(css[0], `${f}: style.css needs ?v=`).toBeTruthy();
+      versions.add(css[0]!);
+      for (const m of read(f).matchAll(/src="\/site\.js(\?v=\w+)?"/g)) versions.add(m[1] ?? "none");
+    }
+    expect([...versions]).toHaveLength(1);
+  });
+});
