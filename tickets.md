@@ -1083,3 +1083,8 @@ Rohit, 4 Dec 2026: "I want her to go to the website" (the ads open disha-dira.co
 1. site/site.js: an ad's link adds `?a=<code>` (A1, A2H, A3…). The script swaps " · web" / " · webhi" at the end of every wa.me button's text for " · <code>" and carries `?a=` on the language switch, so "Came from" on Today still names the ad. Codes must be 1–12 letters and digits with a letter; anything else leaves the buttons as they are. Nothing is stored.
 2. test/site.test.ts checks the script reads `?a=` that way.
 3. The Launch Kit's campaign and journey (Rohit's doc) say: objective Traffic, destination disha-dira.com/?a=<code>.
+
+### Ticket 100: ad codes keep proper spaces in the WhatsApp button text (CONTRACT v68)
+Found in the launch checks, 4 Dec 2026: on the live site, /?a=R2 made the button link `?text=Book+a+call+%C2%B7+R2` (URLSearchParams writes spaces as "+"). WhatsApp may put a literal "+" in her message, and then the bot reads neither "Book a call" nor the code.
+1. site/site.js writes the new text with encodeURIComponent, the same %20 form as the page's own links.
+2. test/site.test.ts checks the script never sets "text" through searchParams.

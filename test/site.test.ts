@@ -180,5 +180,11 @@ describe("ticket 81", () => {
     expect(js).toContain('a[href^="https://wa.me/"]');
     for (const f of ["index.html", "hi/index.html"]) expect(read(f), f).toContain('src="/site.js"');
   });
+
+  it("ticket 100: the new button text is written with encodeURIComponent (%20), never searchParams (+ for spaces)", () => {
+    const js = read("site.js");
+    expect(js).toContain("?text=${encodeURIComponent(");
+    expect(js).not.toContain('searchParams.set("text"');
+  });
 });
 

@@ -13,8 +13,8 @@
       const url = new URL(link.href);
       const text = url.searchParams.get("text");
       if (!text || !/ · webhi$| · web$/.test(text)) continue;
-      url.searchParams.set("text", text.replace(/ · webhi$| · web$/, " · " + ad));
-      link.href = url.toString();
+      // %20 for spaces, as in the page itself: WhatsApp may show a "+" from searchParams literally (ticket 100)
+      link.href = `${url.origin}${url.pathname}?text=${encodeURIComponent(text.replace(/ · webhi$| · web$/, " · " + ad))}`;
     }
     for (const link of document.querySelectorAll('a[hreflang]')) {
       const url = new URL(link.href, location.href);

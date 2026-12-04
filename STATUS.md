@@ -1,5 +1,12 @@
 # STATUS
-Updated: 2026-12-04 (Ticket 99: ads go to the website, which keeps the ad's code)
+Updated: 2026-12-04 (Ticket 100: ad codes keep %20 spaces in the WhatsApp button text)
+
+## Ticket 100 (branch site-adcode-spaces, from main e0de4c8, CONTRACT v68, no migration, website only)
+- **Found in the launch checks**: live disha-dira.com/?a=R2 gave `wa.me/…?text=Book+a+call+%C2%B7+R2`. If WhatsApp shows the "+", the bot sees "Book+a+call+·+R2" and reads neither the words nor the code.
+- **Change**: site/site.js builds the href with encodeURIComponent, so it is `?text=Book%20a%20call%20%C2%B7%20R2`.
+- **Launch checks also done (4 Dec, 14:30 IST)**: PR #119 merged; Website runs of 08:19 and 08:33 UTC succeeded and the live pages match site/ (only Cloudflare's email protection differs); the domain check tag is live; bot /health, /paid and /api/next-free answer 200 on live; the only 404s are the recordings not yet added (welcome-en.mp3, set-it-down.mp3), as designed; the live Worker is bb60594 and nothing in src changed since.
+- **Checks**: test/site.test.ts; in Chromium against the local site, /?a=R2 gives %20.
+- **Next step**: merge, then Actions → Website → live; open disha-dira.com/?a=R2 and tap Book a call: WhatsApp should read "Book a call · R2".
 
 
 
