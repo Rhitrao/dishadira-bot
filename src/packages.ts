@@ -17,7 +17,7 @@ import { copyFor, langOf, packPrice, rupees, type Copy, type ForWhom } from "./c
 import type { Env } from "./env";
 import { bookingsOpen } from "./switches";
 import { contactFor, razorpay } from "./pay/razorpay";
-import { customerPayLink, untilLabel } from "./paylink";
+import { customerPayLink, untilLabel, paidReturnUrl } from "./paylink";
 import type { PaymentProvider } from "./pay/provider";
 import { requestRefund } from "./pay/refund";
 import { startSession } from "./session";
@@ -322,6 +322,7 @@ async function startPackage(env: Env, provider: PaymentProvider, conv: Conv, f: 
       customerName: conv.display_name ?? "Customer",
       customerPhone: contactFor(conv.wa_id),
       expiresAtUtc: expires,
+      callbackUrl: paidReturnUrl(env, "package"), // ticket 98: a "booking done" page after paying, not a blank screen
     });
     await db.batch([
       db.prepare("UPDATE payments SET state = 'PENDING', updated_at = ?2 WHERE id = ?1 AND state = 'CREATING'").bind(payId, nowIso()),

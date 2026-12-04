@@ -8,6 +8,7 @@
 //    Clarity Call booking starts; at the time step the payment is skipped: the gift's verified Razorpay payment is recorded as the call's
 //    payment (purpose INTRO, the buyer's pay_ id), so refunds and cancellations follow the ₹99 call's rules (money goes back to the buyer's
 //    card). A gift never used in 90 days: the buyer may ask for a refund; the owner does it in Razorpay (Payments lists unused gifts).
+import { paidReturnUrl } from "./paylink";
 import type { D1Database, D1Result } from "@cloudflare/workers-types";
 import { prices } from "./business";
 import { config } from "./config";
@@ -129,6 +130,7 @@ export async function giftNameText(env: Env, provider: PaymentProvider, convId: 
   try {
     const link = await provider.createLink({
       linkId, amountPaise: amount, purpose: "Disha Dira gift call", customerName: first, customerPhone: contactFor(conv.wa_id), expiresAtUtc: iso(nowMs + LINK_MINUTES * 60_000),
+      callbackUrl: paidReturnUrl(env, "gift"), // ticket 98: a "booking done" page after paying, not a blank screen
     });
     await db.prepare("UPDATE gifts SET state = 'PENDING', url = ?2, updated_at = ?3 WHERE id = ?1").bind(id, link.url, iso(nowMs)).run();
     const p = rupees(amount);

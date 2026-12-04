@@ -6,7 +6,7 @@ import { copyFor, langOf, rupees } from "./copy";
 import type { Env } from "./env";
 import { bookingsOpen } from "./switches";
 import { contactFor, razorpay } from "./pay/razorpay";
-import { customerPayLink, untilLabel } from "./paylink";
+import { customerPayLink, untilLabel, paidReturnUrl } from "./paylink";
 import type { PaymentProvider } from "./pay/provider";
 import { loadConv, sendDays, sendTimes } from "./booking";
 import { raiseAttention, sendMessage, type Out } from "./send";
@@ -170,6 +170,7 @@ export async function startSession(env: Env, provider: PaymentProvider, conv: Co
       customerName: conv.display_name ?? "Customer",
       customerPhone: contactFor(conv.wa_id),
       expiresAtUtc: hold.holdUntil, // expires with the hold
+      callbackUrl: paidReturnUrl(env, "booking"), // ticket 98: a "booking done" page after paying, not a blank screen
     });
     await db.prepare("UPDATE payments SET state = 'PENDING', updated_at = ?2 WHERE id = ?1 AND state = 'CREATING'").bind(payId, nowIso()).run();
     const p = formatIstLang(startUtc, langOf(conv.locale));

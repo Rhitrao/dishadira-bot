@@ -204,9 +204,15 @@ Every pay button and pay message opens our own link (bot.disha-dira.com/p/…), 
 | The name at the top of the page | Disha Dira | दिशा दिरा |
 | The button (opens the chat on WhatsApp) | Back to WhatsApp | WhatsApp पर वापस जाएँ |
 | Already paid: heading | Payment received | भुगतान मिल गया |
-| Already paid: text (a call or a session) | Your booking is confirmed; the details are in WhatsApp. You can close this page. | आपकी बुकिंग तय हो गई है; पूरी जानकारी WhatsApp पर है। आप यह पेज बंद कर सकते हैं। |
+| Already paid: text (a call or a session) | Your booking is done. You'll get a WhatsApp message with the details. You can close this page and go back to WhatsApp. | आपकी बुकिंग हो गई है। पूरी जानकारी के साथ आपको WhatsApp पर मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं। |
 | Already paid: text (a package) | Your sessions are added to your package; the details are in WhatsApp. You can close this page. | आपके सेशन आपके पैकेज में जुड़ गए हैं; पूरी जानकारी WhatsApp पर है। आप यह पेज बंद कर सकते हैं। |
 | The hold or the link has ended: heading | This payment link has expired | इस भुगतान लिंक का समय खत्म हो गया है |
+| Ticket 98: /paid, the page Razorpay sends her to after paying: heading | Payment received: your booking is done | भुगतान मिल गया: आपकी बुकिंग हो गई है |
+| Ticket 98: /paid after paying for a call or session: what happens next | You'll get a WhatsApp message with the details in a minute. You can close this page and go back to WhatsApp. | एक मिनट में आपको WhatsApp पर पूरी जानकारी का मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं। |
+| Ticket 98: /paid after paying for a package | Your package is done. You'll get a WhatsApp message with the details in a minute. You can close this page and go back to WhatsApp. | आपका पैकेज हो गया है। एक मिनट में आपको WhatsApp पर पूरी जानकारी का मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं। |
+| Ticket 98: /paid after paying for a gift call | Your gift is done. You'll get a WhatsApp message with the note to forward in a minute. You can close this page and go back to WhatsApp. | आपका गिफ़्ट तैयार है। एक मिनट में आपको WhatsApp पर आगे भेजने वाला मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं। |
+| Ticket 98: /paid when Razorpay says the payment didn't go through: heading | The payment didn't go through | भुगतान पूरा नहीं हुआ |
+| Ticket 98: /paid when the payment didn't go through: text | No money was taken for this booking. Go back to WhatsApp and tap the payment link again, or message us if you need help. | इस बुकिंग के लिए कोई पैसा नहीं कटा। WhatsApp पर लौटकर भुगतान लिंक फिर से टैप करें, या मदद के लिए हमें मैसेज करें। |
 | The hold has ended: text (a call or a session) | Your time is no longer held. Go back to WhatsApp and tap Book again. | आपका समय अब रोका हुआ नहीं है। WhatsApp पर वापस जाएँ और फिर से "बुक करें" दबाएँ। |
 | The link has ended: text (a package) | Go back to WhatsApp and choose your package again. | WhatsApp पर वापस जाएँ और पैकेज फिर से चुनें। |
 | A link we did not make: heading | Link not found | लिंक नहीं मिला |

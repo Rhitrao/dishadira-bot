@@ -289,7 +289,7 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
   // conversation, then on the booking), and the rest is the message, handled and stored exactly as "Book a call" or "TAROT" (src/warm.ts).
   if (text) {
     const tagged = splitSource(text);
-    if (tagged.source && (await firstOfConversation(db, conv.id, m.id, at))) {
+    if (tagged.source && (tagged.dot || (await firstOfConversation(db, conv.id, m.id, at)))) { // ticket 98: "·" on any message
       text = tagged.text;
       await keepSource(db, conv.id, tagged.source, at).catch(() => undefined); // before migration 0032: only the code is lost
     }

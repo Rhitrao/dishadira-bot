@@ -17,6 +17,7 @@ type RefundRow = { id: string; payment_id: string; receipt: string | null; notes
 
 export class FakeRazorpay {
   links = new Map<string, Link>(); // by our reference_id
+  callbacks = new Map<string, unknown>(); // ticket 98: callback_url sent with each link, by reference_id
   refunds: RefundRow[] = [];
   refundDown = false; // unreachable: the POST throws before anything is stored
   refundLostAnswer = false; // Razorpay stores the refund, but the answer never arrives
@@ -68,6 +69,7 @@ export class FakeRazorpay {
       const ref = String(body!.reference_id);
       const link: Link = { id: `plink_FAKE${++this.n}`, reference_id: ref, status: "created", amount: Number(body!.amount), amount_paid: 0, currency: String(body!.currency), payments: null };
       this.links.set(ref, link);
+      this.callbacks.set(ref, body!.callback_url);
       return json({ ...link, short_url: `https://rzp.io/i/${ref}` });
     }
     if (method === "GET" && p === "/payment_links") {

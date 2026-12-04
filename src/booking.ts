@@ -14,7 +14,7 @@ import { contactFor, razorpay } from "./pay/razorpay";
 import { pausedOut } from "./menu";
 import { frontDoorOn, pickedTopic, sendTopicList } from "./frontdoor";
 import { currentSource, sendWelcomeAudio } from "./warm";
-import { customerPayLink, existingPayLink, untilLabel } from "./paylink";
+import { customerPayLink, existingPayLink, untilLabel, paidReturnUrl } from "./paylink";
 import { bookWithGift, pendingGift } from "./gift";
 import type { PaymentProvider } from "./pay/provider";
 import { raiseAttention, sendMessage, type ListSection, type Out } from "./send";
@@ -402,6 +402,7 @@ async function startBooking(env: Env, provider: PaymentProvider, conv: Conv, ser
       customerName: conv.display_name ?? "Customer",
       customerPhone: contactFor(conv.wa_id),
       expiresAtUtc: hold.holdUntil,
+      callbackUrl: paidReturnUrl(env, "booking"), // ticket 98: a "booking done" page after paying, not a blank screen
     });
     await db.prepare("UPDATE payments SET state = 'PENDING', updated_at = ?2 WHERE id = ?1 AND state = 'CREATING'").bind(payId, nowIso()).run();
     const p = formatIstLang(startUtc, lang);
