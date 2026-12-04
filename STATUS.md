@@ -1,8 +1,13 @@
 # STATUS
-Updated: 2026-12-04 (Ticket 98: "TAROT · web" in any chat, and a booking-done page after paying)
+Updated: 2026-12-04 (Ticket 99: ads go to the website, which keeps the ad's code)
 
 
 
+
+## Ticket 99 (branch site-adcode, from main bb60594, CONTRACT v67, no migration, website only)
+- **site/site.js**: `?a=A1` on disha-dira.com (or /hi/) turns every WhatsApp button into "Book a call · A1", "TAROT · A1", "Hi · A1"; the EN | हिं switch keeps `?a=`. A bad code changes nothing.
+- **Checks**: typecheck; test/site.test.ts 12/12; in Chromium: /?a=A1, /hi/?a=A1H, /?a=bad code and / give the expected button texts.
+- **Next step**: merge, then Actions → Website → live; ad links are https://disha-dira.com/?a=A1 (English) and https://disha-dira.com/hi/?a=A1H (Hindi).
 ## Ticket 98 (branch pay-return, from main 7a445f3, CONTRACT v66, no migration)
 - **Code word**: "· code" is now read on any message, so "TAROT · web" works in a chat that is already open; "-"/"|" codes only on a first message, as before.
 - **After paying**: Razorpay sends the browser to /paid (call, session, package, gift): "Payment received: your booking is done. You'll get a WhatsApp message with the details in a minute." (EN + HI), or "The payment didn't go through". The /p/ paid text matches.
