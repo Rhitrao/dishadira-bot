@@ -1105,3 +1105,12 @@ Rohit, 4 Dec 2026, with screenshots from his Android phone (about 412 px wide, l
 3. The dock shows whenever the hero's own button is off screen (also on the first screen when large text pushes that button down).
 4. Under 560 px: the header keeps the name and EN | हिं only (the dock books), the hero button is full width, the pill drops its language part. Buttons can wrap to two balanced lines.
 
+### Ticket 103: talk first, pay after, for the Karmic Clarity Call (CONTRACT v71, migration 0043_pay_after)
+Rohit, 7 Dec 2026: the first Reel A ad (₹1,049, 43,507 women reached, 578 link clicks, 365 page loads) brought no bookings. "lets get the recommended changes done": the ads open WhatsApp, and she talks to Shantha before paying.
+1. With PAY_AFTER "true" (test and live in wrangler.toml), the time she picks for the Clarity Call is booked at once: slot BOOKED, intro PAID with intros.pay_after = 1, no payment row. Photo, confirmation (afterConfirmed: "There is nothing to pay now: after the call we'll send you a link to pay ₹99"), the three questions, and the team's phone alert (target after:<intro id>, "pays after the call").
+2. After the call (src/outcomes.ts): "Suggest a session" sends the ₹99 link first (di-after-<intro id>, open 7 days, /paid?for=after), then the session options; "Not the right fit": afterNotFit, nothing to pay, no refund item; "Missed" and "Rude" as before.
+3. Paying it (src/pay/apply.ts): afterPaidThanks, nothing booked. The link ending unpaid: the owner's item AFTER_UNPAID, no message.
+4. Not offered (the pay-first steps instead) after an earlier pay-after call that was missed, rude, or is unpaid after "Suggest a session". A gift still books first. Sessions and packages are unchanged (paid first).
+5. A day Amma cancels: a pay-after call is told there is nothing to refund (daycancel noCharge).
+6. Words: with PAY_AFTER on, how it works, the refund answer, the trust answer, the call's row and the Clarity pitch say "pay after the call" (src/copy.ts afterOver); the website, refund and terms pages say so too.
+

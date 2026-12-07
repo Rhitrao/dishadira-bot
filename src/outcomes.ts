@@ -16,6 +16,7 @@ import type { PaymentProvider } from "./pay/provider";
 import { raiseAttention, sendMessage, sendOrTemplate, type Out } from "./send";
 import { formatIstLang, holdSlot, iso } from "./slots";
 import { pausedOut } from "./menu";
+import { sendAfterLink, tellNothingToPay } from "./payafter";
 
 const nowIso = () => iso(Date.now());
 
@@ -53,7 +54,7 @@ export async function undoOutcome(db: D1Database, outcomeId: number, nowMs: numb
 }
 
 type Due ={ id: number; introId: number | null; sessionId: number | null; value: string };
-type Intro = { id: number; state: string; rc: number; conv: number; service: string; slotId: number | null; locale: string };
+type Intro = { id: number; state: string; rc: number; conv: number; service: string; slotId: number | null; locale: string; payAfter: number };
 
 export async function applyDueOutcomes(env: Env, provider: PaymentProvider, nowMs = Date.now()): Promise<number> {
   const db = env.DB;
@@ -140,7 +141,7 @@ async function applyOne(env: Env, provider: PaymentProvider, o: Due): Promise<vo
   if (o.introId === null) return applySessionNotFit(env, provider, o);
   const intro = await db
     .prepare(
-      `SELECT i.id, i.state, i.reschedule_count AS rc, i.conversation_id AS conv, i.service, i.slot_id AS slotId, c.locale
+      `SELECT i.id, i.state, i.reschedule_count AS rc, i.conversation_id AS conv, i.service, i.slot_id AS slotId, c.locale, i.pay_after AS payAfter
        FROM intros i JOIN conversations c ON c.id = i.conversation_id WHERE i.id = ?1`,
     )
     .bind(o.introId)
@@ -162,6 +163,8 @@ async function applyOne(env: Env, provider: PaymentProvider, o: Due): Promise<vo
       .bind(intro.conv, intro.id, intro.service)
       .run();
     const ses = await db.prepare("SELECT id FROM sessions WHERE intro_id = ?1").bind(intro.id).first<{ id: number }>();
+    // Ticket 103: a call booked to pay after it gets the ₹99 link first, then the session options.
+    if (intro.payAfter) await sendAfterLink(env, provider, intro.id, key("afterpay"));
     await sendOrTemplate(
       env,
       intro.conv,
@@ -175,6 +178,12 @@ async function applyOne(env: Env, provider: PaymentProvider, o: Due): Promise<vo
 
   if (o.value === "NOT_FIT") {
     await setState("CALLED_NOT_FIT");
+    if (intro.payAfter) {
+      // Ticket 103: not the right fit after a pay-after call: nothing to pay (a paid call would have been refunded).
+      await tellNothingToPay(env, intro.conv, intro.locale, key("nothingtopay"));
+      await audit(env, o, "intro CALLED_NOT_FIT, pay-after call: nothing to pay");
+      return;
+    }
     const pay = await db
       .prepare("SELECT id FROM payments WHERE purpose = 'INTRO' AND target_id = ?1 AND state IN ('PAID','REFUND_PENDING','REFUNDED','REFUND_FAILED') ORDER BY id LIMIT 1")
       .bind(intro.id)

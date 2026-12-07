@@ -285,6 +285,14 @@ export type Copy = {
   pageDoneBody: string;
   pageDonePackBody: string;
   pageDoneGiftBody: string;
+  // Ticket 103: talk first, pay after (PAY_AFTER "true", src/payafter.ts). The confirmation of a call booked with nothing paid yet; the ₹99
+  // link after the call (label max 20 chars); "not the right fit" after such a call; the thank-you once it is paid; the page after paying.
+  afterConfirmed: (day: string, time: string, callLang: Lang) => string;
+  afterPayBody: (amount: string, link: string) => string;
+  afterPayLabel: (amount: string) => string;
+  afterNotFit: string;
+  afterPaidThanks: string;
+  pageDoneAfterBody: string;
   pageNotPaidTitle: string;
   pageNotPaidBody: string;
   pageExpiredBody: string;
@@ -412,7 +420,7 @@ const WARM_GREETING =
 
 // Every message with a price in it is built from one set of prices. The body below is the builder's, left unindented so the wording
 // reads as before; copyFor() builds it once per set of prices.
-function buildCopy(P: Prices, karmic = false): Record<Lang, Copy> {
+function buildCopy(P: Prices, karmic = false, after = false): Record<Lang, Copy> {
 const intro = rupees(P.intro);
 const sessionPrice = rupees(P.single);
 const p10 = P.pack10;
@@ -425,6 +433,9 @@ const P_CALL_MIN = config.slots.callMinutes; // ticket 49: the first call's leng
 // Ticket 52: the ₹99 call's name while KARMIC_FRONT_DOOR is "true".
 const CLARITY = `Karmic Clarity Call (${intro}, ${P_CALL_MIN} min)`;
 const CLARITY_HI = `कार्मिक क्लैरिटी कॉल (${intro}, ${P_CALL_MIN} मिनट)`;
+// Ticket 103: what a pay-after confirmation calls the call (the Karmic Clarity Call while the front door is on; its price is said after).
+const AFTER_NAME = karmic ? "Karmic Clarity Call" : `${P_CALL_MIN}-minute call with Shantha Rao`;
+const AFTER_NAME_HI = karmic ? "कार्मिक क्लैरिटी कॉल" : `शांता राव जी से ${P_CALL_MIN} मिनट की कॉल`;
 // "Use Priya" / "यही नाम: Priya": the WhatsApp name, shortened so the button stays within WhatsApp's 20 characters.
 const fitName = (prefix: string, name: string) => {
   const room = 20 - [...prefix].length;
@@ -658,6 +669,17 @@ const en: Copy = {
   pageDoneBody: "You'll get a WhatsApp message with the details in a minute. You can close this page and go back to WhatsApp.",
   pageDonePackBody: "Your package is done. You'll get a WhatsApp message with the details in a minute. You can close this page and go back to WhatsApp.",
   pageDoneGiftBody: "Your gift is done. You'll get a WhatsApp message with the note to forward in a minute. You can close this page and go back to WhatsApp.",
+  afterConfirmed: (day, time, callLang) =>
+    `Your ${AFTER_NAME} is booked. Shantha Rao will call you on ${day} at ${time} (India time), on the number you are messaging from. It is ${VOICE}, in ${callLang === "hi" ? "Hindi" : "English"}. ` +
+    `There is nothing to pay now: after the call we'll send you a link to pay ${intro}. ` +
+    "The call may come from a number you don't know, so please keep your phone nearby. This WhatsApp number is for messages only, not calls.",
+  afterPayBody: (amount, link) =>
+    `Thank you for speaking with Shantha Rao today. Here is the link to pay ${amount} for the call, on Razorpay's secure page. It stays open for 7 days.\n\n` +
+    `If the button doesn't open, use this link: ${link}`,
+  afterPayLabel: (amount) => `Pay ${amount}`,
+  afterNotFit: "Thank you for speaking with Shantha Rao today. She feels a session isn't the right fit just now, so there is nothing to pay for the call.",
+  afterPaidThanks: "Payment received, thank you.",
+  pageDoneAfterBody: "Thank you, your payment for the call has been received. You can close this page and go back to WhatsApp.",
   pageNotPaidTitle: "The payment didn't go through",
   pageNotPaidBody: "No money was taken for this booking. Go back to WhatsApp and tap the payment link again, or message us if you need help.",
   pageExpiredBody: "Your time is no longer held. Go back to WhatsApp and tap Book again.",
@@ -1001,6 +1023,17 @@ const hi: Copy = {
   pageDoneBody: "एक मिनट में आपको WhatsApp पर पूरी जानकारी का मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं।",
   pageDonePackBody: "आपका पैकेज हो गया है। एक मिनट में आपको WhatsApp पर पूरी जानकारी का मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं।",
   pageDoneGiftBody: "आपका गिफ़्ट तैयार है। एक मिनट में आपको WhatsApp पर आगे भेजने वाला मैसेज मिलेगा। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं।",
+  afterConfirmed: (day, time, callLang) =>
+    `धन्यवाद, आपकी ${AFTER_NAME_HI} बुक हो गई है। शांता राव जी ${day} को ${time} बजे (भारतीय समय) आपको उसी नंबर पर कॉल करेंगी जिससे आप मैसेज कर रहे हैं। यह ${VOICE_HI} होगी, ${callLang === "hi" ? "हिंदी" : "अंग्रेज़ी"} में। ` +
+    `अभी कुछ भी भुगतान नहीं करना है: कॉल के बाद हम आपको ${intro} के भुगतान का लिंक भेजेंगे। ` +
+    "कॉल किसी अनजान नंबर से आ सकती है, इसलिए कृपया फ़ोन पास रखें। यह WhatsApp नंबर सिर्फ़ मैसेज के लिए है, कॉल के लिए नहीं।",
+  afterPayBody: (amount, link) =>
+    `आज शांता राव जी से बात करने के लिए धन्यवाद। कॉल के ${amount} का भुगतान इस लिंक से करें, Razorpay के सुरक्षित पेज पर। यह लिंक 7 दिन तक खुला रहेगा।\n\n` +
+    `अगर बटन न खुले, तो यह लिंक खोलें: ${link}`,
+  afterPayLabel: (amount) => `${amount} भुगतान करें`,
+  afterNotFit: "आज शांता राव जी से बात करने के लिए धन्यवाद। उन्हें लगता है कि अभी सेशन आपके लिए सही नहीं है, इसलिए कॉल के लिए कुछ भी भुगतान नहीं करना है।",
+  afterPaidThanks: "भुगतान मिल गया, धन्यवाद।",
+  pageDoneAfterBody: "धन्यवाद, कॉल का भुगतान मिल गया है। आप यह पेज बंद करके WhatsApp पर लौट सकते हैं।",
   pageNotPaidTitle: "भुगतान पूरा नहीं हुआ",
   pageNotPaidBody: "इस बुकिंग के लिए कोई पैसा नहीं कटा। WhatsApp पर लौटकर भुगतान लिंक फिर से टैप करें, या मदद के लिए हमें मैसेज करें।",
   pageExpiredBody: "आपका समय अब रोका हुआ नहीं है। WhatsApp पर वापस जाएँ और फिर से \"बुक करें\" दबाएँ।",
@@ -1154,7 +1187,44 @@ const hi: Copy = {
   amma: ammaEn, // Amma's page copy stays English
 };
 
-if (!karmic) return { en, hi };
+// ---- Ticket 103 (CONTRACT v71): PAY_AFTER "true". Where the bot's own words say "pay first", they say "pay after the call" instead.
+const EN_REFUND_FIRST = `If Shantha Rao feels the call is not the right fit, your ${intro} is refunded. `;
+const HI_REFUND_FIRST = `अगर पहली कॉल के बाद शांता राव जी को लगे कि यह आपके लिए सही नहीं है, तो आपके ${intro} वापस कर दिए जाते हैं। `;
+const afterOver = (c: { en: Copy; hi: Copy }): { en: Copy; hi: Copy } => ({
+  en: {
+    ...c.en,
+    rowIntroDesc: `${P_CALL_MIN}-min voice call with Shantha Rao · pay ${intro} after the call`,
+    clarityPitch: `${c.en.clarityPitch} You pay ${intro} only after you've spoken with her.`,
+    answerTrust:
+      "That's a fair question. Shantha Rao is a certified Pranic Healer trained in the MCKS system. You pay for the first call only after you've spoken with her, " +
+      "on Razorpay's secure page, and we never ask for your PIN or OTP. If she feels a session isn't the right fit, there is nothing to pay. We make no health promises.",
+    faqAnswers: {
+      ...c.en.faqAnswers,
+      how_it_works:
+        `1. Pick a time for the ${AFTER_NAME}. 2. Shantha Rao calls you: ${VOICE}. She listens and suggests a pathway that may suit you. ` +
+        `3. After the call, you pay ${intro} by a secure link. If she feels a session isn't the right fit, there is nothing to pay. 4. If you both agree, you can book a session with her.`,
+      refund: c.en.faqAnswers.refund.replace(EN_REFUND_FIRST, `You pay for the first call only after it, and if Shantha Rao feels a session isn't the right fit, there is nothing to pay. `),
+    },
+  },
+  hi: {
+    ...c.hi,
+    rowIntroDesc: `शांता राव जी से ${P_CALL_MIN} मिनट की वॉइस कॉल · ${intro} कॉल के बाद`,
+    clarityPitch: `${c.hi.clarityPitch} ${intro} का भुगतान आप उनसे बात करने के बाद ही करते हैं।`,
+    answerTrust:
+      "यह सवाल पूछना ठीक है। शांता राव जी MCKS पद्धति में प्रशिक्षित सर्टिफ़ाइड प्राणिक हीलर हैं। पहली कॉल का भुगतान आप उनसे बात करने के बाद ही, Razorpay के सुरक्षित पेज पर करते हैं, " +
+      "और हम कभी आपका PIN या OTP नहीं माँगते। अगर उन्हें लगे कि सेशन आपके लिए सही नहीं है, तो कुछ भी भुगतान नहीं करना है। हम सेहत से जुड़े कोई वादे नहीं करते।",
+    faqAnswers: {
+      ...c.hi.faqAnswers,
+      how_it_works:
+        `1. ${AFTER_NAME_HI} का समय चुनें। 2. शांता राव जी आपको कॉल करेंगी: ${VOICE_HI}। वे आपकी बात सुनकर बताएँगी कि कौन-सी राह आपके लिए ठीक रह सकती है। ` +
+        `3. कॉल के बाद आप एक सुरक्षित लिंक से ${intro} का भुगतान करते हैं। अगर उन्हें लगे कि सेशन आपके लिए सही नहीं है, तो कुछ भी भुगतान नहीं करना है। 4. अगर आप दोनों को ठीक लगे, तो आप उनके साथ सेशन बुक कर सकते हैं।`,
+      refund: c.hi.faqAnswers.refund.replace(HI_REFUND_FIRST, "पहली कॉल का भुगतान कॉल के बाद होता है, और अगर शांता राव जी को लगे कि सेशन आपके लिए सही नहीं है, तो कुछ भी भुगतान नहीं करना है। "),
+    },
+  },
+});
+const finish = (c: { en: Copy; hi: Copy }) => (after ? afterOver(c) : c);
+
+if (!karmic) return finish({ en, hi });
 
 // ---- Ticket 52 (CONTRACT v20): KARMIC_FRONT_DOOR "true". The brand line above the greeting, "Book" on the menu (it opens "What would you like
 // help with?"), and the ₹99 call named the Karmic Clarity Call wherever the bot's own words name it. Approved templates never change.
@@ -1267,7 +1337,7 @@ const karmicHi: Partial<Copy> = {
     `उनके सेशन इस पर काम करते हैं कि आप कैसा महसूस करते हैं और आसपास जो हो रहा है उस पर कैसे प्रतिक्रिया देते हैं। अगर आप इस बारे में बात करना चाहें, तो ${CLARITY_HI} एक आसान पहला कदम है। ` +
     "अगर आप कभी असुरक्षित महसूस करें, तो 112 पर कॉल करें।",
 };
-return { en: { ...en, ...karmicEn }, hi: { ...hi, ...karmicHi } };
+return finish({ en: { ...en, ...karmicEn }, hi: { ...hi, ...karmicHi } });
 }
 
 // The copy at config's prices (what tests and docs/COPY.md compare against), and the copy at the prices in force.
@@ -1283,11 +1353,17 @@ built.set(`${JSON.stringify(DEFAULT_PRICES)}:karmic`, karmicCopy);
 let karmic = false;
 export const setFrontDoorWords = (env: { KARMIC_FRONT_DOOR?: string } | undefined) => void (karmic = env?.KARMIC_FRONT_DOOR === "true"); // no bindings (a bare request): off
 export const karmicWords = (): boolean => karmic;
+// Ticket 103: whether the bot's words say "pay after the call" (PAY_AFTER), set beside the front door's, and the same way.
+let payAfter = false;
+export const setPayAfterWords = (env: { PAY_AFTER?: string } | undefined) => void (payAfter = env?.PAY_AFTER === "true");
+export const payAfterWords = (): boolean => payAfter;
+// The copy with both flags on, as on live (tests and docs/COPY.md compare against it).
+export const payAfterCopy: Record<Lang, Copy> = buildCopy(DEFAULT_PRICES, true, true);
 
 export function copyFor(locale: string | null | undefined): Copy {
   const p = prices();
-  const key = JSON.stringify(p) + (karmic ? ":karmic" : "");
+  const key = JSON.stringify(p) + (karmic ? ":karmic" : "") + (payAfter ? ":after" : "");
   let c = built.get(key);
-  if (!c) built.set(key, (c = buildCopy(p, karmic)));
+  if (!c) built.set(key, (c = buildCopy(p, karmic, payAfter)));
   return c[langOf(locale)];
 }

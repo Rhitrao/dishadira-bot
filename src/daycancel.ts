@@ -37,6 +37,7 @@ export const DAY_CANCEL_COPY = {
     onDay: (day: string) => `on ${day}`,
     btnMove: "Pick a new time",
     btnRefund: "Refund instead",
+    noCharge: "Your call is cancelled. As you were going to pay after the call, there is nothing to refund.", // ticket 103
     refunded: (amount: string) => `Your refund of ${amount} has been started. It goes back to your original payment method, and how long it takes depends on your bank.`,
     credit: (left: number) => `Done. The session is back in your package: ${left} sessions left. Book a new one whenever you like.`,
     gone: "This booking has already been changed. If you need help, tap Talk to a person in the menu.",
@@ -47,6 +48,7 @@ export const DAY_CANCEL_COPY = {
     onDay: (day: string) => `${day} को`,
     btnMove: "नया समय चुनें",
     btnRefund: "रिफ़ंड चाहिए",
+    noCharge: "आपकी कॉल रद्द हो गई है। आपको भुगतान कॉल के बाद करना था, इसलिए कुछ भी वापस करने की ज़रूरत नहीं है।",
     refunded: (amount: string) => `आपके ${amount} के रिफ़ंड की प्रक्रिया शुरू हो गई है। यह राशि आपके भुगतान के तरीके में वापस जाएगी, और कितना समय लगेगा यह आपके बैंक पर निर्भर करता है।`,
     credit: (left: number) => `हो गया। सेशन आपके पैकेज में वापस आ गया है: ${left} सेशन बचे हैं। जब चाहें नया बुक करें।`,
     gone: "यह बुकिंग पहले ही बदल चुकी है। मदद चाहिए तो मेन्यू में 'किसी व्यक्ति से बात करें' दबाएँ।",
@@ -222,6 +224,12 @@ export async function dayCancelChoice(env: Env, choice: string | null, convId: n
   }
   if (payId === null) {
     await send({ type: "text", text: w.gone }, "dc-gone");
+    return true;
+  }
+  // Ticket 103: a call booked to pay after it has nothing to refund.
+  if (!payId && b.kind === "CALL" && (await db.prepare("SELECT 1 FROM intros WHERE id = ?1 AND pay_after = 1").bind(it.bookingId).first())) {
+    await settle("REFUNDED");
+    await send({ type: "text", text: w.noCharge }, "dc-nocharge");
     return true;
   }
   await settle("REFUNDED");

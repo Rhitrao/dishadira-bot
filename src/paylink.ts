@@ -87,7 +87,7 @@ export const untilLabel = (untilUtc: string, locale: string | null | undefined) 
 // Where Razorpay sends the payer's browser once she has paid (callback_url, GET): before, nothing was set, and in WhatsApp's own browser
 // she was left on a blank screen. It only says what happens next; the booking itself is confirmed by the webhook, as before. Razorpay adds
 // razorpay_payment_link_status; anything but "paid" says the payment didn't go through. The language isn't known here: both languages.
-export type PaidFor = "booking" | "package" | "gift";
+export type PaidFor = "booking" | "package" | "gift" | "after"; // after: the ₹99 paid after the call (ticket 103)
 export function paidReturnUrl(env: Pick<Env, "PUBLIC_URL">, kind: PaidFor): string | undefined {
   const base = (env.PUBLIC_URL ?? "").replace(/\/+$/, "");
   return /^https:\/\/[^/]+$/.test(base) ? `${base}/paid?for=${kind}` : undefined;
@@ -96,7 +96,7 @@ export function paidPage(c: Context<{ Bindings: Env }>) {
   const status = c.req.query("razorpay_payment_link_status");
   if (status && status !== "paid") return c.html(bothPages((x) => x.pageNotPaidTitle, (x) => x.pageNotPaidBody), 200, headers);
   const kind = c.req.query("for");
-  const body = (x: Copy) => (kind === "package" ? x.pageDonePackBody : kind === "gift" ? x.pageDoneGiftBody : x.pageDoneBody);
+  const body = (x: Copy) => (kind === "package" ? x.pageDonePackBody : kind === "gift" ? x.pageDoneGiftBody : kind === "after" ? x.pageDoneAfterBody : x.pageDoneBody);
   return c.html(bothPages((x) => x.pageDoneTitle, body), 200, headers);
 }
 
@@ -155,7 +155,7 @@ export async function payLinkPage(c: Context<{ Bindings: Env }>) {
   const cp = copyFor(row.locale);
   const pack = row.purpose === "PACKAGE";
   // Paid, but the time went to someone else after the hold ended (the target is EXPIRED): never "confirmed" (ticket 31, B4).
-  if (PAID_STATES.includes(row.state)) return c.html(onePage(cp, lang, cp.pagePaidTitle, pack ? cp.pagePaidPackBody : row.target === "EXPIRED" ? cp.pageLateBody : cp.pagePaidBody), 200, headers);
+  if (PAID_STATES.includes(row.state)) return c.html(onePage(cp, lang, cp.pagePaidTitle, pack ? cp.pagePaidPackBody : row.target === "EXPIRED" ? cp.pageLateBody : row.purpose === "INTRO" && row.target?.startsWith("CALLED_") ? cp.pageDoneAfterBody : cp.pagePaidBody), 200, headers);
   // A payment we must check (the wrong amount, part paid): money may have been taken, so never "expired, book again" (I19).
   if (row.state === "UNKNOWN") return c.html(onePage(cp, lang, cp.pageCheckTitle, cp.pageCheckBody), 200, headers);
 

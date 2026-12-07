@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import type { Env } from "./env";
 import { admin } from "./admin";
 import { loadPrices } from "./business";
-import { setFrontDoorWords } from "./copy";
+import { setFrontDoorWords, setPayAfterWords } from "./copy";
 import { amma } from "./amma";
 import { cleanAfterCall, reviewAsks, sessionReminders } from "./aftercall";
 import { takeawayCheckins } from "./takeaway";
@@ -54,6 +54,7 @@ app.onError((_e, c) => {
 // them (/b/ does: its WhatsApp text says the ₹99); /api/next-free loads them itself, only when its 5-minute cache is empty (ticket 81).
 app.use("*", async (c, next) => {
   setFrontDoorWords(c.env); // ticket 52: the bot's words follow KARMIC_FRONT_DOOR (src/copy.ts)
+  setPayAfterWords(c.env); // ticket 103: and PAY_AFTER
   if (!["/health", "/fb", "/ig"].includes(c.req.path) && !c.req.path.startsWith("/app/fonts/") && !c.req.path.startsWith("/app/brand/") && !["/app/manifest.webmanifest", "/app/sw.js", "/app/alerts.js"].includes(c.req.path) && !c.req.path.startsWith("/p/") && c.req.path !== "/paid" && c.req.path !== "/api/next-free") await loadPrices(c.env);
   await next();
 });
@@ -136,6 +137,7 @@ export async function runDailyJobs(env: Env, nowMs: number): Promise<string[]> {
 const scheduled = async (event: { cron: string; scheduledTime?: number }, env: Env) => {
   if (event.cron !== RECONCILE_CRON) return;
   setFrontDoorWords(env);
+  setPayAfterWords(env);
   await loadPrices(env);
   const provider = razorpay(env);
   await recordHeartbeat(env).catch(() => 0);
