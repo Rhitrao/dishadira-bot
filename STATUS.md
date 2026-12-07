@@ -1,5 +1,11 @@
 # STATUS
-Updated: 2026-12-07 (Ticket 104: tarot readings with Shantha Rao, friend codes)
+Updated: 2026-12-07 (Ticket 105: the tarot game's code and pay-after words)
+
+## Ticket 105 (branch tarot-game-code, on top of ticket 104, CONTRACT v73, no migration)
+- src/tarot/page.ts (TG codes, "Book a tarot reading", AFTER words), src/tarot/api.ts (passes PAY_AFTER).
+- **Live switch**: TAROT_CHANNEL "true" on live for the 12 Dec launch (Today's card, the 5 am posts, /tarot/today); TAROT_DAILY stays "false" until Razorpay Subscriptions are on. GO-LIVE §22: CHANNEL_URL goes in as a Secret, so deploys keep it.
+- **Checks**: typecheck; tarotcoach 2/2.
+- **Next**: merge after 103 and 104.
 
 ## Ticket 104 (branch tarot-readings, on top of ticket 103's pay-after, CONTRACT v72, migration 0044_tarot_readings)
 - **Why**: Rohit, 7 Dec, 18:30: launch in days (plan doc "Disha Dira launch and growth plan"). Prices assumed from the plan: ₹299 (15 min) and ₹599 (30 min), calls instead of voice notes (the bot number cannot send Amma's voice notes by hand).

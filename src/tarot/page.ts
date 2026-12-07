@@ -153,7 +153,8 @@ ol.promises{padding-left:1.3rem;margin:14px 0;display:flex;flex-direction:column
 
 const BACK_SVG = `<svg viewBox="0 0 100 140" aria-hidden="true" fill="none" stroke="#d9b56c" stroke-width="1.2"><circle cx="50" cy="70" r="30"/><circle cx="50" cy="70" r="22" stroke-opacity=".5"/><path d="M50 30v80M10 70h80M22 42l56 56M78 42l-56 56" stroke-opacity=".35"/><path d="M50 52c6 6 6 14 0 22-6-8-6-16 0-22zM50 74c8-2 14 2 16 8-8 2-14 0-16-8zM50 74c-8-2-14 2-16 8 8 2 14 0 16-8z" fill="#d9b56c" fill-opacity=".18"/><circle cx="50" cy="70" r="2" fill="#f0d79b"/></svg>`;
 
-export function pageHtml(waDigits: string, pin = false, origin = "", welcome = false): string {
+// Ticket 105: `after` (PAY_AFTER on): the Talk to Shantha screen says the first call is paid after it.
+export function pageHtml(waDigits: string, pin = false, origin = "", welcome = false, after = false): string {
   const og = /^https:\/\/[a-z0-9.-]+$/.test(origin) ? origin : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Disha Dira Tarot</title><meta name="theme-color" content="#120f26"><meta name="robots" content="noindex">
@@ -166,7 +167,7 @@ export function pageHtml(waDigits: string, pin = false, origin = "", welcome = f
 <canvas class="stars" id="stars" aria-hidden="true"></canvas>
 <main id="app" aria-live="polite"><div class="stage"><p class="muted">Shuffling the stars…</p></div></main>
 <template id="back">${BACK_SVG}</template>
-<script src="/tarot/app.js" data-wa="${esc(waDigits)}" data-pin="${pin ? "1" : ""}" data-welcome="${welcome ? "1" : ""}" defer></script>
+<script src="/tarot/app.js" data-wa="${esc(waDigits)}" data-pin="${pin ? "1" : ""}" data-welcome="${welcome ? "1" : ""}" data-after="${after ? "1" : ""}" defer></script>
 </body></html>`;
 }
 
@@ -176,6 +177,7 @@ export const APP_JS = String.raw`(function () {
 var WA = document.currentScript.getAttribute("data-wa");
 var PIN = document.currentScript.getAttribute("data-pin") === "1";
 var WELCOME = document.currentScript.getAttribute("data-welcome") === "1"; // ticket 82: Amma's recorded welcome, once it is added
+var AFTER = document.currentScript.getAttribute("data-after") === "1"; // ticket 105: the first call is paid after it (PAY_AFTER)
 var app = document.getElementById("app");
 var BACK = document.getElementById("back").innerHTML;
 var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1433,14 +1435,15 @@ function showCoach() {
     el("ol", { class: "steps" }, [
       el("li", {}, [el("b", { text: "A short first call. " }), document.createTextNode("Book it on WhatsApp and pick a time: fifteen minutes about what is on your mind.")]),
       el("li", {}, [el("b", { text: "Shantha calls you. " }), document.createTextNode("At the time you chose. A voice call, no video, from wherever you are.")]),
-      el("li", {}, [el("b", { text: "You decide what is next. " }), document.createTextNode("She suggests a pathway that may suit you. If a session isn't the right fit, the first call is refunded.")]),
+      el("li", {}, [el("b", { text: "You decide what is next. " }), document.createTextNode(AFTER ? "She suggests a pathway that may suit you. You pay for the first call only after it, and nothing at all if a session isn't the right fit." : "She suggests a pathway that may suit you. If a session isn't the right fit, the first call is refunded.")]),
     ]),
   ]));
   app.appendChild(el("div", { class: "actions", style: "justify-content:center;margin:22px 0 8px" }, [
-    el("a", { class: "btn", href: waLink("Book a call"), rel: "noopener", text: "Book a first call on WhatsApp" }),
+    el("a", { class: "btn", href: waLink("Book a call · TG"), rel: "noopener", text: "Book a first call on WhatsApp" }),
+    el("a", { class: "btn ghost", href: waLink("READING · TG"), rel: "noopener", text: "Book a tarot reading" }),
     el("a", { class: "btn ghost", href: "/coach", text: "Her full profile" }),
   ]));
-  app.appendChild(el("p", { class: "small muted center", text: "The time and the price are shown on WhatsApp before you pay. Monday to Saturday, 2 to 7 pm India time. For adults (18+). No follow-up sales calls." }));
+  app.appendChild(el("p", { class: "small muted center", text: (AFTER ? "Nothing to pay before the first call. For a tarot reading, the time and the price are shown on WhatsApp before you pay." : "The time and the price are shown on WhatsApp before you pay.") + " Monday to Saturday, 2 to 7 pm India time. For adults (18+). No follow-up sales calls." }));
   app.appendChild(el("p", { class: "small muted center", text: "Guidance and reflection, not medical, legal or financial advice." }));
 }
 
