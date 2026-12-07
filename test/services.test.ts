@@ -34,7 +34,7 @@ async function addTestServices(db: D1Database, o: { tarotCap?: number | null } =
 
 describe("migration 0021: the catalogue is seeded with today's offer, and bookings say which service they were", () => {
   it("seeds exactly the ₹99 15-minute call (ENTRY) and the ₹799 60-minute session (RELEASE), both on and offered", async () => {
-    const { db, close } = await newDb();
+    const { db, close } = await newDb(43); // before ticket 104's tarot readings (0044)
     const rows = (await db.prepare("SELECT key, name_en, name_hi, pathway, minutes, price_paise, needs_call_first, daily_cap, active, public FROM services ORDER BY sort").all()).results;
     expect(rows).toEqual([
       { key: CALL_KEY, name_en: "First call", name_hi: "पहली कॉल", pathway: "ENTRY", minutes: 15, price_paise: 9900, needs_call_first: 0, daily_cap: null, active: 1, public: 1 },
@@ -230,7 +230,7 @@ describe("Settings → Services (owner only)", () => {
     expect((await h.post("/app/settings/services/edit", { ...f, csrf: await h.tokenFor(OWNER, `services-edit:${SESSION_KEY}`) }, OWNER, { origin: null })).status).toBe(403);
     expect((await h.post("/app/settings/services/add", { name_en: "X", name_hi: "X", pathway: "RELEASE", minutes: "30", price: "100", csrf: "bad" })).status).toBe(403);
     expect((await row(SESSION_KEY))!.price_paise).toBe(79900);
-    expect(await h.count("SELECT COUNT(*) AS n FROM services")).toBe(2);
+    expect(await h.count("SELECT COUNT(*) AS n FROM services WHERE key NOT IN ('tarot_quick', 'tarot_full')")).toBe(2); // ticket 104's two readings aside
   });
 
   it("editing the session's price and names: one row, audited (and PRICE_CHANGED for payments); its length and 'on' can't change here", async () => {
@@ -264,11 +264,11 @@ describe("Settings → Services (owner only)", () => {
     expect(html).toContain("Choose a pathway.");
     expect(html).toContain("Choose 15, 30, 60 or 90 minutes.");
     expect(html).toContain("Leave empty, or a whole number from 1 to 20.");
-    expect(await h.count("SELECT COUNT(*) AS n FROM services")).toBe(2);
+    expect(await h.count("SELECT COUNT(*) AS n FROM services WHERE key NOT IN ('tarot_quick', 'tarot_full')")).toBe(2); // ticket 104's two readings aside
 
     const ok = await add({ name_en: "Tarot reading", name_hi: "टैरो रीडिंग", pathway: "UNDERSTAND", minutes: "30", price: "1,200", cap: "", call_first: "1", public: "1", active: "1" });
     expect(ok.status).toBe(303);
-    expect(await row("tarot_reading")).toMatchObject({ pathway: "UNDERSTAND", minutes: 30, price_paise: 120000, needs_call_first: 1, daily_cap: null, active: 0, public: 0, sort: 30 });
+    expect(await row("tarot_reading")).toMatchObject({ pathway: "UNDERSTAND", minutes: 30, price_paise: 120000, needs_call_first: 1, daily_cap: null, active: 0, public: 0, sort: 41 }); // after ticket 104's two readings (30, 31)
     expect((await h.audits("SERVICE_ADD")).map((a) => [a.target, a.detail])).toEqual([["service:tarot_reading", "UNDERSTAND · 30 min · 120000"]]);
     const list = await page();
     expect(list).toContain("Tarot reading");

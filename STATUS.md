@@ -1,5 +1,11 @@
 # STATUS
-Updated: 2026-12-07 (Ticket 103: talk first, pay after)
+Updated: 2026-12-07 (Ticket 104: tarot readings with Shantha Rao, friend codes)
+
+## Ticket 104 (branch tarot-readings, on top of ticket 103's pay-after, CONTRACT v72, migration 0044_tarot_readings)
+- **Why**: Rohit, 7 Dec, 18:30: launch in days (plan doc "Disha Dira launch and growth plan"). Prices assumed from the plan: ₹299 (15 min) and ₹599 (30 min), calls instead of voice notes (the bot number cannot send Amma's voice notes by hand).
+- **Change**: migrations/0044_tarot_readings.sql; src/tarot/readings.ts (READING, readingsOut, friendDiscount, friendCounts); src/catalogue.ts (TAROT_KEYS, tarotReadings; offeredServices leaves them out); src/frontdoor.ts; src/session.ts (₹100 off); src/pay/apply.ts (accepts that amount); src/whatsapp.ts (the word, also first); src/tarot/channel-page.ts (friend codes line).
+- **Checks**: typecheck; readings 4/4, services 15/15 (two counts adjusted), offer 18/18, frontdoor's COPY.md 8g test already fails on pay-after (not this ticket).
+- **Next**: merge ticket 103 first, then this; Deploy → test applies 0044; send READING · FTEST from the test number and book a 15-minute reading.
 
 ## Ticket 103 (branch pay-after, from main a450cd2, CONTRACT v71, migration 0043_pay_after)
 - **Why**: Rohit, 7 Dec 2026. The first Reel A ad (4–6 Dec: ₹1,049, 43,507 reached, 578 link clicks at ₹1.81, 365 page loads) brought no bookings; Reel B never ran. "lets get the recommended changes done": ads that open WhatsApp, and she talks to Shantha before paying ₹99.

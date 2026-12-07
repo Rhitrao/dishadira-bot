@@ -86,7 +86,12 @@ export const newServicesOn = (env: { NEW_SERVICES?: string }) => env.NEW_SERVICE
 // the bot offers exactly what it did before ticket 49, whatever the rows say.
 export const isOffered = (env: { NEW_SERVICES?: string }, s: Service | undefined): s is Service =>
   !!s && newServicesOn(env) && !isSeeded(s.key) && s.active && s.public && s.pathway !== "ENTRY";
-export const offeredServices = (env: { NEW_SERVICES?: string }): Service[] => current.filter((s) => isOffered(env, s));
+// Ticket 104: the tarot readings seeded by migration 0044 are offered only through the word READING (src/tarot/readings.ts), never in the
+// coaching lists (Book, the front door's direct list, the after-call suggestions), so those read exactly as before.
+export const TAROT_KEYS: readonly string[] = ["tarot_quick", "tarot_full"];
+export const isTarotService = (s: Service) => TAROT_KEYS.includes(s.key);
+export const offeredServices = (env: { NEW_SERVICES?: string }): Service[] => current.filter((s) => isOffered(env, s) && !isTarotService(s));
+export const tarotReadings = (env: { NEW_SERVICES?: string }): Service[] => current.filter((s) => isOffered(env, s) && isTarotService(s));
 // The question after payment in the customer's language (the English one when the Hindi one is empty), or null.
 export const intakeOf = (s: Service | undefined, lang: "en" | "hi"): string | null => (s ? (lang === "hi" ? s.intakeHi ?? s.intakeEn : s.intakeEn ?? s.intakeHi) : null);
 

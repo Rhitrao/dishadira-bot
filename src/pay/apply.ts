@@ -1,7 +1,8 @@
 // Applies a payment fact (verified webhook or provider status read) to our rows.
 // Every step is idempotent, so a replay, or a webhook racing the cron, can never double-book, double-refund or double-send.
+import { FRIEND_OFF_PAISE, isFriendCode } from "../tarot/readings";
 import { DEFAULT_PRICES, priceAt, servicePriceAt } from "../business";
-import { isSeeded, serviceOf } from "../catalogue";
+import { isSeeded, serviceOf, TAROT_KEYS } from "../catalogue";
 import { startIntake } from "../offer";
 import { config } from "../config";
 import { copyFor, langOf, rupees } from "../copy";
@@ -148,8 +149,13 @@ async function priceFor(db: Env["DB"], pay: Payment): Promise<number | null> {
   if (pay.purpose === "INTRO") return priceAt(db, "intro", pay.created_at);
   if (pay.purpose === "SESSION") {
     // Ticket 49: a catalogue service other than the single session is checked against its own price when the link was made.
-    const key = (await db.prepare("SELECT service_key AS k FROM sessions WHERE id = ?1").bind(pay.target_id).first<{ k: string | null }>())?.k;
-    return key && !isSeeded(key) ? servicePriceAt(db, key, pay.created_at) : priceAt(db, "single", pay.created_at);
+    const row = await db.prepare("SELECT service_key AS k, source FROM sessions WHERE id = ?1").bind(pay.target_id).first<{ k: string | null; source: string | null }>();
+    const key = row?.k;
+    if (!key || isSeeded(key)) return priceAt(db, "single", pay.created_at);
+    const full = await servicePriceAt(db, key, pay.created_at);
+    // Ticket 104: a tarot reading booked with a friend code may be ₹100 off (src/tarot/readings.ts); the link was made for that amount.
+    const off = full !== null && TAROT_KEYS.includes(key) && isFriendCode(row?.source) ? Math.min(FRIEND_OFF_PAISE, full - 100) : 0;
+    return off && pay.amount_paise === full! - off ? pay.amount_paise : full;
   }
   if (pay.purpose === "PACKAGE") {
     const pk = await db.prepare("SELECT size, price_paise AS price, created_at AS at FROM packages WHERE id = ?1").bind(pay.target_id).first<{ size: number; price: number; at: string }>();

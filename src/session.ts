@@ -1,5 +1,7 @@
 // A paid session (₹799): "Choose a time" -> next free SESSION slots -> guarded hold -> sessions row HELD + payment -> link that expires with the hold.
 // Payment success is applied by src/pay/apply.ts (bookSession). A session can only be offered after CALLED_SESSION (see outcomes.ts).
+import { friendDiscount } from "./tarot/readings";
+import { currentSource } from "./warm";
 import { prices } from "./business";
 import { config } from "./config";
 import { copyFor, langOf, rupees } from "./copy";
@@ -156,7 +158,8 @@ export async function startSession(env: Env, provider: PaymentProvider, conv: Co
   }
 
   const linkId = `di-session-${ses.id}-${nowMs}`; // unique per attempt, <= 40 chars (Razorpay reference_id limit)
-  const amount = other?.pricePaise ?? prices().single; // the price in force (src/business.ts, the catalogue), read once for the row and the link
+  const off = await friendDiscount(db, conv.id, other, await currentSource(db, conv.id)); // ticket 104: ₹100 off a first tarot reading with a friend code
+  const amount = (other?.pricePaise ?? prices().single) - off; // the price in force (src/business.ts, the catalogue), read once for the row and the link
   const pay = await db
     .prepare("INSERT INTO payments (provider, purpose, target_id, provider_link_id, amount_paise) VALUES ('razorpay', 'SESSION', ?1, ?2, ?3)")
     .bind(ses.id, linkId, amount)
