@@ -1112,5 +1112,6 @@ Rohit, 7 Dec 2026: the first Reel A ad (₹1,049, 43,507 women reached, 578 link
 3. Paying it (src/pay/apply.ts): afterPaidThanks, nothing booked. The link ending unpaid: the owner's item AFTER_UNPAID, no message.
 4. Not offered (the pay-first steps instead) after an earlier pay-after call that was missed, rude, or is unpaid after "Suggest a session". A gift still books first. Sessions and packages are unchanged (paid first).
 5. A day Amma cancels: a pay-after call is told there is nothing to refund (daycancel noCharge).
-6. Words: with PAY_AFTER on, how it works, the refund answer, the trust answer, the call's row and the Clarity pitch say "pay after the call" (src/copy.ts afterOver); the website, refund and terms pages say so too.
+6. Words: with PAY_AFTER on, how it works, the refund answer, the trust answer, the call's row and the Clarity pitch say "pay after the call" (src/copy.ts afterOver).
+7. **Kept off** (Rohit, 7 Dec 2026, 20:09: "they don't pay 99 after the call, that has been the past experience"; he chose "Pay first, as before"): PAY_AFTER is "false" on test and live, so the bot books and pays exactly as before; the website, refund and terms pages keep their pay-first words. The code and migration 0043 stay (tickets 104 and 105 are built on them), switched off.
 
