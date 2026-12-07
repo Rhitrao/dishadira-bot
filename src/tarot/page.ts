@@ -1435,7 +1435,7 @@ function showCoach() {
     el("ol", { class: "steps" }, [
       el("li", {}, [el("b", { text: "A short first call. " }), document.createTextNode("Book it on WhatsApp and pick a time: fifteen minutes about what is on your mind.")]),
       el("li", {}, [el("b", { text: "Shantha calls you. " }), document.createTextNode("At the time you chose. A voice call, no video, from wherever you are.")]),
-      el("li", {}, [el("b", { text: "You decide what is next. " }), document.createTextNode(AFTER ? "She suggests a pathway that may suit you. You pay ₹99 only after the call, and nothing at all if a session isn't the right fit." : "She suggests a pathway that may suit you. If a session isn't the right fit, the first call is refunded.")]),
+      el("li", {}, [el("b", { text: "You decide what is next. " }), document.createTextNode(AFTER ? "She suggests a pathway that may suit you. You pay for the first call only after it, and nothing at all if a session isn't the right fit." : "She suggests a pathway that may suit you. If a session isn't the right fit, the first call is refunded.")]),
     ]),
   ]));
   app.appendChild(el("div", { class: "actions", style: "justify-content:center;margin:22px 0 8px" }, [
@@ -1443,7 +1443,7 @@ function showCoach() {
     el("a", { class: "btn ghost", href: waLink("READING · TG"), rel: "noopener", text: "Book a tarot reading" }),
     el("a", { class: "btn ghost", href: "/coach", text: "Her full profile" }),
   ]));
-  app.appendChild(el("p", { class: "small muted center", text: (AFTER ? "Nothing to pay before the first call. A tarot reading by phone is ₹299 for 15 minutes or ₹599 for 30, paid when you book." : "The time and the price are shown on WhatsApp before you pay.") + " Monday to Saturday, 2 to 7 pm India time. For adults (18+). No follow-up sales calls." }));
+  app.appendChild(el("p", { class: "small muted center", text: (AFTER ? "Nothing to pay before the first call. For a tarot reading, the time and the price are shown on WhatsApp before you pay." : "The time and the price are shown on WhatsApp before you pay.") + " Monday to Saturday, 2 to 7 pm India time. For adults (18+). No follow-up sales calls." }));
   app.appendChild(el("p", { class: "small muted center", text: "Guidance and reflection, not medical, legal or financial advice." }));
 }
 

@@ -14,7 +14,8 @@ describe("Talk to Shantha", () => {
   it("PAY_AFTER reaches the page, and the page words follow it", async () => {
     expect(pageHtml("910000000000", false, "", false, true)).toContain('data-after="1"');
     expect(pageHtml("910000000000")).toContain('data-after=""');
-    expect(APP_JS).toContain("You pay ₹99 only after the call");
+    expect(APP_JS).toContain("You pay for the first call only after it");
+    expect(APP_JS).not.toMatch(/₹(99|299|599)\b/); // ticket 73: no call or reading price in the game
     const { db, close } = await newDb();
     const env = { DB: db, TAROT_GAME: "true", PAY_AFTER: "true", PUBLIC_URL: "https://bot.example" } as never;
     const res = await app.request("https://bot.example/tarot", {}, env);
