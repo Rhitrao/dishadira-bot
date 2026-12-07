@@ -36,6 +36,7 @@ const en = {
   service: (name: string, amount: string, when: string) => `${name} · ${amount} · ${when}`, // ticket 49: a catalogue service by its name
   pack: (n: number) => `Package of ${n} paid`,
   credit: (when: string) => `Session from package · ${when}`,
+  callAfter: (when: string) => `Karmic Clarity Call · pays after the call · ${when}`, // ticket 103
   overnight: (n: number) => `${n} new bookings overnight`,
   tomorrow: "Tomorrow",
   testTitle: "Test alert",
@@ -90,6 +91,7 @@ const hi: Words = {
   service: (name, amount, when) => `${name} · ${amount} · ${when}`,
   pack: (n) => `${n} सेशन का पैकेज: पेमेंट हो गया`,
   credit: (when) => `पैकेज से सेशन · ${when}`,
+  callAfter: (when) => `कार्मिक क्लैरिटी कॉल · कॉल के बाद भुगतान · ${when}`,
   overnight: (n) => `रात में ${n} नई बुकिंग`,
   tomorrow: "कल",
   testTitle: "टेस्ट अलर्ट",
@@ -156,7 +158,12 @@ export function dueFor(role: string, nowMs: number): { dueMs: number; held: bool
 const PURPOSE: Record<Exclude<AlertKind, "CREDIT_SESSION">, string> = { CALL: "INTRO", SESSION: "SESSION", PACKAGE: "PACKAGE" };
 
 // The practitioner(s) whose customer this is, or null when the booking doesn't stand (not paid, refunded, not booked).
-async function whoseBooking(db: Env["DB"], kind: AlertKind, id: number): Promise<number[] | null> {
+async function whoseBooking(db: Env["DB"], kind: AlertKind, id: number, after = false): Promise<number[] | null> {
+  if (after) {
+    // Ticket 103: a call booked to pay after it, by the call's id (there is no payment yet).
+    const r = await db.prepare("SELECT practitioner_id AS p FROM intros WHERE id = ?1 AND pay_after = 1 AND state = 'PAID'").bind(id).first<{ p: number | null }>();
+    return r ? (r.p === null ? [] : [r.p]) : null;
+  }
   if (kind === "CREDIT_SESSION") {
     const s = await db.prepare("SELECT practitioner_id AS p FROM sessions WHERE id = ?1 AND state = 'CREDIT_BOOKED' AND origin = 'CREDIT'").bind(id).first<{ p: number | null }>();
     return s ? (s.p === null ? [] : [s.p]) : null;
@@ -182,10 +189,10 @@ async function whoseBooking(db: Env["DB"], kind: AlertKind, id: number): Promise
 
 // Called where the booking happens. `id`: the payment id (CALL, SESSION, PACKAGE) or the session id (CREDIT_SESSION). Returns the rows
 // queued. A replay queues nothing more (UNIQUE target + member); a member with no device gets no row; with push off, nothing at all.
-export async function queueBookingAlert(env: Env, kind: AlertKind, id: number, nowMs = Date.now()): Promise<number> {
+export async function queueBookingAlert(env: Env, kind: AlertKind, id: number, nowMs = Date.now(), after = false): Promise<number> {
   if (!(await pushOn(env))) return 0;
   const db = env.DB;
-  const whose = await whoseBooking(db, kind, id);
+  const whose = await whoseBooking(db, kind, id, after);
   if (!whose) return 0;
   const { results: members } = await db
     .prepare(
@@ -196,7 +203,7 @@ export async function queueBookingAlert(env: Env, kind: AlertKind, id: number, n
     .bind(JSON.stringify(whose))
     .all<{ id: number; role: string }>();
   if (!members.length) return 0;
-  const target = `${kind === "CREDIT_SESSION" ? "session" : "payment"}:${id}`;
+  const target = `${after ? "after" : kind === "CREDIT_SESSION" ? "session" : "payment"}:${id}`; // after:<intro id> (ticket 103)
   const now = iso(nowMs);
   const res = await db.batch(
     members.map((m) => {
@@ -221,11 +228,18 @@ export function pushSoon(c: Context<{ Bindings: Env }>): void {
 
 // ---------- what an alert says ----------
 export type Payload = { title: string; body: string; url: string; tag: string };
-type Facts = { kind: AlertKind; amount?: number; bookingId?: number; startUtc?: string | null; size?: number; conv?: number; serviceKey?: string | null };
+type Facts = { kind: AlertKind; amount?: number; bookingId?: number; startUtc?: string | null; size?: number; conv?: number; serviceKey?: string | null; after?: boolean };
 
 // The booking as it stands now, or null when it no longer does (refunded since, cancelled, gone).
 async function factsOf(db: Env["DB"], kind: AlertKind, target: string): Promise<Facts | null> {
   const id = Number(target.split(":")[1]);
+  if (target.startsWith("after:")) {
+    const r = await db
+      .prepare("SELECT i.id AS bookingId, s.start_utc AS startUtc FROM intros i LEFT JOIN slots s ON s.id = i.slot_id WHERE i.id = ?1 AND i.pay_after = 1 AND i.state = 'PAID'")
+      .bind(id)
+      .first<{ bookingId: number; startUtc: string | null }>();
+    return r ? { kind, ...r, after: true } : null;
+  }
   if (kind === "CREDIT_SESSION") {
     const r = await db
       .prepare("SELECT se.id AS bookingId, s.start_utc AS startUtc FROM sessions se LEFT JOIN slots s ON s.id = se.slot_id WHERE se.id = ?1 AND se.state = 'CREDIT_BOOKED'")
@@ -273,7 +287,8 @@ export function alertPayload(f: Facts, locale: string, rowId: number, nowMs = Da
   const w = W(locale);
   const when = f.startUtc ? whenText(f.startUtc, locale, nowMs) : "";
   const body =
-    f.kind === "CALL" ? w.call(rupees(f.amount ?? 0), when)
+    f.after ? w.callAfter(when)
+    : f.kind === "CALL" ? w.call(rupees(f.amount ?? 0), when)
     : f.kind === "SESSION" && otherServiceName(f.serviceKey, consoleLang(locale)) ? w.service(otherServiceName(f.serviceKey, consoleLang(locale))!, rupees(f.amount ?? 0), when)
     : f.kind === "SESSION" ? w.session(rupees(f.amount ?? 0), when)
     : f.kind === "PACKAGE" ? w.pack(f.size ?? 0)

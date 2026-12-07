@@ -1,5 +1,19 @@
 # STATUS
-Updated: 2026-12-04 (Ticket 102: no stale styles, nothing overlapping with large text)
+Updated: 2026-12-07 (Ticket 103: built, kept off; the ₹99 call stays paid first)
+
+## Ticket 103, 7 Dec 20:09: kept off
+- **Rohit**: "they don't pay 99 after the call that has been the past experience"; asked how the call should work instead, he chose **"Pay first, as before"**.
+- **Change**: PAY_AFTER "false" on test and live (wrangler.toml); site/index.html, hi/index.html, refund.html and terms.html back to main's pay-first words. The code, its tests (they set PAY_AFTER themselves) and migration 0043 stay: the tarot chat's tickets 104 and 105 are built on this branch.
+- **What customers see after merging**: nothing new; the bot books and takes ₹99 first exactly as before.
+- **Next step**: merge #123, then #124 and #125 in order; Deploy → test applies 0043 and 0044; the week-2 WhatsApp-goal ads need no code.
+
+## Ticket 103 (branch pay-after, from main a450cd2, CONTRACT v71, migration 0043_pay_after)
+- **Why**: Rohit, 7 Dec 2026. The first Reel A ad (4–6 Dec: ₹1,049, 43,507 reached, 578 link clicks at ₹1.81, 365 page loads) brought no bookings; Reel B never ran. "lets get the recommended changes done": ads that open WhatsApp, and she talks to Shantha before paying ₹99.
+- **Change**: src/payafter.ts (new); booking.ts books at once with PAY_AFTER "true"; outcomes.ts sends the ₹99 link after "Suggest a session" and "nothing to pay" after "Not right fit"; pay/apply.ts thanks for an after-call payment and makes an unpaid one the owner's item AFTER_UNPAID; alerts.ts alerts on a pay-after booking (target after:<intro>); daycancel.ts "nothing to refund"; paylink.ts /paid?for=after and the /p/ page; copy.ts six new keys and the PAY_AFTER wording overlay (payAfterCopy); site index (EN, HI), refund and terms pages say "pay after the call"; wrangler.toml PAY_AFTER "true" on test and live, "false" at the top level.
+- **Checks**: typecheck; payafter 7/7 (booking at once, flag off unchanged, the words, Session → link → paid → thanks, Not right fit → nothing to pay, unpaid link → AFTER_UNPAID and the next call paid first, missed → next call paid first); copy 16/16 and frontdoor (docs/COPY.md regenerated, afterConfirmed listed in 8g); outcomes, pay, paylink, alerts, daycancel, site, config, remind, push pass; gift 7/7 with a longer time limit (this machine is slow: the full suite ran past an hour here and was stopped, so the PR's check runs it).
+- **Needs a native Hindi read**: afterConfirmed, afterPayBody, afterPayLabel, afterNotFit, afterPaidThanks, pageDoneAfterBody (hi), the Hindi overlay (how_it_works, refund, answerTrust, rowIntroDesc, clarityPitch) and the Hindi site lines.
+- **Open questions**: none blocking. Assumed: the after-call link stays open 7 days; one gentle link only, no reminders (no fake urgency); someone who doesn't pay simply pays first next time.
+- **Next step**: merge; Actions → Deploy → test (applies 0043), book a Clarity Call from the test number and tap the outcomes in /app; then Deploy → live and Website → live; then the WhatsApp-goal ads in the Launch Kit ("Week 2").
 
 ## Ticket 102 (branch site-mobile-2, from main a67bc78, CONTRACT v70, no migration, website only)
 - **Why**: Rohit's phone (≈412 px, larger system text) showed "Book on WhatsApp" and "Book now" together: Cloudflare lets phones keep style.css for 4 hours (cache-control max-age=14400), so the new page met the old stylesheet. With large text the dock button covered "Karmic Clarity Call", and the header name ran into EN | हिं.

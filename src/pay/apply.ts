@@ -18,11 +18,12 @@ import { sendsOn } from "../switches";
 import { queueBookingAlert } from "../alerts";
 import type { PayStatus, PaymentProvider } from "./provider";
 import { requestRefund } from "./refund";
+import { thankAfterPaid } from "../payafter";
 
 type Payment = { id: number; purpose: string; target_id: number; state: string; amount_paise: number; created_at: string };
-type Intro = { id: number; state: string; slot_id: number | null; conversation_id: number };
+type Intro = { id: number; state: string; slot_id: number | null; conversation_id: number; pay_after?: number };
 type SlotRow = { start_utc: string; state: string; owner_id: number };
-export type Applied = "BOOKED" | "LATE_NO_SLOT" | "DUPLICATE_REFUNDED" | "MISMATCH" | "CLOSED" | "NOOP" | "UNKNOWN_LINK";
+export type Applied = "BOOKED" | "LATE_NO_SLOT" | "DUPLICATE_REFUNDED" | "MISMATCH" | "CLOSED" | "NOOP" | "UNKNOWN_LINK" | "AFTER_PAID";
 
 const OPEN = "('CREATING','PENDING','FAILED','UNKNOWN')"; // states a verified success may supersede
 const PAID_LIKE = "('PAID','REFUND_PENDING','REFUNDED','REFUND_FAILED')";
@@ -64,6 +65,11 @@ async function closeUnpaid(env: Env, pay: Payment): Promise<Applied> {
   if (!moved.meta.changes) return "NOOP";
   const table = tableFor(pay.purpose);
   await closePayStep(db, table, pay.target_id);
+  // Ticket 103: the ₹99 link sent after a pay-after call ended unpaid: the owner's item, never a "your time was released" message.
+  if (table === "intros" && (await db.prepare("SELECT 1 FROM intros WHERE id = ?1 AND pay_after = 1 AND state NOT IN ('HELD', 'EXPIRED')").bind(pay.target_id).first())) {
+    await raiseAttention(db, "AFTER_UNPAID", `intro:${pay.target_id}`);
+    return "CLOSED";
+  }
   if (table === "packages") {
     // A package holds no slot: the unpaid package just expires.
     await db.prepare("UPDATE packages SET state = 'EXPIRED', updated_at = ?2 WHERE id = ?1 AND state IN ('CREATING', 'PENDING')").bind(pay.target_id, nowIso()).run();
@@ -248,12 +254,17 @@ async function bookSlot(db: Env["DB"], slotId: number | null, ownerId: number, n
 async function bookIntro(env: Env, provider: PaymentProvider, pay: Payment, viaRazorpay: boolean): Promise<Applied> {
   const db = env.DB;
   const intro = await db
-    .prepare("SELECT id, state, slot_id, conversation_id FROM intros WHERE id = ?1")
+    .prepare("SELECT id, state, slot_id, conversation_id, pay_after FROM intros WHERE id = ?1")
     .bind(pay.target_id)
     .first<Intro>();
   if (!intro) {
     await raiseAttention(db, "PAID_NO_INTRO", `payment:${pay.id}`);
     return "NOOP";
+  }
+  // Ticket 103: the ₹99 for a call she has already had (talk first, pay after): a thank-you, nothing to book.
+  if (intro.pay_after && !["HELD", "EXPIRED"].includes(intro.state)) {
+    await thankAfterPaid(env, pay.id, intro.conversation_id);
+    return "AFTER_PAID";
   }
   if (!["HELD", "EXPIRED", "PAID"].includes(intro.state)) {
     await raiseAttention(db, "PAID_INTRO_NOT_BOOKABLE", `intro:${intro.id}`);
