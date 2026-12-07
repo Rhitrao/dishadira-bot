@@ -7,6 +7,12 @@ Updated: 2026-12-07 (Ticket 104: tarot readings with Shantha Rao, friend codes)
 - **Checks**: typecheck; readings 4/4, services 15/15 (two counts adjusted), offer 18/18, frontdoor's COPY.md 8g test already fails on pay-after (not this ticket).
 - **Next**: merge ticket 103 first, then this; Deploy → test applies 0044; send READING · FTEST from the test number and book a 15-minute reading.
 
+## Ticket 103, 7 Dec 20:09: kept off
+- **Rohit**: "they don't pay 99 after the call that has been the past experience"; asked how the call should work instead, he chose **"Pay first, as before"**.
+- **Change**: PAY_AFTER "false" on test and live (wrangler.toml); site/index.html, hi/index.html, refund.html and terms.html back to main's pay-first words. The code, its tests (they set PAY_AFTER themselves) and migration 0043 stay: the tarot chat's tickets 104 and 105 are built on this branch.
+- **What customers see after merging**: nothing new; the bot books and takes ₹99 first exactly as before.
+- **Next step**: merge #123, then #124 and #125 in order; Deploy → test applies 0043 and 0044; the week-2 WhatsApp-goal ads need no code.
+
 ## Ticket 103 (branch pay-after, from main a450cd2, CONTRACT v71, migration 0043_pay_after)
 - **Why**: Rohit, 7 Dec 2026. The first Reel A ad (4–6 Dec: ₹1,049, 43,507 reached, 578 link clicks at ₹1.81, 365 page loads) brought no bookings; Reel B never ran. "lets get the recommended changes done": ads that open WhatsApp, and she talks to Shantha before paying ₹99.
 - **Change**: src/payafter.ts (new); booking.ts books at once with PAY_AFTER "true"; outcomes.ts sends the ₹99 link after "Suggest a session" and "nothing to pay" after "Not right fit"; pay/apply.ts thanks for an after-call payment and makes an unpaid one the owner's item AFTER_UNPAID; alerts.ts alerts on a pay-after booking (target after:<intro>); daycancel.ts "nothing to refund"; paylink.ts /paid?for=after and the /p/ page; copy.ts six new keys and the PAY_AFTER wording overlay (payAfterCopy); site index (EN, HI), refund and terms pages say "pay after the call"; wrangler.toml PAY_AFTER "true" on test and live, "false" at the top level.
