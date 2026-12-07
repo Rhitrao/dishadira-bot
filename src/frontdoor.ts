@@ -6,7 +6,7 @@
 //   started within config.frontDoor.topicHours), so the team sees "Came for: Relationships & family".
 // With the flag "false" nothing here is reached: Book, the menu and every message are exactly as before, and an old topic button does nothing.
 import type { D1Database } from "@cloudflare/workers-types";
-import { catalogue, isOffered, newServicesOn, SESSION_KEY, type Service } from "./catalogue";
+import { catalogue, isOffered, isTarotService, newServicesOn, SESSION_KEY, type Service } from "./catalogue";
 import { config } from "./config";
 import { copyFor, langOf, rupees, type Copy, type Lang, type TopicKey } from "./copy";
 import type { Env } from "./env";
@@ -35,7 +35,7 @@ export const topicListOut = (cp: Copy): Out => ({
 export function directRows(env: Env, cp: Copy, lang: Lang, topic: TopicKey): ListRow[] {
   if (!newServicesOn(env)) return [];
   const fit = (t: string) => ([...t].length <= 24 ? t : [...t].slice(0, 23).join("").trimEnd() + "…");
-  const bookable = (s: Service) => (s.key === SESSION_KEY ? s.active && s.public : isOffered(env, s));
+  const bookable = (s: Service) => (s.key === SESSION_KEY ? s.active && s.public : isOffered(env, s) && !isTarotService(s)); // ticket 104: no tarot here
   const rows: ListRow[] = [];
   for (const p of config.frontDoor.pathways[topic] as readonly string[]) {
     for (const s of catalogue().filter((x) => x.pathway === p && bookable(x))) {

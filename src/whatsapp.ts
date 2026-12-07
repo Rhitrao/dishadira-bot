@@ -21,6 +21,8 @@ import { cardReply, isCardChoice, isCardWord, THEME_IDS } from "./cardtest";
 import { isTarotWord, tarotCodeIn, tarotCodeOut, tarotGameOn, tarotOut } from "./tarot/bot";
 import { channelChoice, isTodayWord, todayOut } from "./tarot/channelbot";
 import { channelOn } from "./tarot/channelpost";
+import { isReadingWord, readingsOut } from "./tarot/readings";
+import { tarotReadings } from "./catalogue";
 import { dailyChoice, dailyOffer, dailyOn, isDailyWord, isStopDaily } from "./tarot/daily";
 import { ACTION_TOPICS, isOutOfScope, isSexualHealth, isVideoQuestion, matchTopic, sentRecently, topicOut, topicText, type Topic } from "./router";
 import { intentChoice, intentText, isIntentStep, raiseOutOfScope } from "./intent";
@@ -596,6 +598,11 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
       else await routeTopic("video");
       return;
     }
+    // Ticket 104: READING lists the tarot readings with Shantha Rao (catalogue services, booked by src/offer.ts).
+    if (isReadingWord(said) && tarotReadings(env).length) {
+      await reply(await readingsOut(env, conv!.id, langOf(conv!.locale)), "readings");
+      return;
+    }
     // Ticket 96: DAILY (Disha Dira Daily's offer, price and terms first) and STOP DAILY.
     if (tarotGameOn(env) && dailyOn(env) && (isDailyWord(said) || isStopDaily(said))) {
       const lang = langOf(conv!.locale);
@@ -747,6 +754,11 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
         const firstGift = asked ? giftCodeIn(asked.text) : null;
         if (firstGift) {
           await giftCode(firstGift, locale, (out, step) => sendMessage(env, conv!.id, out, `${key}:${step}`), key);
+          return;
+        }
+        // Ticket 104: READING as the first message (a friend's link): the readings, in the language just chosen.
+        if (asked && isReadingWord(asked.text) && tarotReadings(env).length) {
+          await sendMessage(env, conv!.id, await readingsOut(env, conv!.id, langOf(locale)), `${key}:readings`);
           return;
         }
         // Ticket 95: "Today's card" as the first message (the ads' prefilled text): the card of the day, in the language just chosen.

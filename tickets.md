@@ -1115,3 +1115,10 @@ Rohit, 7 Dec 2026: the first Reel A ad (₹1,049, 43,507 women reached, 578 link
 6. Words: with PAY_AFTER on, how it works, the refund answer, the trust answer, the call's row and the Clarity pitch say "pay after the call" (src/copy.ts afterOver).
 7. **Kept off** (Rohit, 7 Dec 2026, 20:09: "they don't pay 99 after the call, that has been the past experience"; he chose "Pay first, as before"): PAY_AFTER is "false" on test and live, so the bot books and pays exactly as before; the website, refund and terms pages keep their pay-first words. The code and migration 0043 stay (tickets 104 and 105 are built on them), switched off.
 
+
+### Ticket 104: tarot readings with Shantha Rao, and friend codes
+Rohit, 7 Dec 2026, 18:30: "Lets go ahead … I want to launch in a few days … Assume the best" (the plan doc "Disha Dira launch and growth plan"). Branch tarot-readings, on top of ticket 103 (pay-after), CONTRACT v72, migration 0044_tarot_readings.
+1. **Two readings** as catalogue services, on and offered: *Tarot reading, 15 min* ₹299 (cap 6 a day) and *Tarot reading, 30 min* ₹599 (cap 4 a day), pathway UNDERSTAND, a phone call, paid first, with one question after payment ("What would you like the cards to look at?"). The owner can change or turn them off in Settings → Services. They are never in the coaching lists (Book, the front door, after-call suggestions).
+2. **READING** (reading, tarot reading, special reading, रीडिंग …), also as a first message and with a code ("READING · FLATA"): the list of readings, with "For reflection, not prediction" and the 18+ line.
+3. **Friend codes**: F + 2 to 11 letters or digits (FLATA). With one as where she came from, her first paid tarot reading is ₹100 off (₹199 / ₹499); the payment check accepts exactly that amount. /app/channel shows each code's people and paid readings, with "a free 15-minute reading for every 2 paid" (given by hand).
+- Tests: test/readings.test.ts; services.test.ts counts the seeded two apart from the readings.
