@@ -1121,3 +1121,9 @@ Rohit, 7 Dec 2026, 18:30: "Lets go ahead … I want to launch in a few days … 
 2. **READING** (reading, tarot reading, special reading, रीडिंग …), also as a first message and with a code ("READING · FLATA"): the list of readings, with "For reflection, not prediction" and the 18+ line.
 3. **Friend codes**: F + 2 to 11 letters or digits (FLATA). With one as where she came from, her first paid tarot reading is ₹100 off (₹199 / ₹499); the payment check accepts exactly that amount. /app/channel shows each code's people and paid readings, with "a free 15-minute reading for every 2 paid" (given by hand).
 - Tests: test/readings.test.ts; services.test.ts counts the seeded two apart from the readings.
+
+### Ticket 105: the tarot game's code, the reading button and pay-after words
+Rohit, 7 Dec 2026, 18:30 (launch in days); the website chat's handover (7 Dec): give the game's links a code and say "after the call" while PAY_AFTER is on. Branch tarot-game-code, on top of ticket 104, CONTRACT v73, no migration.
+1. "Book a first call on WhatsApp" sends **Book a call · TG**; a new **Book a tarot reading** button sends **READING · TG** (ticket 104's list). TG is not in the handover's list of codes in use.
+2. With PAY_AFTER "true" the page gets data-after="1": "You pay ₹99 only after the call, and nothing at all if a session isn't the right fit", and under the buttons "Nothing to pay before the first call. A tarot reading by phone is ₹299 for 15 minutes or ₹599 for 30, paid when you book." Otherwise the words are as before.
+- Tests: test/tarotcoach.test.ts.
