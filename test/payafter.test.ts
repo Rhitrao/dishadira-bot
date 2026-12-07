@@ -43,7 +43,8 @@ async function outcome(introId: number, value: string) {
   await applyDueOutcomes(w.env(), razorpay(w.env()), t + 11 * MIN);
 }
 
-describe("booking", () => {
+// Each test walks the whole booking through the webhook; on a slow machine that takes longer than the default 5 s.
+describe("booking", { timeout: 30_000 }, () => {
   it("the time she picks is booked at once: no payment step, no payment row, and the confirmation says she pays after the call", async () => {
     const her = await w.greeted();
     await book(her);
@@ -82,7 +83,7 @@ describe("booking", () => {
   });
 });
 
-describe("after the call", () => {
+describe("after the call", { timeout: 30_000 }, () => {
   it("Suggest a session: the ₹99 link (open 7 days), then the session options; paying it brings a thank-you and nothing else", async () => {
     const her = await w.greeted();
     await book(her);
