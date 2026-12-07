@@ -309,7 +309,7 @@ Before you run **Deploy → live** (in this order):
 1. Merge the PRs in order into main, then **Actions → Deploy → test**. Migrations 0040–0042 are applied by the deploy.
 2. **Workers Paid** ($5 a month) before deploying to live: the Worker is 2,890 KiB gzipped of the Free plan's 3,072.
 3. **Make the Channel** on the business number's WhatsApp (Updates → + → New channel): name "Disha Dira", the logo, a description that says "A daily tarot card for reflection, not prediction". Copy its invite link.
-4. Cloudflare → the Worker → Settings → Variables: `CHANNEL_URL` = that link (test and live). Secret `TAROT_CHANNEL_POSTERS` = the number(s) that post, with country code.
+4. Cloudflare → the Worker → Settings → Variables and Secrets: add `CHANNEL_URL` = that link **as a Secret** (Encrypt), on test and live, so the next deploy does not remove it (a plain dashboard variable is replaced by wrangler.toml on every deploy). Secret `TAROT_CHANNEL_POSTERS` = the number(s) that post, with country code.
 5. Each morning the poster sends any word to the bot once (that keeps the 24-hour window open) and gets the post at 6:25 with a Posted button; or opens /app/channel on the console. Post the picture with the words as its caption.
 6. Live: set `TAROT_CHANNEL = "true"` in wrangler.toml [env.live.vars] (a PR) when the Channel exists; `TAROT_DAILY = "true"` once Razorpay Subscriptions work on live (the ₹111 plan already uses them).
 7. Meta → WhatsApp Manager → Message templates: submit `daily_card` and `daily_card_hi` (docs/TEMPLATES.md §15). Tell Claude when approved.

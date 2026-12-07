@@ -1126,4 +1126,5 @@ Rohit, 7 Dec 2026, 18:30: "Lets go ahead … I want to launch in a few days … 
 Rohit, 7 Dec 2026, 18:30 (launch in days); the website chat's handover (7 Dec): give the game's links a code and say "after the call" while PAY_AFTER is on. Branch tarot-game-code, on top of ticket 104, CONTRACT v73, no migration.
 1. "Book a first call on WhatsApp" sends **Book a call · TG**; a new **Book a tarot reading** button sends **READING · TG** (ticket 104's list). TG is not in the handover's list of codes in use.
 2. With PAY_AFTER "true" the page gets data-after="1": "You pay ₹99 only after the call, and nothing at all if a session isn't the right fit", and under the buttons "Nothing to pay before the first call. A tarot reading by phone is ₹299 for 15 minutes or ₹599 for 30, paid when you book." Otherwise the words are as before.
+3. **Live**: TAROT_CHANNEL "true" for the launch; CHANNEL_URL is added as a Secret so deploys keep it (GO-LIVE §22).
 - Tests: test/tarotcoach.test.ts.
