@@ -390,6 +390,7 @@ const sections: { title: string; intro?: string; entries: Entry[]; karmic?: bool
       ["payBody", "Pay message for the call"],
       ["stillHeld", "The same time tapped again while it is still held"],
       ["confirmed", "Call confirmed (inside the 24-hour window; outside it the approved call_booked template, unchanged)"],
+      ["afterConfirmed", "Ticket 103: the same, for a call booked to pay after it (PAY_AFTER on)"],
       ["reminderCall", "Day-before reminder (inside the window; outside it the approved reminder template, unchanged)"],
       ["myCallWord", "My bookings: a booked call"],
       ["callRequest", "\"Call me\", \"number please\""],
