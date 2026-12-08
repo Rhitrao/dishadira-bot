@@ -57,7 +57,7 @@ describe("today's message in each theme", () => {
 describe("free readings and passes", () => {
   it("gives one free reading in each theme, then asks for a pass; the daily card stays free", async () => {
     const { id, cookie } = await personIn();
-    expect(await read(cookie, "love", "love_heart")).toBe(200);
+    expect(await read(cookie, "love", "love_bond")).toBe(200);
     expect(await read(cookie, "work", "sao")).toBe(200); // the same day: career has its own free reading
     expect(await read(cookie, "love", "ppf")).toBe(402);
     expect((await state(cookie)).access).toEqual({ love: "locked", work: "locked", self: "free" });
@@ -65,7 +65,7 @@ describe("free readings and passes", () => {
     // A pass opens every theme until it ends.
     const now = Date.now();
     await w.db.prepare("INSERT INTO tarot_passes (conversation_id, plan, starts_at, ends_at, source, created_at) VALUES (?1, 'p33', ?2, ?3, 'gift', ?2)").bind(id, new Date(now - 1000).toISOString(), new Date(now + 86_400_000).toISOString()).run();
-    expect(await read(cookie, "love", "love_months")).toBe(200);
+    expect(await read(cookie, "love", "love_open")).toBe(200);
     expect(await themeAccess(w.db, id, false, now + 2 * 86_400_000)).toEqual({ love: "locked", work: "locked", self: "free" });
   });
   it("keeps the free-reading record when the history is deleted", async () => {
@@ -142,11 +142,13 @@ describe("details and love readings", () => {
     expect((await w.db.prepare("SELECT email FROM tarot_profiles WHERE conversation_id = ?1").bind(id).first<{ email: string }>())!.email).toBe("asha@example.com");
     expect((await post("/tarot/api/profile", { ...base, email: "" }, cookie)).status).toBe(200);
   });
-  it("offer the partner's-heart and three-month readings, framed as possibilities and energies", () => {
-    expect(THEMES.love.spreads.slice(0, 2)).toEqual(["love_heart", "love_months"]);
-    expect(SPREADS.love_heart.positions.map((p) => p.name)).toEqual(["Their feelings", "Their intention", "Their message", "Your heart"]);
-    expect(SPREADS.love_heart.positions[0].frame).toMatch(/not a certainty/);
-    for (const p of SPREADS.love_months.positions.slice(1, 4)) expect(p.frame).toMatch(/energy/);
+  it("no longer offer the partner's-heart and three-month readings (ticket 107), but keep them so old readings still open", async () => {
+    expect(THEMES.love.spreads).not.toContain("love_heart");
+    expect(THEMES.love.spreads).not.toContain("love_months");
+    expect(SPREADS.love_heart.positions).toHaveLength(4);
+    const { cookie } = await personIn();
+    expect(await read(cookie, "love", "love_heart")).toBe(400);
+    expect(await read(cookie, "love", "love_months")).toBe(400);
     for (const q of Object.values(THEMES).flatMap((t) => t.questions)) expect(q, q).not.toMatch(/\bwill (he|she|they)\b|come back|marry|cheat/i);
   });
 });

@@ -1129,3 +1129,13 @@ Rohit, 7 Dec 2026, 18:30 (launch in days); the website chat's handover (7 Dec): 
 2. With PAY_AFTER "true" the page gets data-after="1": "You pay for the first call only after it, and nothing at all if a session isn't the right fit", and under the buttons "Nothing to pay before the first call. For a tarot reading, the time and the price are shown on WhatsApp before you pay." (No call or reading price in the game, as ticket 73 says.) Otherwise the words are as before.
 3. **Live**: TAROT_CHANNEL "true" for the launch; CHANNEL_URL is added as a Secret so deploys keep it (GO-LIVE §22).
 - Tests: test/tarotcoach.test.ts.
+
+### Ticket 107: the tarot game, honest and lighter (from the 8 Dec council review)
+Rohit, 8 Dec 2026, 20:11: "Critique the tarot app build from multiple angles /llm-council and arrive at constructive meaningful well researched feedback and then let's execute that". A walk-through as a new user, five advisors, five reviews. Branch tarot-honest, from main 25875de, CONTRACT v75, no migration.
+1. **No predictions** (CONTRACT content rules): love_heart and love_months leave THEMES.love.spreads (SPREADS keeps them, so old readings open; new ones get 400). ppf → "Past, present, next step" (Next step: what you can do from here); sao Outcome → "What it opens"; work_path "Where it leads" → "What it builds"; celtic "Near future" → "What to meet next", "Where it leads" → "The lesson"; love_bond "Them" no longer says what they feel. Love and work ready questions ask about her own side. Card lines reworded: Wheel of Fortune (both ways), The Star (reversed, work), Eight of Wands keyword, Ace of Swords (self), Ten of Swords (meaning, self), Five of Pentacles (meaning, reversed, keyword).
+2. **Choosing cards**: the 22 face-down cards sit in three rows of 8, 7, 7 (about 43 px apart, 50 px wide), same order as the cut deck; "Turn it over" for one card.
+3. **No repeats**: once the explanation loads, a single card's meaning and question and any "In short" line it already says are hidden.
+4. **Home and first minute**: the streak chip waits until 1 day; Shantha Rao's card right after Today's card (once); "Your numbers and signs", all folded; the first form says "Your name" (birth name works best) and why the birth date is asked; the login screen links "See today's card first" to /tarot/today when today's post exists.
+- Tests: test/tarothonest.test.ts (no prediction phrases in 78 cards, offered spreads and questions; the first-minute changes); test/tarothome.test.ts (hidden spreads return 400).
+- Not in this ticket (council, for later with Amma): her own voice for the cards, Hindi first, "your week in cards" on day 7, iOS.
+

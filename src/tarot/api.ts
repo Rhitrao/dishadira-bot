@@ -67,7 +67,8 @@ tarot.get("/", async (c) => {
   c.header("Cache-Control", "no-store");
   const ref = channelRef(c.req.query("ref")); // ticket 95: a visit from a channel post or /tarot/today, counted (no one's number)
   if (ref) await countChannel(c.env.DB, "link", ref);
-  return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin, Object.hasOwn(WEB_FILES, "welcome.mp3"), c.env.PAY_AFTER === "true"));
+  const today = channelOn(c.env) && !!(await todayPage(c.env)); // ticket 107: "See today's card first" before logging in
+  return c.html(pageHtml(waDigits(), !!c.env.TAROT_TESTER_PIN, new URL(c.req.url).origin, Object.hasOwn(WEB_FILES, "welcome.mp3"), c.env.PAY_AFTER === "true", today));
 });
 
 // Ticket 94: today's channel post as a public page (no login), while TAROT_CHANNEL is "true".
