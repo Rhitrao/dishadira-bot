@@ -1130,6 +1130,13 @@ Rohit, 7 Dec 2026, 18:30 (launch in days); the website chat's handover (7 Dec): 
 3. **Live**: TAROT_CHANNEL "true" for the launch; CHANNEL_URL is added as a Secret so deploys keep it (GO-LIVE §22).
 - Tests: test/tarotcoach.test.ts.
 
+### Ticket 106: two wording fixes in the tarot reading flow
+Rohit, 8 Dec 2026, 13:51: "lets work on the pending things for the launch" (the two fixes offered on 7 Dec after his test chat showed "Pay ₹199"). Branch reading-words, from main 25875de, CONTRACT v74, no migration.
+1. **Pay message**: when a friend code took money off (ticket 104), the pay message starts with friendOffLine: "Your friend's code takes ₹100 off: ₹299 becomes ₹199." (Hindi too). Without a discount, nothing changes.
+2. **Times message**: serviceTimesFor gets the service's name without a trailing ", 15 min" / ", 15 मिनट" (booking.ts withoutLength), since the message already says "It is 15 minutes". Names without a length are unchanged.
+3. Housekeeping: ticket 105 committed a stray `node_modules` symlink (the .gitignore line "node_modules/" doesn't match a link); it is removed and .gitignore says "node_modules".
+- Tests: test/readings.test.ts (the times message; the pay message with and without the code); docs/COPY.md regenerated.
+
 ### Ticket 107: the tarot game, honest and lighter (from the 8 Dec council review)
 Rohit, 8 Dec 2026, 20:11: "Critique the tarot app build from multiple angles /llm-council and arrive at constructive meaningful well researched feedback and then let's execute that". A walk-through as a new user, five advisors, five reviews. Branch tarot-honest, from main 25875de, CONTRACT v75, no migration.
 1. **No predictions** (CONTRACT content rules): love_heart and love_months leave THEMES.love.spreads (SPREADS keeps them, so old readings open; new ones get 400). ppf → "Past, present, next step" (Next step: what you can do from here); sao Outcome → "What it opens"; work_path "Where it leads" → "What it builds"; celtic "Near future" → "What to meet next", "Where it leads" → "The lesson"; love_bond "Them" no longer says what they feel. Love and work ready questions ask about her own side. Card lines reworded: Wheel of Fortune (both ways), The Star (reversed, work), Eight of Wands keyword, Ace of Swords (self), Ten of Swords (meaning, self), Five of Pentacles (meaning, reversed, keyword).

@@ -1,10 +1,11 @@
-// Ticket 104: tarot readings with Shantha Rao (two catalogue services seeded by 0044), the word READING, and friend codes (₹100 off the
+// Tickets 104 and 106: tarot readings with Shantha Rao (two catalogue services seeded by 0044), the word READING, and friend codes (₹100 off the
 // first reading, counted for the owner). Synthetic data only.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import app from "../src/index";
 import { loadPrices } from "../src/business";
 import { friendCounts, friendDiscount, isFriendCode, isReadingWord } from "../src/tarot/readings";
 import { serviceOf } from "../src/catalogue";
+import { withoutLength } from "../src/booking";
 import { newDb } from "./db";
 import { paidEvent, rzpHeaders } from "./razorpay";
 import { Wa, type Json } from "./wa";
@@ -36,6 +37,18 @@ async function book(from: string): Promise<number> {
 }
 
 describe("the readings", () => {
+  it("the times message names the reading once, without its length twice (ticket 106)", async () => {
+    const from = await w.greeted("en");
+    await w.ageOk(from);
+    await w.tapRow(from, "cat_tarot_quick");
+    await w.tapRow(from, `sday_${await sid()}_2026-10-06`);
+    const body = bodyOf(w.last());
+    expect(body).toContain("for your Tarot reading. It is 15 minutes");
+    expect(body).not.toContain("15 min.");
+    expect(withoutLength("टैरो रीडिंग, 15 मिनट")).toBe("टैरो रीडिंग");
+    expect(withoutLength("Karmic Clarity Call")).toBe("Karmic Clarity Call");
+  });
+
   it("knows the words and the friend codes", () => {
     for (const t of ["READING", "tarot reading", "Special reading", "रीडिंग"]) expect(isReadingWord(t)).toBe(true);
     for (const t of ["I like reading books", "tarot", "card"]) expect(isReadingWord(t)).toBe(false);
@@ -66,6 +79,8 @@ describe("the readings", () => {
     await w.ageOk(from);
     expect(await book(from)).toBe(19_900);
     expect(w.last().interactive.action.parameters.display_text).toBe("Pay ₹199");
+    // Ticket 106: the pay message says why it is ₹199.
+    expect(bodyOf(w.last()).startsWith("Your friend's code takes ₹100 off: ₹299 becomes ₹199.\n\n")).toBe(true);
     const link = (await w.db.prepare("SELECT provider_link_id AS l FROM payments ORDER BY id DESC LIMIT 1").first<{ l: string }>())!.l;
     expect((await pay(link, 19_900)).status).toBe(200);
     expect(await w.db.prepare("SELECT state FROM sessions ORDER BY id DESC LIMIT 1").first()).toEqual({ state: "CONFIRMED" });
@@ -79,6 +94,7 @@ describe("the readings", () => {
     const from = await w.greeted("en");
     await w.ageOk(from);
     expect(await book(from)).toBe(29_900);
+    expect(bodyOf(w.last())).not.toContain("friend's code"); // ticket 106: no line without a discount
     const conv = (await w.conv(from)).id as number;
     expect(await friendDiscount(w.db, conv, serviceOf("single_session"), "FLATA")).toBe(0);
   });

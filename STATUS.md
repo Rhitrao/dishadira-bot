@@ -6,8 +6,16 @@ Updated: 2026-12-08 (Ticket 107: the tarot game, honest and lighter)
 - **Change**: src/tarot/reading.ts (spreads offered, positions, questions), src/tarot/deck.ts (eleven lines), src/tarot/page.ts (three-row fan, "Turn it over", repeats hidden after the explanation loads, home order, folded signs, no zero streak, gentler form, "See today's card first"), src/tarot/api.ts (data-today when /tarot/today has a card).
 - **Checks**: typecheck; all 14 tarot test files (127 tests) plus readings and channel tests; walked through locally as a new user at 390 and 360 px wide: every card tappable, rows inside the screen.
 - **Needs Amma's read**: the new ready questions (love: "What do I need to understand about how I show up in this relationship?", "What am I hoping for from this bond, and have I said it?", "What would help me feel more at peace in this relationship?", "What pattern from my family am I repeating in love?", "What would help me speak honestly with someone I love?"; work: "What energy can I bring to my work right now?", "How can I show my work more clearly to the people around me?") and the eleven reworded card lines (tickets.md, Ticket 107).
-- **Merge order**: after #126 (ticket 106); CONTRACT, STATUS and tickets.md will need the usual keep-both merge.
+- **Merged with main** after #126 (ticket 106): CONTRACT, STATUS and tickets.md keep both entries.
 - **Next**: merge, Actions → Deploy → live (no migration). The store test builds load the live page, so testers see it at once; best before the 12 Dec Channel launch.
+
+## Ticket 106 (branch reading-words, from main 25875de, CONTRACT v74, no migration)
+- **Why**: Rohit, 8 Dec, 13:51, "lets work on the pending things for the launch"; his test chat showed "Pay ₹199" with no reason, and "Tarot reading, 15 min … It is 15 minutes" in the times message.
+- **Change**: src/copy.ts friendOffLine (EN, HI); src/session.ts puts it above the pay message when a friend code took money off; src/booking.ts withoutLength for the times message; docs/COPY.md and test/copydoc.ts; .gitignore and the stray node_modules link from ticket 105.
+- **Checks**: typecheck; readings 5/5, copy and offer 34/34.
+- **Needs a native Hindi read**: friendOffLine (hi): "आपके दोस्त के कोड से ₹100 की छूट: ₹299 की जगह ₹199।"
+- **Live already (8 Dec, 6:53 am, main 25875de)**: the front door, READING and friend codes; the Instagram reel W5 ("Hi · W5") needs no code: any "· code" is read, and an ad click without one is counted under "from ads".
+- **Next**: merge; Actions → Deploy → live (no migration); send "READING · FTEST" from a spare phone and check the pay message says why it is ₹199.
 
 ## Ticket 105 (branch tarot-game-code, on top of ticket 104, CONTRACT v73, no migration)
 - src/tarot/page.ts (TG codes, "Book a tarot reading", AFTER words), src/tarot/api.ts (passes PAY_AFTER).
