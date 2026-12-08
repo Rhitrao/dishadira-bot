@@ -189,7 +189,9 @@ export async function startSession(env: Env, provider: PaymentProvider, conv: Co
     } else if (other) {
       const label = cp.servicePayLabel(rupees(amount));
       const name = langOf(conv.locale) === "hi" ? other.nameHi : other.nameEn;
-      await sendStep(env, conv.id, "pay", { type: "cta", body: cp.servicePayBody(name, label, p.day, p.time, untilLabel(hold.holdUntil, conv.locale), url), label, url }, `${msgId}:pay`, { until: hold.holdUntil });
+      const body = cp.servicePayBody(name, label, p.day, p.time, untilLabel(hold.holdUntil, conv.locale), url);
+      const offLine = off > 0 ? cp.friendOffLine(rupees(off), rupees(amount + off), rupees(amount)) + "\n\n" : ""; // ticket 106: say why it is ₹199
+      await sendStep(env, conv.id, "pay", { type: "cta", body: offLine + body, label, url }, `${msgId}:pay`, { until: hold.holdUntil });
     } else await sendStep(env, conv.id, "pay", { type: "cta", body: cp.sessionPayBody(p.day, p.time, untilLabel(hold.holdUntil, conv.locale), url), label: cp.sessionPayLabel, url }, `${msgId}:pay`, { until: hold.holdUntil });
   } catch {
     await db.prepare("UPDATE payments SET state = 'FAILED', updated_at = ?2 WHERE id = ?1 AND state = 'CREATING'").bind(payId, nowIso()).run();

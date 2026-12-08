@@ -22,6 +22,9 @@ import { raiseAttention, sendMessage, type ListSection, type Out } from "./send"
 import { clearStep, sendStep, type StepName } from "./steps";
 import { availableSlots, dayLabelFor, formatIstLang, holdSlot, iso, istDay, istMinutes, nextWorkingDays, PRACTITIONER_SQL, spreadTimes, type Slot, type SlotKind } from "./slots";
 
+// Ticket 106: "Tarot reading, 15 min" -> "Tarot reading" where the message says the length itself ("It is 15 minutes").
+export const withoutLength = (name: string): string => name.replace(/,\s*\d+\s*(?:min|मिनट)\s*$/u, "");
+
 export const SERVICES = config.services as readonly string[];
 export const WHO: readonly ForWhom[] = ["SELF", "FAMILY", "PET"];
 const nowIso = () => iso(Date.now());
@@ -89,7 +92,7 @@ export async function sendTimes(env: Env, conv: Conv, kind: SlotKind, ymd: strin
   ].filter((x) => x.rows.length > 0);
   sections[sections.length - 1].rows.push({ id: moreId, title: cp.anotherDay });
   const day = formatIstLang(picked[0].startUtc, lang).day;
-  const body = other ? cp.serviceTimesFor(lang === "hi" ? other.nameHi : other.nameEn, other.minutes, day) : kind === "CALL" ? cp.timesFor(day) : cp.sessionTimesFor(day);
+  const body = other ? cp.serviceTimesFor(withoutLength(lang === "hi" ? other.nameHi : other.nameEn), other.minutes, day) : kind === "CALL" ? cp.timesFor(day) : cp.sessionTimesFor(day);
   await sendStep(env, conv.id, "time", { type: "list", body, button: cp.listButtonTimes, sections }, `${key}:times`);
   return true;
 }
