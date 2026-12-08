@@ -366,6 +366,7 @@ export type Copy = {
   noServiceSlots: string;
   servicePayLabel: (price: string) => string; // max 20 chars
   servicePayBody: (name: string, label: string, day: string, time: string, until: string, link: string) => string;
+  friendOffLine: (off: string, full: string, pay: string) => string; // ticket 106: above the pay message when a friend code took money off
   serviceConfirmed: (name: string, day: string, time: string, remind?: boolean) => string;
   reminderService: (name: string, day: string, time: string) => string;
   intakeAsk: (question: string) => string;
@@ -777,6 +778,7 @@ const en: Copy = {
   rowService: (minutes) => `${minutes}-min voice call`,
   noServiceSlots: "There are no free times for this in the next few days. Tap \"Talk to a person\", or check back tomorrow.",
   servicePayLabel: (price) => `Pay ${price}`,
+  friendOffLine: (off, full, pay) => `Your friend's code takes ${off} off: ${full} becomes ${pay}.`,
   servicePayBody: (name, label, day, time, until, link) =>
     `${day} at ${time} is held for your ${name} until ${until} (India time).\n\n` +
     `Tap "${label}" below to open Razorpay's secure payment page. Pay by any UPI app, card or net banking. Please don't pay twice.\n\n` +
@@ -1131,6 +1133,7 @@ const hi: Copy = {
   rowService: (minutes) => `${minutes} मिनट की वॉइस कॉल`,
   noServiceSlots: "अगले कुछ दिनों में इसका कोई खाली समय नहीं है। \"किसी से बात करें\" दबाएँ, या कल फिर देखें।",
   servicePayLabel: (price) => (`${price} भुगतान करें`.length <= 20 ? `${price} भुगतान करें` : `भुगतान: ${price}`),
+  friendOffLine: (off, full, pay) => `आपके दोस्त के कोड से ${off} की छूट: ${full} की जगह ${pay}।`,
   servicePayBody: (name, label, day, time, until, link) =>
     `${day}, ${time} का समय आपकी ${name} के लिए ${until} बजे तक (भारतीय समय) रोका गया है।\n\n` +
     `नीचे "${label}" बटन दबाएँ, Razorpay का सुरक्षित भुगतान पेज खुलेगा। किसी भी UPI ऐप, कार्ड या नेट बैंकिंग से भुगतान करें। कृपया दो बार भुगतान न करें।\n\n` +

@@ -1129,3 +1129,11 @@ Rohit, 7 Dec 2026, 18:30 (launch in days); the website chat's handover (7 Dec): 
 2. With PAY_AFTER "true" the page gets data-after="1": "You pay for the first call only after it, and nothing at all if a session isn't the right fit", and under the buttons "Nothing to pay before the first call. For a tarot reading, the time and the price are shown on WhatsApp before you pay." (No call or reading price in the game, as ticket 73 says.) Otherwise the words are as before.
 3. **Live**: TAROT_CHANNEL "true" for the launch; CHANNEL_URL is added as a Secret so deploys keep it (GO-LIVE §22).
 - Tests: test/tarotcoach.test.ts.
+
+### Ticket 106: two wording fixes in the tarot reading flow
+Rohit, 8 Dec 2026, 13:51: "lets work on the pending things for the launch" (the two fixes offered on 7 Dec after his test chat showed "Pay ₹199"). Branch reading-words, from main 25875de, CONTRACT v74, no migration.
+1. **Pay message**: when a friend code took money off (ticket 104), the pay message starts with friendOffLine: "Your friend's code takes ₹100 off: ₹299 becomes ₹199." (Hindi too). Without a discount, nothing changes.
+2. **Times message**: serviceTimesFor gets the service's name without a trailing ", 15 min" / ", 15 मिनट" (booking.ts withoutLength), since the message already says "It is 15 minutes". Names without a length are unchanged.
+3. Housekeeping: ticket 105 committed a stray `node_modules` symlink (the .gitignore line "node_modules/" doesn't match a link); it is removed and .gitignore says "node_modules".
+- Tests: test/readings.test.ts (the times message; the pay message with and without the code); docs/COPY.md regenerated.
+

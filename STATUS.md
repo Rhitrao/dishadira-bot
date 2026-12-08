@@ -1,5 +1,13 @@
 # STATUS
-Updated: 2026-12-07 (Ticket 105: the tarot game's code and pay-after words)
+Updated: 2026-12-08 (Ticket 106: two wording fixes in the tarot reading flow)
+
+## Ticket 106 (branch reading-words, from main 25875de, CONTRACT v74, no migration)
+- **Why**: Rohit, 8 Dec, 13:51, "lets work on the pending things for the launch"; his test chat showed "Pay ₹199" with no reason, and "Tarot reading, 15 min … It is 15 minutes" in the times message.
+- **Change**: src/copy.ts friendOffLine (EN, HI); src/session.ts puts it above the pay message when a friend code took money off; src/booking.ts withoutLength for the times message; docs/COPY.md and test/copydoc.ts; .gitignore and the stray node_modules link from ticket 105.
+- **Checks**: typecheck; readings 5/5, copy and offer 34/34.
+- **Needs a native Hindi read**: friendOffLine (hi): "आपके दोस्त के कोड से ₹100 की छूट: ₹299 की जगह ₹199।"
+- **Live already (8 Dec, 6:53 am, main 25875de)**: the front door, READING and friend codes; the Instagram reel W5 ("Hi · W5") needs no code: any "· code" is read, and an ad click without one is counted under "from ads".
+- **Next**: merge; Actions → Deploy → live (no migration); send "READING · FTEST" from a spare phone and check the pay message says why it is ₹199.
 
 ## Ticket 105 (branch tarot-game-code, on top of ticket 104, CONTRACT v73, no migration)
 - src/tarot/page.ts (TG codes, "Book a tarot reading", AFTER words), src/tarot/api.ts (passes PAY_AFTER).
