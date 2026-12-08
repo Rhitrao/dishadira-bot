@@ -1,5 +1,13 @@
 # STATUS
-Updated: 2026-12-08 (Ticket 106: two wording fixes in the tarot reading flow)
+Updated: 2026-12-08 (Ticket 107: the tarot game, honest and lighter)
+
+## Ticket 107 (branch tarot-honest, from main 25875de, CONTRACT v75, no migration)
+- **Why**: the council review of 8 Dec (walk-through as a new user, five advisors, five reviews): prediction-style spreads and questions under a "Not advice or prediction" footer; a login wall and a long form before any card; a 22-card fan with slivers to tap; repeated lines; Shantha Rao at the bottom.
+- **Change**: src/tarot/reading.ts (spreads offered, positions, questions), src/tarot/deck.ts (eleven lines), src/tarot/page.ts (three-row fan, "Turn it over", repeats hidden after the explanation loads, home order, folded signs, no zero streak, gentler form, "See today's card first"), src/tarot/api.ts (data-today when /tarot/today has a card).
+- **Checks**: typecheck; all 14 tarot test files (127 tests) plus readings and channel tests; walked through locally as a new user at 390 and 360 px wide: every card tappable, rows inside the screen.
+- **Needs Amma's read**: the new ready questions (love: "What do I need to understand about how I show up in this relationship?", "What am I hoping for from this bond, and have I said it?", "What would help me feel more at peace in this relationship?", "What pattern from my family am I repeating in love?", "What would help me speak honestly with someone I love?"; work: "What energy can I bring to my work right now?", "How can I show my work more clearly to the people around me?") and the eleven reworded card lines (tickets.md, Ticket 107).
+- **Merged with main** after #126 (ticket 106): CONTRACT, STATUS and tickets.md keep both entries.
+- **Next**: merge, Actions → Deploy → live (no migration). The store test builds load the live page, so testers see it at once; best before the 12 Dec Channel launch.
 
 ## Ticket 106 (branch reading-words, from main 25875de, CONTRACT v74, no migration)
 - **Why**: Rohit, 8 Dec, 13:51, "lets work on the pending things for the launch"; his test chat showed "Pay ₹199" with no reason, and "Tarot reading, 15 min … It is 15 minutes" in the times message.

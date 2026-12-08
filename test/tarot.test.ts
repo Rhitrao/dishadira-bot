@@ -210,7 +210,7 @@ describe("the routes", () => {
     expect((await post("/tarot/api/start", ask, cookie)).status).toBe(200);
     const pick = await post("/tarot/api/pick", { kind: "spread", picks: [2, 7, 11] }, cookie);
     const r = ((await pick.json()) as { reading: { cards: { position: string; theme: string }[]; summary: string[]; question: string; id: number } }).reading;
-    expect(r.cards.map((c) => c.position)).toEqual(["Past", "Present", "Future"]);
+    expect(r.cards.map((c) => c.position)).toEqual(["Past", "Present", "Next step"]);
     expect(r.cards.every((c) => c.theme.length > 0)).toBe(true);
     expect(r.question).toBe(THEMES.love.questions[2]);
     expect(r.summary.length).toBeGreaterThan(0);

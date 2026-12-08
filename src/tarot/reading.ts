@@ -18,18 +18,19 @@ const row = (items: [string, string][]): Position[] => items.map(([name, frame],
 export const SPREADS = {
   daily: { label: "Today's card", blurb: "One card to carry through the day", positions: [{ name: "Today", frame: "A message to carry through today", x: 0, y: 0 }] },
   ppf: {
-    label: "Past, present, future", blurb: "Three cards: how you got here, where you are, where it is heading",
-    positions: row([["Past", "Where you have been: what shaped this"], ["Present", "Where you stand now"], ["Future", "Where it is heading if you keep on as you are"]]),
+    label: "Past, present, next step", blurb: "Three cards: how you got here, where you stand, and what you can do next",
+    // Ticket 107: the third card is the step in her hands, not a forecast (no predictions, CONTRACT).
+    positions: row([["Past", "Where you have been: what shaped this"], ["Present", "Where you stand now"], ["Next step", "What you can do from here"]]),
   },
   sao: {
-    label: "Situation, action, outcome", blurb: "Three cards for a practical question",
-    positions: row([["Situation", "What is really going on"], ["Action", "What you can do"], ["Outcome", "Where that action leads"]]),
+    label: "Situation, action, what it opens", blurb: "Three cards for a practical question",
+    positions: row([["Situation", "What is really going on"], ["Action", "What you can do"], ["What it opens", "What that step can open up for you"]]),
   },
   love_bond: {
     label: "Two hearts", blurb: "Five cards for a relationship: you, them, and what is between you",
     positions: [
       { name: "You", frame: "What you bring and feel", x: 0, y: 0 }, { name: "The bond", frame: "What lives between you", x: 1, y: 0 },
-      { name: "Them", frame: "What they bring and feel, as far as you can see it", x: 2, y: 0 },
+      { name: "Them", frame: "What they bring, as far as you can see it", x: 2, y: 0 },
       { name: "What helps", frame: "What strengthens the bond", x: 0.5, y: 1 }, { name: "What blocks", frame: "What stands in the way", x: 1.5, y: 1 },
     ],
   },
@@ -40,8 +41,8 @@ export const SPREADS = {
       { name: "What holds me back", frame: "The fear or habit in the way", x: 2, y: 0 }, { name: "Next step", frame: "One step towards love", x: 1, y: 1 },
     ],
   },
-  // Ticket 61: the two love readings people ask for most, framed as what the cards suggest, never as a certainty about another person or a
-  // prediction of events.
+  // Ticket 61: the two love readings people ask for most, framed as what the cards suggest. Ticket 107: no longer offered (another person's
+  // feelings and the coming months read as predictions); kept so readings already done with them still open.
   love_heart: {
     label: "Their heart", blurb: "Four cards on how things may feel from their side, as the cards suggest it",
     positions: [
@@ -66,11 +67,11 @@ export const SPREADS = {
     positions: row([["The hurt", "What is hurting"], ["The lesson", "What it is teaching you"], ["The way forward", "How to move on gently"]]),
   },
   work_path: {
-    label: "Career path", blurb: "Five cards from where you are to where it leads",
+    label: "Career path", blurb: "Five cards from where you are to what this path builds",
     positions: [
       { name: "Where I am", frame: "Your work life now", x: 0, y: 1 }, { name: "My strengths", frame: "What you can lean on", x: 1, y: 0 },
       { name: "The hurdle", frame: "What stands in the way", x: 2, y: 1 }, { name: "Next step", frame: "The step in front of you", x: 3, y: 0 },
-      { name: "Where it leads", frame: "Where this path is heading", x: 4, y: 1 },
+      { name: "What it builds", frame: "What this path is building in you", x: 4, y: 1 },
     ],
   },
   work_cross: {
@@ -100,9 +101,9 @@ export const SPREADS = {
     positions: [
       { name: "The heart of it", frame: "The present situation", x: 1, y: 1 }, { name: "The challenge", frame: "What crosses you", x: 1, y: 1, cross: true },
       { name: "The root", frame: "What lies beneath", x: 1, y: 2 }, { name: "The recent past", frame: "What is passing", x: 0, y: 1 },
-      { name: "What you aim for", frame: "Your hope or goal", x: 1, y: 0 }, { name: "Near future", frame: "What is coming next", x: 2, y: 1 },
+      { name: "What you aim for", frame: "Your hope or goal", x: 1, y: 0 }, { name: "What to meet next", frame: "What you can work with next", x: 2, y: 1 },
       { name: "You", frame: "How you meet this", x: 3.3, y: 3 }, { name: "Around you", frame: "People and surroundings", x: 3.3, y: 2 },
-      { name: "Hopes and fears", frame: "What you hope, and fear", x: 3.3, y: 1 }, { name: "Where it leads", frame: "Where it is heading if you keep on as you are", x: 3.3, y: 0 },
+      { name: "Hopes and fears", frame: "What you hope, and fear", x: 3.3, y: 1 }, { name: "The lesson", frame: "What all of this is asking of you", x: 3.3, y: 0 },
     ],
   },
 } satisfies Record<string, Spread>;
@@ -112,13 +113,14 @@ export const THEMES: Record<ThemeId, { label: string; blurb: string; spreads: Sp
   love: {
     label: "Love and relationships",
     blurb: "Partners, family, friends: the people close to you",
-    spreads: ["love_heart", "love_months", "ppf", "love_bond", "love_open", "love_heal", "celtic"],
+    spreads: ["love_bond", "love_open", "love_heal", "ppf", "celtic"], // ticket 107: love_heart and love_months no longer offered
     questions: [
-      "What might my partner be feeling about me right now?",
-      "What might my partner's intention be with me?",
-      "What message might my partner's heart hold for me?",
-      "What energy surrounds us over the next one to three months?",
-      "Where is this relationship heading if we keep on as we are?",
+      // Ticket 107: questions about her own side of the bond, never another person's mind or the months ahead.
+      "What do I need to understand about how I show up in this relationship?",
+      "What am I hoping for from this bond, and have I said it?",
+      "What would help me feel more at peace in this relationship?",
+      "What pattern from my family am I repeating in love?",
+      "What would help me speak honestly with someone I love?",
       "What do I need to see about this relationship?",
       "What is keeping me from feeling loved?",
       "How can I bring more warmth into my closest bond?",
@@ -129,9 +131,9 @@ export const THEMES: Record<ThemeId, { label: string; blurb: string; spreads: Sp
     blurb: "Your job, your craft, your next step",
     spreads: ["ppf", "sao", "work_path", "work_cross", "celtic"],
     questions: [
-      "What energy surrounds my career over the next three months?",
+      "What energy can I bring to my work right now?",
       "What should I focus on at work this month?",
-      "How do the people at work see me right now?",
+      "How can I show my work more clearly to the people around me?",
       "What is holding back my progress?",
       "How can I make my work feel more meaningful?",
       "What do I need to know before a big work decision?",

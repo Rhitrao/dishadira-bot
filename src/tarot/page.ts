@@ -64,10 +64,11 @@ h1{font-size:2.2rem;line-height:1.1}h2{font-size:1.7rem;line-height:1.15;margin-
 .piles{display:flex;gap:18px;justify-content:center}
 .piles button{border:0;background:none;cursor:pointer;padding:0;--card-w:min(22vw,92px)}
 .piles button:hover .backside,.piles button:focus-visible .backside{box-shadow:0 0 0 2px var(--gold2),0 0 24px rgba(240,215,155,.5)}
-.fan{position:relative;width:100%;height:200px;margin:8px 0 4px}
-.fan button{position:absolute;left:50%;top:26px;border:0;background:none;padding:0;cursor:pointer;--card-w:min(15vw,64px);transform-origin:50% 300%;transition:transform .35s ease}
+.fan{position:relative;width:100%;max-width:400px;height:272px;margin:8px auto 4px}
+.fan button{position:absolute;top:0;border:0;background:none;padding:0;cursor:pointer;--card-w:50px;transform-origin:50% 100%;transition:transform .35s ease}
+.fan button.chosen{z-index:5}
 .fan button .card{transition:transform .35s ease,filter .35s}
-.fan button.chosen .card{transform:translateY(-26px);filter:drop-shadow(0 0 12px rgba(240,215,155,.85))}
+.fan button.chosen .card{transform:translateY(-14px) scale(1.06);filter:drop-shadow(0 0 12px rgba(240,215,155,.85))}
 .fan button:focus-visible .backside{box-shadow:0 0 0 2px var(--ivory)}
 .slots{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .slot{display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -154,7 +155,7 @@ ol.promises{padding-left:1.3rem;margin:14px 0;display:flex;flex-direction:column
 const BACK_SVG = `<svg viewBox="0 0 100 140" aria-hidden="true" fill="none" stroke="#d9b56c" stroke-width="1.2"><circle cx="50" cy="70" r="30"/><circle cx="50" cy="70" r="22" stroke-opacity=".5"/><path d="M50 30v80M10 70h80M22 42l56 56M78 42l-56 56" stroke-opacity=".35"/><path d="M50 52c6 6 6 14 0 22-6-8-6-16 0-22zM50 74c8-2 14 2 16 8-8 2-14 0-16-8zM50 74c-8-2-14 2-16 8 8 2 14 0 16-8z" fill="#d9b56c" fill-opacity=".18"/><circle cx="50" cy="70" r="2" fill="#f0d79b"/></svg>`;
 
 // Ticket 105: `after` (PAY_AFTER on): the Talk to Shantha screen says the first call is paid after it.
-export function pageHtml(waDigits: string, pin = false, origin = "", welcome = false, after = false): string {
+export function pageHtml(waDigits: string, pin = false, origin = "", welcome = false, after = false, today = false): string {
   const og = /^https:\/\/[a-z0-9.-]+$/.test(origin) ? origin : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Disha Dira Tarot</title><meta name="theme-color" content="#120f26"><meta name="robots" content="noindex">
@@ -167,7 +168,7 @@ export function pageHtml(waDigits: string, pin = false, origin = "", welcome = f
 <canvas class="stars" id="stars" aria-hidden="true"></canvas>
 <main id="app" aria-live="polite"><div class="stage"><p class="muted">Shuffling the stars…</p></div></main>
 <template id="back">${BACK_SVG}</template>
-<script src="/tarot/app.js" data-wa="${esc(waDigits)}" data-pin="${pin ? "1" : ""}" data-welcome="${welcome ? "1" : ""}" data-after="${after ? "1" : ""}" defer></script>
+<script src="/tarot/app.js" data-wa="${esc(waDigits)}" data-pin="${pin ? "1" : ""}" data-welcome="${welcome ? "1" : ""}" data-after="${after ? "1" : ""}" data-today="${today ? "1" : ""}" defer></script>
 </body></html>`;
 }
 
@@ -177,6 +178,7 @@ export const APP_JS = String.raw`(function () {
 var WA = document.currentScript.getAttribute("data-wa");
 var PIN = document.currentScript.getAttribute("data-pin") === "1";
 var WELCOME = document.currentScript.getAttribute("data-welcome") === "1"; // ticket 82: Amma's recorded welcome, once it is added
+var TODAY = document.currentScript.getAttribute("data-today") === "1"; // ticket 107: /tarot/today has a card today (TAROT_CHANNEL)
 var AFTER = document.currentScript.getAttribute("data-after") === "1"; // ticket 105: the first call is paid after it (PAY_AFTER)
 var app = document.getElementById("app");
 var BACK = document.getElementById("back").innerHTML;
@@ -298,7 +300,7 @@ function header() {
     el("div", { class: "brand" }, [el("b", { text: "Disha Dira Tarot" })]),
     el("div", { class: "chips" }, [
       // Ticket 72: chips that say what they count, with a line of explanation on a tap.
-      el("button", { class: "chip", type: "button", text: "✦ " + d.streak + (d.streak === 1 ? " day in a row" : " days in a row"), on: { click: function () { toast(d.streak === 1 ? "You opened your cards today. Come back tomorrow to make it two days in a row." : "You have opened your cards " + d.streak + " days in a row."); } } }),
+      d.streak < 1 ? null : el("button", { class: "chip", type: "button", text: "✦ " + d.streak + (d.streak === 1 ? " day in a row" : " days in a row"), on: { click: function () { toast(d.streak === 1 ? "You opened your cards today. Come back tomorrow to make it two days in a row." : "You have opened your cards " + d.streak + " days in a row."); } } }),
       el("button", { class: "chip", type: "button", text: d.seen.length + " of 78 cards", on: { click: function () { toast("You have met " + d.seen.length + " of the 78 tarot cards. Each new card you draw joins your collection."); } } }),
     ]),
   ]);
@@ -344,6 +346,7 @@ function showLogin(old) {
   var go = el("button", { class: "btn", type: "button", text: "Continue with WhatsApp" });
   go.onclick = function () { codeLogin(status, go); };
   s.appendChild(go); s.appendChild(status);
+  if (TODAY && !old) s.appendChild(el("a", { class: "again", style: "display:block;margin:4px auto 0;text-align:center", href: "/tarot/today", text: "See today's card first" })); // ticket 107
   if (PIN) s.appendChild(el("button", { class: "again", style: "margin:0 auto", type: "button", text: "Tester login", on: { click: function () { pinForm(s); } } }));
   app.appendChild(s); app.appendChild(footer());
   var saved = null; try { saved = JSON.parse(sessionStorage.getItem("ddCode") || "null"); } catch (e) {}
@@ -705,6 +708,7 @@ function showHome() {
     el("span", { class: "go", text: "›" }),
   ]));
   if (daily && d.tester) app.appendChild(el("button", { class: "again", text: "Draw another card (tester)", on: { click: beginDaily } }));
+  app.appendChild(coachBox()); // ticket 107: the person behind the cards, near the top, once
   // Ticket 61: the three themes live on the home screen, each with today's message (one free card a day) and its own reading.
   app.appendChild(el("h2", { class: "section", text: "Your themes today" }));
   app.appendChild(el("p", { class: "muted small", text: "A free message in each theme, every day. Tap a theme to ask your own question." }));
@@ -722,11 +726,10 @@ function showHome() {
     el("h3", { text: "Your latest reading" }), el("p", { class: "muted small", text: sp.question + " · " + sp.spread }), el("span", { class: "go", text: "›" }),
   ]));
   if (ins) {
-    app.appendChild(el("h2", { text: "Your path across the arts", style: "margin-top:26px" }));
+    app.appendChild(el("h2", { text: "Your numbers and signs", style: "margin-top:26px" })); // ticket 107: folded, tap to open
     app.appendChild(el("p", { class: "muted small", text: "Worked out from your birth details. They shape how your readings are explained, never which cards appear." }));
     ins.arts.forEach(function (a, i) {
       var det = el("details", { class: "art" }, [el("summary", {}, [el("span", { class: "serif art-name", text: a.art }), el("span", { class: "small muted", text: a.items.map(function (x) { return x.value; }).slice(0, 2).join(" · ") })])]);
-      if (i === 0) det.setAttribute("open", "");
       a.items.forEach(function (x) {
         det.appendChild(el("div", { class: "art-item" }, [el("div", { class: "art-label", text: x.label }), el("div", { class: "art-value serif", text: x.value }), el("p", { class: "small", text: x.text })]));
       });
@@ -737,7 +740,6 @@ function showHome() {
     app.appendChild(el("div", { class: "actions" }, [el("button", { class: "btn ghost", text: "Edit my details", on: { click: function () { showProfileForm(d.profile); } } })]));
   }
   var rb = reminderBox(); if (rb) app.appendChild(rb);
-  app.appendChild(coachBox());
   var wk = weekBox(); if (wk) app.appendChild(wk);
   if (d.journal.length) {
     app.appendChild(el("h2", { text: "Your journal", style: "margin-top:26px" }));
@@ -936,8 +938,8 @@ function showProfileForm(p) {
   var place = el("input", { name: "place", maxlength: "80", placeholder: "City, for example Bengaluru" }); place.value = p && p.birthPlace ? p.birthPlace : "";
   var email = el("input", { name: "email", type: "email", autocomplete: "email", maxlength: "120", placeholder: "you@example.com" }); email.value = p && p.email ? p.email : "";
   var consent = el("input", { type: "checkbox", name: "consent" }); if (p) consent.checked = true;
-  f.appendChild(field("Your full name, as at birth", name, "Used for your name numbers. English letters work best."));
-  f.appendChild(field("Date of birth", dob, "For adults 18 and over."));
+  f.appendChild(field("Your name", name, "For your name numbers the name you were given at birth works best, but any name is fine. English letters."));
+  f.appendChild(field("Date of birth", dob, "For adults 18 and over. It gives your numbers and signs; the cards themselves are always shuffled fairly."));
   // Ticket 82: the first time, only name and birth date are asked; the rest waits, folded, for whoever wants it.
   var more = el("details", { class: "more" }, [el("summary", { text: "Add birth time and place (optional, makes it more exact)" })]);
   if (p) more.setAttribute("open", "");
@@ -1167,10 +1169,13 @@ function fanStep() {
   var t = el("p", { class: "serif", style: "font-size:1.4rem", text: S.count === 1 ? "Choose the card that pulls at you" : "Choose " + S.count + " cards that pull at you" });
   var c = el("p", { class: "muted small", text: "0 of " + S.count + " chosen" });
   var fan = el("div", { class: "fan" });
-  var N = 22;
+  // Ticket 107: the same 22 cards in three loose rows (8, 7, 7) instead of one tight arc, so every card is at least 44 px wide to tap and
+  // none falls off a phone's edge. The order is unchanged: card i is still the i-th card of the cut deck.
+  var N = 22, ROWS = [8, 7, 7], W = Math.min((app.clientWidth || 390) - 32, 400), STEP = Math.min(46, (W - 66) / 7);
   for (var i = 0; i < N; i++) (function (i) {
-    var ang = -34 + (68 * i) / (N - 1);
-    var b = el("button", { "aria-label": "Card " + (i + 1) + " of " + N, style: "transform:translateX(-50%) rotate(" + ang + "deg)" }, [cardEl(null, false, false)]);
+    var r = i < 8 ? 0 : i < 15 ? 1 : 2, j = r === 0 ? i : r === 1 ? i - 8 : i - 15, mid = (ROWS[r] - 1) / 2;
+    var x = (j - mid) * STEP - 25, y = 18 + r * 76 + Math.abs(j - mid) * 3, ang = (j - mid) * 2;
+    var b = el("button", { "aria-label": "Card " + (i + 1) + " of " + N, style: "left:calc(50% + " + x.toFixed(1) + "px);top:" + y.toFixed(1) + "px;transform:rotate(" + ang + "deg)" }, [cardEl(null, false, false)]);
     b.addEventListener("click", function () {
       var at = S.picks.indexOf(i);
       if (at >= 0) { S.picks.splice(at, 1); b.classList.remove("chosen"); }
@@ -1180,7 +1185,7 @@ function fanStep() {
     });
     fan.appendChild(b);
   })(i);
-  var go = el("button", { class: "btn", style: "visibility:hidden", text: "Turn them over", on: { click: pick } });
+  var go = el("button", { class: "btn", style: "visibility:hidden", text: S.count === 1 ? "Turn it over" : "Turn them over", on: { click: pick } });
   s.appendChild(t); s.appendChild(fan); s.appendChild(c); s.appendChild(go); app.appendChild(s);
 }
 function pick() { once(pickNow); }
@@ -1250,7 +1255,7 @@ function playParts(id, run, done, onFail) {
   }
   next(0).catch(function () { if (run === VOICE.run) onFail(); });
 }
-function storyBox(r) {
+function storyBox(r, onText) {
   var box = el("div", { class: "summary story" }, [el("h3", { text: "What this means for you" })]);
   var body = el("div", { class: "story-text" }, [el("div", { class: "breath sm", "aria-hidden": "true" }), el("p", { class: "muted center", text: "Reading your cards for you…" })]);
   var btn = el("button", { class: "btn listen", type: "button", disabled: "", "aria-label": "Listen to this reading" }, [el("span", { "aria-hidden": "true", text: "▶" }), el("span", { class: "lbl", text: " Listen" })]);
@@ -1262,6 +1267,7 @@ function storyBox(r) {
     text = s.text; body.innerHTML = "";
     s.text.split(/\n\n+/).forEach(function (para) { body.appendChild(el("p", { text: para })); });
     body.appendChild(reportLink(r));
+    if (onText) onText(s.text); // ticket 107: the reading page then hides what this already says
     btn.removeAttribute("disabled");
     VOICE.server = !!s.voice;
     if (VOICE.server) voicePart(r.id, 0).catch(function () {});
@@ -1359,12 +1365,20 @@ function showReading(r, fresh) {
     app.appendChild(el("p", { class: "muted", text: r.spread + " · " + S.data.themes[r.theme].label }));
     if (r.cards.length > 1) { var tb = layoutEl(r.cards, r.cards, Math.min((app.clientWidth || 392) - 32, 528), true); tb.cards.forEach(function (c) { c.classList.add("flipped"); }); app.appendChild(el("div", { class: "stage-table" }, [tb])); }
   }
-  app.appendChild(storyBox(r));
+  // Ticket 107: once the explanation is in, nothing below repeats it: one card's meaning and question, and any "In short" line it already says.
+  var dupes = [], sum = null;
+  app.appendChild(storyBox(r, function (text) {
+    var told = text.toLowerCase();
+    dupes.forEach(function (x) { if (x.one || told.indexOf(x.line) >= 0) x.node.remove(); });
+    if (sum && !sum.querySelector("p")) sum.remove();
+  }));
   if (r.personal && r.personal.length) {
     var pb = el("div", { class: "summary for-you" }, [el("h3", { text: "For you" })]);
     r.personal.forEach(function (l) { pb.appendChild(el("p", { text: l })); });
     app.appendChild(pb);
   }
+  var one = r.cards.length === 1;
+  function dup(node, isOne) { dupes.push({ node: node, one: isOne, line: "" }); return node; }
   app.appendChild(el("h3", { text: r.cards.length > 1 ? "Your cards, one by one" : "Your card", style: "margin-top:22px" }));
   var box = el("div", { class: "reading" });
   r.cards.forEach(function (c) {
@@ -1376,15 +1390,15 @@ function showReading(r, fresh) {
         el("h3", { text: c.name + (c.reversed ? " (upside down)" : "") }),
         c.reversed ? el("p", { class: "small muted", text: "Upside down means the card's energy is blocked or turned inward." }) : null,
         kw,
-        el("p", { text: c.meaning }),
+        one ? dup(el("p", { text: c.meaning }), true) : el("p", { text: c.meaning }),
         c.theme ? el("p", { class: "theme", text: "For you: " + c.theme }) : null,
-        el("p", { class: "ask", text: c.ask }),
+        one ? dup(el("p", { class: "ask", text: c.ask }), true) : el("p", { class: "ask", text: c.ask }),
       ]),
     ]));
   });
   app.appendChild(box);
-  var sum = el("div", { class: "summary" }, [el("h3", { text: "In short" })]);
-  r.summary.forEach(function (l) { sum.appendChild(el("p", { text: l })); });
+  sum = el("div", { class: "summary" }, [el("h3", { text: "In short" })]);
+  r.summary.forEach(function (l) { var n = el("p", { text: l }); sum.appendChild(n); dupes.push({ node: n, one: one, line: l.slice(1).toLowerCase() }); });
   app.appendChild(sum);
   var ta = el("textarea", { "aria-label": "Your note", placeholder: "What does this bring up for you? Your note is private." });
   ta.value = r.note || "";
