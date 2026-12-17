@@ -1164,4 +1164,5 @@ Rohit, 17 Dec 2026, 10:27: "make the Disha Dira app really simplified with the a
 2. **Her tabs** (src/ui.ts): Today, Chats (the Inbox, under that name for her), Calendar, Settings. People has no tab of hers; its pages still open from a chat or a booking.
 3. **Her Chats** (src/inbox.ts simpleScreen, simpleDetail): one list "Waiting for your reply" (oldest first; no views, claims or safety chats), then the open chat: her name and the reply window, the messages, a large reply box and Send, "Finished with this chat" (closes it with the note "Finished"; she types nothing), and "Book a call for her" (with herself, a payment link on WhatsApp). Larger type, full-width buttons. No Assign, Hand back or Gist.
 4. **Today**: her waiting-chat cards have Reply only (no Hand back).
+5. From a chat she may also move her own call or session to a free time (move_booking was always "own"; the Inbox was closed to her before).
 - Tests: test/simplechats.test.ts; test/members.test.ts and test/ui.test.ts updated (her tabs, the two permission rows).
