@@ -4,6 +4,7 @@ Updated: 2026-12-17 (Ticket 109: Shantha's simple chats)
 ## Ticket 109 (branch simple-chats, on top of just-talk, CONTRACT v77, no migration)
 - **Why**: Rohit, 17 Dec: "make the Disha Dira app really simplified with the ability for my mom to handle the chats". Before this, a practitioner couldn't reply to chats at all (reply_chat "no"), so ticket 108's alerts would have opened a page she was refused.
 - **Change**: src/auth.ts (reply_chat, read_chat "own-or-not-safety"); src/ui.ts (her tabs; "Chats"); src/inbox.ts (simpleScreen, simpleDetail, her book right, Finished with no typed note); src/today.ts (no Hand back on her cards); src/console-copy.ts, src/inbox-copy.ts (EN and HI words).
+- **Checks run**: typecheck clean; simplechats 4/4, inbox 33/33, ui + members 115/115, today 31/31, takeover + media + gist 38/38, calendar + sessionlink + talk 37/37, chat + alerts + notes + people 88/88; her list and chat seen at 390 px. Hand back stays off for her (button and POST), and a safety card still opens the person's page for her.
 - **Open question**: Rohit says Amma's login dishadirahealing@gmail.com doesn't show the latest app. Check Settings → Team: that address must be a member with the Practitioner role (AMMA_EMAIL may be another address), and Cloudflare Access must allow it. The live Worker shows the newest only after Deploy → live.
 - **Next step**: merge #128, then this PR; Deploy → test, open /app as the practitioner; Deploy → live.
 

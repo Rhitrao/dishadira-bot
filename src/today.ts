@@ -397,7 +397,8 @@ export async function todayPage(c: ConsoleCtx, o: { flash?: string | null; statu
     const num = phoneHtml(s.waId, seesNumber(m, scope));
     if (!seesSafety(m))
       return html`<article class="card danger"><h3>${cc.safetyHidden}</h3><p class="why">${person} ${num} · ${at(s.createdAt, now, m.locale)}</p><div class="acts">${button({ label: t.openPage, href: `/app/people/${s.convId}`, kind: "primary" })}</div></article>`;
-    const href = canAny(m, "reply_chat") ? `/app/inbox/${s.convId}` : `/app/people/${s.convId}`;
+    // A safety follow-up is the owner's to answer: for the practitioner it opens the person's page, as before ticket 109.
+    const href = canAny(m, "reply_chat") && m.role !== "PRACTITIONER" ? `/app/inbox/${s.convId}` : `/app/people/${s.convId}`;
     return html`<article class="card danger"><h3>${s.kind === "CRISIS" ? t.safetyCrisis(person) : t.safetyEmergency(person)}</h3>
 <p class="why">${num} · ${at(s.createdAt, now, m.locale)} · ${cc.safetySent}</p><div class="acts">${button({ label: cc.openChat, href, kind: "danger" })}</div></article>`;
   });
@@ -663,7 +664,7 @@ today.post("/today/handback", async (c) => {
   const conv = Number(f.conv);
   if (!Number.isInteger(conv)) return c.text("Bad request", 400);
   if (!(await tokenOk(c, f.csrf, `handback:${conv}`))) return forbidden(c);
-  if (can(m, "reply_chat") !== "yes") return refused(c);
+  if (can(m, "reply_chat") !== "yes" || m.role === "PRACTITIONER") return refused(c); // ticket 109: her chats have no Hand back
   let res: D1Result[];
   try {
     res = await c.env.DB.batch([
