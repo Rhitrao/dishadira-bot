@@ -1,5 +1,13 @@
 # STATUS
-Updated: 2026-12-08 (Ticket 107: the tarot game, honest and lighter)
+Updated: 2026-12-17 (Ticket 108: Just talk)
+
+## Ticket 108 (branch just-talk, from main ae8a2c7, CONTRACT v76, migration 0045_talk_alerts)
+- **Why**: Rohit, 17 Dec: comments and DMs should get a good reply and the WhatsApp number; the bot only has a basic conversation and hands over to Shantha; no pushing for booking or calls; "remove all the other flows for now". The tarot app stays.
+- **Change**: new src/talk.ts (welcome, pass to Shantha, reminders); src/whatsapp.ts (the hook after the gate); src/alerts.ts (MESSAGE alerts, queueTalkAlert, their words in EN and HI); src/handoff.ts (why "talk"); src/watch.ts and src/followup.ts (off while JUST_TALK is on); src/social.ts (talkHello, talkComment, talkPointer, [Message Shantha]); src/config.ts (config.talk); src/index.ts (talkReminders on the cron); migrations/0045_talk_alerts.sql (push_outbox allows MESSAGE); wrangler.toml JUST_TALK (top "false", test "true", live "true"); site/ (index, hi/index, the six other pages' header button).
+- **Checks run**: typecheck clean; test/talk.test.ts 10/10; test/social.test.ts 81/81; alerts 33/33; push 9/9; followup-auto 22/22; followups 24/24; site 14/14; the rest of the related files in the PR's CI run. The website seen at 390 px (EN and HI).
+- **Open questions**: (1) whether Instagram delivers our replies to people who have no role on the "Disha Dira Social" app (Standard Access) or needs App Review (docs/SOCIAL.md): one test with a friend tells; comment private replies need Advanced Access either way; (2) Hindi words to be read by a native speaker (src/talk.ts, the social words, the website).
+- **Next step**: Rohit merges, runs Deploy → test (migration 0045 applies), tries it from his phone, then Deploy → live and the Website workflow. JUST_TALK "false" on live brings the booking bot back exactly as before.
+
 
 ## Ticket 107 (branch tarot-honest, from main 25875de, CONTRACT v75, no migration)
 - **Why**: the council review of 8 Dec (walk-through as a new user, five advisors, five reviews): prediction-style spreads and questions under a "Not advice or prediction" footer; a login wall and a long form before any card; a 22-card fan with slivers to tap; repeated lines; Shantha Rao at the bottom.
