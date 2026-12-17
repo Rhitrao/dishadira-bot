@@ -1157,3 +1157,11 @@ Rohit, 17 Dec 2026, 08:56: "If anyone comments on the reel or DMs, it should han
 6. **Came from IG**: a WhatsApp chat opened from our Instagram or Messenger reply ("(ref: IG…)") keeps IG or FB as its source, so the console shows where she came from. A tap on the 18+ question (age_) still reaches the booking code, for when Shantha books for someone.
 - Tests: test/talk.test.ts (11), test/social.test.ts "Just talk" (4), test/site.test.ts updated.
 - Not in this ticket: Meta App Review for comment replies (docs/SOCIAL.md), the reel editor (not part of the Worker).
+
+### Ticket 109: Shantha handles the chats herself, in a simple view (CONTRACT v77, no migration)
+Rohit, 17 Dec 2026, 10:27: "make the Disha Dira app really simplified with the ability for my mom to handle the chats". Branch simple-chats, on top of ticket 108 (just-talk).
+1. **Permissions** (src/auth.ts): the practitioner may reply to chats (reply_chat "yes") and read every chat that isn't a safety one, plus safety ones of her own customers (read_chat "own-or-not-safety", a new cell). Safety follow-ups stay with the owner.
+2. **Her tabs** (src/ui.ts): Today, Chats (the Inbox, under that name for her), Calendar, Settings. People has no tab of hers; its pages still open from a chat or a booking.
+3. **Her Chats** (src/inbox.ts simpleScreen, simpleDetail): one list "Waiting for your reply" (oldest first; no views, claims or safety chats), then the open chat: her name and the reply window, the messages, a large reply box and Send, "Finished with this chat" (closes it with the note "Finished"; she types nothing), and "Book a call for her" (with herself, a payment link on WhatsApp). Larger type, full-width buttons. No Assign, Hand back or Gist.
+4. **Today**: her waiting-chat cards have Reply only (no Hand back).
+- Tests: test/simplechats.test.ts; test/members.test.ts and test/ui.test.ts updated (her tabs, the two permission rows).

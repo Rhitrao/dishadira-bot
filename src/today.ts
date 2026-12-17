@@ -402,7 +402,7 @@ export async function todayPage(c: ConsoleCtx, o: { flash?: string | null; statu
 <p class="why">${num} · ${at(s.createdAt, now, m.locale)} · ${cc.safetySent}</p><div class="acts">${button({ label: cc.openChat, href, kind: "danger" })}</div></article>`;
   });
 
-  // 2. Waiting for a reply: every chat handed to the team, oldest first (owners and staff, who reply).
+  // 2. Waiting for a reply: every chat handed to the team, oldest first (owners, staff and, from ticket 109, the practitioner).
   const replies = canAny(m, "reply_chat");
   const waiting = replies
     ? (
@@ -419,7 +419,7 @@ export async function todayPage(c: ConsoleCtx, o: { flash?: string | null; statu
       const windowLine = end > now ? cc.replyWithin(timeLeft(end - now, m.locale)) : cc.windowClosed;
       const why = w.since ? `${cc.askedForPerson(agoText(w.since, now, t))}. ${windowLine}.` : `${windowLine}.`;
       const handBack =
-        can(m, "reply_chat") === "yes"
+        can(m, "reply_chat") === "yes" && m.role !== "PRACTITIONER" // ticket 109: Shantha's card has Reply only
           ? button({ label: cc.handBack, post: { action: "/app/today/handback", csrf: await memberCsrf(c.get("jwt"), m, `handback:${w.convId}`), fields: { conv: String(w.convId) } } })
           : "";
       return html`<article class="card attention"><h3>${t.replyTo(who(w.name, t))} ${phoneHtml(w.waId, seesNumber(m, null))}</h3><p class="why">${why}</p>${textHidden ? html`<p class="muted">${cc.chatTextHidden}.</p>` : ""}

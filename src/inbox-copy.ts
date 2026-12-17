@@ -128,6 +128,17 @@ const en = {
   callMoveRefused: "That call can't be moved: it has started, it was already moved once, or it has changed.",
 
   // The email when a chat has waited 2 working hours (no customer text, no name)
+  // Ticket 109: Shantha's simple view of a chat (the practitioner)
+  simpleWaiting: "Waiting for your reply",
+  simpleEmpty: "Nobody is waiting for a reply. When someone writes, your phone will tell you.",
+  simpleWrote: (ago: string) => `Wrote ${ago} ago`,
+  simpleReplyLabel: "Write your reply",
+  simpleSend: "Send",
+  simpleFinished: "Finished with this chat",
+  simpleFinishedWhy: "Closes the chat. If she writes again, it comes back to you.",
+  simpleBook: "Book a call for her",
+  simpleNote: "Finished",
+  simpleLater: "WhatsApp only allows one follow-up message now (more than 24 hours since her last message).",
   mailSubject: "A chat is still waiting for a reply",
   mailBody: (link: string) => `A customer has waited 2 working hours for a reply from the team.\n\nOpen ${link}`,
 
@@ -268,6 +279,16 @@ const hi: InboxCopy = {
   callMoved: (when) => `${when} पर ले जाया गया। उन्हें WhatsApp पर नया समय भेज दिया गया है।`,
   callMoveRefused: "यह कॉल नहीं बदली जा सकती: वह शुरू हो चुकी है, उसका समय पहले ही एक बार बदला जा चुका है, या वह बदल गई है।",
 
+  simpleWaiting: "आपके जवाब का इंतज़ार",
+  simpleEmpty: "अभी कोई जवाब का इंतज़ार नहीं कर रहा। जब कोई लिखेगा, आपका फ़ोन बताएगा।",
+  simpleWrote: (ago) => `${ago} पहले लिखा`,
+  simpleReplyLabel: "अपना जवाब लिखें",
+  simpleSend: "भेजें",
+  simpleFinished: "यह चैट पूरी हुई",
+  simpleFinishedWhy: "चैट बंद हो जाएगी। अगर वे फिर लिखें, तो चैट फिर आपके पास आएगी।",
+  simpleBook: "इनके लिए कॉल बुक करें",
+  simpleNote: "पूरी हुई",
+  simpleLater: "WhatsApp अब सिर्फ़ एक फ़ॉलो-अप मैसेज भेजने देता है (उनके आख़िरी मैसेज को 24 घंटे से ज़्यादा हो गए)।",
   mailSubject: "एक चैट अभी भी जवाब का इंतज़ार कर रही है",
   mailBody: (link) => `एक ग्राहक 2 कामकाजी घंटों से टीम के जवाब का इंतज़ार कर रहा है।\n\nखोलें: ${link}`,
 

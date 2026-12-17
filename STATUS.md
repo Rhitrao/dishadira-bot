@@ -1,5 +1,12 @@
 # STATUS
-Updated: 2026-12-17 (Ticket 108: Just talk)
+Updated: 2026-12-17 (Ticket 109: Shantha's simple chats)
+
+## Ticket 109 (branch simple-chats, on top of just-talk, CONTRACT v77, no migration)
+- **Why**: Rohit, 17 Dec: "make the Disha Dira app really simplified with the ability for my mom to handle the chats". Before this, a practitioner couldn't reply to chats at all (reply_chat "no"), so ticket 108's alerts would have opened a page she was refused.
+- **Change**: src/auth.ts (reply_chat, read_chat "own-or-not-safety"); src/ui.ts (her tabs; "Chats"); src/inbox.ts (simpleScreen, simpleDetail, her book right, Finished with no typed note); src/today.ts (no Hand back on her cards); src/console-copy.ts, src/inbox-copy.ts (EN and HI words).
+- **Open question**: Rohit says Amma's login dishadirahealing@gmail.com doesn't show the latest app. Check Settings → Team: that address must be a member with the Practitioner role (AMMA_EMAIL may be another address), and Cloudflare Access must allow it. The live Worker shows the newest only after Deploy → live.
+- **Next step**: merge #128, then this PR; Deploy → test, open /app as the practitioner; Deploy → live.
+
 
 ## Ticket 108 (branch just-talk, from main ae8a2c7, CONTRACT v76, migration 0045_talk_alerts)
 - **Why**: Rohit, 17 Dec: comments and DMs should get a good reply and the WhatsApp number; the bot only has a basic conversation and hands over to Shantha; no pushing for booking or calls; "remove all the other flows for now". The tarot app stays.

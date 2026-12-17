@@ -86,11 +86,12 @@ export const SCREENS: Record<TabId, { href: string; label: keyof ConsoleCopy; qu
 };
 
 // Which screens each role has (the PRD's permission table): a practitioner has four tabs, staff four, the owner all six.
-// Practitioners speak on calls, so they have no Inbox; nobody but the owner sees money or the business's settings. A practitioner's
-// Settings holds only "Alerts on this phone" (ticket 45).
+// Ticket 109: the practitioner's are kept few and plain: Today, Chats (the Inbox, under that name), Calendar, Settings. People is
+// reached from a chat or a booking; nobody but the owner sees money or the business's settings. A practitioner's Settings holds only
+// "Alerts on this phone" (ticket 45).
 const ROLE_TABS: Record<ConsoleRole, TabId[]> = {
   OWNER: ["today", "inbox", "calendar", "people", "payments", "settings"],
-  PRACTITIONER: ["today", "calendar", "people", "settings"],
+  PRACTITIONER: ["today", "inbox", "calendar", "settings"],
   STAFF: ["today", "inbox", "calendar", "people"],
 };
 export const tabsFor = (role: ConsoleRole): TabId[] => ROLE_TABS[role];
@@ -582,7 +583,7 @@ export function consoleFrame(o: FrameOpts) {
   const own = hasOwnName(o.business);
   // The seeded default name is never shown: without the business's own name the frame shows the brand from config (ticket 46).
   const business = own ? o.business : config.brand.name;
-  const label = (t: TabId) => text(c, SCREENS[t].label);
+  const label = (t: TabId) => (t === "inbox" && o.role === "PRACTITIONER" ? c.tabChats : text(c, SCREENS[t].label)); // ticket 109: "Chats" for her
   const badge = (t: TabId) => (o.badges?.[t] ? html`<span class="badge"><span class="vh">${c.waitingCount(o.badges[t] ?? 0)}: </span>${o.badges[t]}</span>` : "");
   const current = (t: TabId) => (t === o.active ? raw(' aria-current="page"') : "");
   const on = (t: TabId) => (t === o.active ? " on" : "");

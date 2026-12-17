@@ -101,9 +101,9 @@ const PRD: Record<string, [Action, string, string, string]> = {
   "See the calendar": ["view_calendar", "yes", "own", "yes"],
   "Set working hours and block time off": ["set_hours", "yes", "own", "no"],
   "Mark a call outcome, offer a session": ["mark_outcome", "yes", "own", "no"],
-  "Reply to a handed-over chat": ["reply_chat", "yes", "no", "yes"],
+  "Reply to a handed-over chat": ["reply_chat", "yes", "yes", "yes"], // ticket 109: Shantha handles the chats
   "See a customer's full phone number": ["reveal_phone", "yes", "own", "no"], // ticket 46: own customers, at any time
-  "Read a customer's chat": ["read_chat", "yes", "own", "not-safety"],
+  "Read a customer's chat": ["read_chat", "yes", "own-or-not-safety", "not-safety"], // ticket 109
   "Move or cancel a booking": ["move_booking", "yes", "own", "yes"],
   "Record money received outside Razorpay": ["record_payment", "yes", "no", "ask"],
   Refund: ["refund", "yes", "no", "ask"],
@@ -150,6 +150,13 @@ describe("can(): the permission table", () => {
           expect(can(me, action, { ...mine, ...call, nowMs: NOW + 45 * 60_000 + 60 * 60_000 })).toBe("yes"); // 1 h after the end
           expect(can(me, action, { ...mine, ...call, nowMs: NOW + 45 * 60_000 + 61 * 60_000 })).toBe("no");
           expect(can(me, action, mine)).toBe("no"); // no call time: no
+        } else if (cell === "own-or-not-safety") {
+          expect(can(me, action, { safety: false })).toBe("yes");
+          expect(can(me, action, { safety: false, ...theirs })).toBe("yes");
+          expect(can(me, action, { safety: true, ...mine })).toBe("yes");
+          expect(can(me, action, { safety: true, ...theirs })).toBe("no");
+          expect(can(me, action)).toBe("no");
+          expect(canAny(me, action)).toBe(true);
         } else {
           expect(can(me, action, { safety: false })).toBe("yes");
           expect(can(me, action, { safety: true })).toBe("no");
@@ -255,7 +262,7 @@ describe("one-time seed", () => {
 describe("tabs and screens follow the role", () => {
   const expected: Record<string, string[]> = {
     [OWNER]: ["today", "inbox", "calendar", "people", "payments", "settings"],
-    [PRAC]: ["today", "calendar", "people", "settings"], // her Settings holds only her phone alerts (ticket 45)
+    [PRAC]: ["today", "inbox", "calendar", "settings"], // her Settings holds only her phone alerts (ticket 45); ticket 109: Chats, no People tab
     [STAFF]: ["today", "inbox", "calendar", "people"],
   };
   for (const who of [OWNER, PRAC, STAFF]) {
@@ -266,7 +273,9 @@ describe("tabs and screens follow the role", () => {
       expect(shown).toEqual(expected[who]);
       for (const t of TABS) {
         const res = await get(t.href, who);
-        expect(res.status, `${t.href}`).toBe(shown.includes(t.id) ? 200 : 403);
+        // Ticket 109: People has no tab of hers (kept few), but its page still opens from a chat or a booking.
+        const opens = shown.includes(t.id) || (who === PRAC && t.id === "people");
+        expect(res.status, `${t.href}`).toBe(opens ? 200 : 403);
       }
       const team = await get("/app/settings/team", who);
       expect(team.status).toBe(who === OWNER ? 200 : 403);
@@ -448,7 +457,8 @@ describe("change role and remove", () => {
     expect(await tokenFor(STAFF, "any-form")).not.toBe(staffTokenBefore); // tokens name the role
     expect(await audits("member_role_changed")).toEqual([{ actor: OWNER, memberId: (await memberRow(OWNER))!.id, ws: 1, target: `member:${id}`, detail: "STAFF -> PRACTITIONER" }]);
     const tabs = await (await get("/app", STAFF)).text();
-    expect(tabs).not.toContain('href="/app/inbox"');
+    expect(tabs).toContain(">Chats<"); // ticket 109: a practitioner's Inbox is called Chats
+    expect(tabs).not.toContain('href="/app/payments"');
   });
 
   it("a member removed while signed in gets No access on the next page, and their open forms are refused", async () => {
