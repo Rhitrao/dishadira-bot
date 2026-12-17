@@ -1504,3 +1504,55 @@ describe("ticket 52: the reading-safety replies on Instagram and Messenger, and 
     setFrontDoorWords({});
   });
 });
+
+// Ticket 108 (Just talk): one warm line and [Message Shantha]; no follow ask, no ₹99, no follow check. All ids synthetic.
+describe("Just talk on Instagram and Messenger", () => {
+  const talkOn = () => void ((flags as Record<string, string>).JUST_TALK = "true");
+  const hiLink = `https://wa.me/${config.businessNumber.replace(/\D/g, "")}?text=${encodeURIComponent("Hi (ref: IGAAAAA)")}`;
+
+  it("a first DM gets the hello and [Message Shantha] (WhatsApp, \"Hi\" typed); a second within 6 hours gets nothing; later, the pointer", async () => {
+    talkOn();
+    await post(dm("instagram", "UT1", "how much is a session?"));
+    expect(sent()).toHaveLength(1);
+    const m = sent()[0];
+    expect(bodyOf(m)).toBe(en().talkHello);
+    expect(bodyOf(m)).not.toMatch(/₹|follow|book|call/i);
+    expect(buttonsOf(m)).toEqual([{ type: "web_url", url: hiLink, title: "Message Shantha" }]);
+    expect(profileCalls()).toHaveLength(0); // no follow check
+    fetchMock.mockClear();
+    at(NOW + 60_000);
+    await post(dm("instagram", "UT1", "are you there?"));
+    expect(sent()).toHaveLength(0);
+    at(NOW + 7 * HOUR);
+    await post(dm("instagram", "UT1", "hello again"));
+    expect(sent().map(bodyOf)).toEqual([en().talkPointer]);
+  });
+
+  it("Hindi and Messenger: the Hindi words; Messenger writes the short link out", async () => {
+    talkOn();
+    await post(dm("instagram", "UT2", "नमस्ते, मुझे बात करनी है"));
+    expect(bodyOf(sent()[0])).toBe(hi().talkHello);
+    expect(buttonsOf(sent()[0])[0].title).toBe(hi().btnTalk);
+    fetchMock.mockClear();
+    await post(dm("messenger", "UT3", "hello there friend"));
+    expect(sent()[0].message.text).toBe(`${en().talkHello}\n\n${en().btnTalk}: ${PUB}/b/FBAAAAA/back`);
+  });
+
+  it("a comment gets the comment line privately, and a lone \"ok\", junk or a crisis message is handled as before", async () => {
+    talkOn();
+    await post({ object: "instagram", entry: [{ id: "IG1", changes: [{ field: "comments", value: { from: { id: "AUT9" }, id: "ct1", text: "So true 🙏", media: { id: "M9" } } }] }] });
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].recipient).toEqual({ comment_id: "ct1" });
+    expect(bodyOf(sent()[0])).toBe(en().talkComment);
+    fetchMock.mockClear();
+    await post(dm("instagram", "UT4", "ok"));
+    expect(sent()).toHaveLength(0);
+    await post(dm("instagram", "UT5", "I want to end my life"));
+    expect(bodyOf(sent()[0])).toContain("14416");
+  });
+
+  it("with JUST_TALK off nothing changes: the follow ask", async () => {
+    await post(dm("instagram", "UT6", "hi"));
+    expect(bodyOf(sent()[0])).toBe(en().ask);
+  });
+});

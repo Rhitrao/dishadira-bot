@@ -94,12 +94,14 @@ describe("ticket 81", () => {
       }
     }
     expect(n).toBeGreaterThan(20);
-    expect(read("index.html")).toContain("?text=Book%20a%20call%20%C2%B7%20web\"");
+    // Ticket 108: "Message Shantha" opens WhatsApp with a hello, never "Book a call".
+    expect(read("index.html")).toContain("?text=Hi%20Shantha%20%C2%B7%20web\"");
     expect(read("index.html")).toContain("?text=TAROT%20%C2%B7%20web\"");
-    expect(read("hi/index.html")).toContain("?text=Book%20a%20call%20%C2%B7%20webhi\"");
+    expect(read("hi/index.html")).toContain(`?text=${encodeURIComponent("नमस्ते शांता जी · webhi")}"`);
+    for (const f of HOMES) expect(read(f), f).not.toMatch(/Book%20a%20call|Book your|बुक करें/);
     expect(read("hi/index.html")).toContain("?text=TAROT%20%C2%B7%20webhi\"");
     for (const f of ["about.html", "terms.html", "privacy.html", "refund.html", "delivery.html", "contact.html"])
-      expect(read(f), f).toMatch(/class="btn small" href="https:\/\/wa\.me\/916366199009\?text=Book%20a%20call%20%C2%B7%20web"/);
+      expect(read(f), f).toMatch(/class="btn small" href="https:\/\/wa\.me\/916366199009\?text=Hi%20Shantha%20%C2%B7%20web" rel="noopener">Message Shantha</);
   });
 
   it("the Hindi page: its own title, description, preview and language, the switch and hreflang on both pages", () => {
@@ -157,7 +159,7 @@ describe("ticket 81", () => {
         expect(p.inner).toContain('<audio controls preload="none"></audio>'); // no src: nothing is fetched for a missing file
         expect(readme).toContain(/data-audio="\/audio\/([^"]+)"/.exec(p.tag)![1]);
       }
-      expect(read(f), f).toContain('<p class="under next" data-next-free hidden></p>');
+      expect(read(f), f).not.toContain("data-next-free"); // ticket 108: no "Next free call" line while the bot only passes chats to Shantha
       expect(read(f), f).toMatch(/<script src="\/site\.js\?v=\w+" defer><\/script>/);
       expect(read(f).match(/<script\b[^>]*>/g)!.map((t) => t.replace(/\?v=\w+/, "")), f).toEqual(f === "index.html" ? ['<script src="/site.js" defer>', '<script type="application/ld+json">'] : ['<script src="/site.js" defer>']);
     }

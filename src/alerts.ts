@@ -23,7 +23,7 @@ const MIN = 60_000;
 const DAY = 86_400_000;
 const P = config.push;
 
-export type AlertKind = "CALL" | "SESSION" | "PACKAGE" | "CREDIT_SESSION";
+export type AlertKind = "CALL" | "SESSION" | "PACKAGE" | "CREDIT_SESSION" | "MESSAGE"; // MESSAGE: ticket 108, a chat passed to Shantha
 
 // ---------- words (English and Hindi; the Hindi is to be read by a native speaker) ----------
 const en = {
@@ -38,6 +38,11 @@ const en = {
   credit: (when: string) => `Session from package · ${when}`,
   callAfter: (when: string) => `Karmic Clarity Call · pays after the call · ${when}`, // ticket 103
   overnight: (n: number) => `${n} new bookings overnight`,
+  // Ticket 108 (Just talk): a chat the bot passed to Shantha, and the reminder before WhatsApp's 24-hour window closes. No name, no words.
+  msgTitle: "New message",
+  msgBody: "Someone wrote to you on WhatsApp. Tap to read and reply.",
+  lateTitle: "Waiting for your reply",
+  lateBody: (until: string) => `A message is waiting for you. WhatsApp lets you reply until ${until}.`,
   tomorrow: "Tomorrow",
   testTitle: "Test alert",
   testBody: "Alerts are working on this phone.",
@@ -93,6 +98,10 @@ const hi: Words = {
   credit: (when) => `पैकेज से सेशन · ${when}`,
   callAfter: (when) => `कार्मिक क्लैरिटी कॉल · कॉल के बाद भुगतान · ${when}`,
   overnight: (n) => `रात में ${n} नई बुकिंग`,
+  msgTitle: "नया संदेश",
+  msgBody: "किसी ने आपको WhatsApp पर लिखा है। पढ़ने और जवाब देने के लिए टैप करें।",
+  lateTitle: "आपके जवाब का इंतज़ार",
+  lateBody: (until) => `एक संदेश आपके जवाब का इंतज़ार कर रहा है। WhatsApp पर आप ${until} तक जवाब दे सकती हैं।`,
   tomorrow: "कल",
   testTitle: "टेस्ट अलर्ट",
   testBody: "इस फ़ोन पर अलर्ट आ रहे हैं।",
@@ -155,7 +164,7 @@ export function dueFor(role: string, nowMs: number): { dueMs: number; held: bool
 
 // ---------- queueing: one row per booking and member ----------
 // What each kind's row points at: the payment (a call, a session, a package), or the package session itself (no payment of its own).
-const PURPOSE: Record<Exclude<AlertKind, "CREDIT_SESSION">, string> = { CALL: "INTRO", SESSION: "SESSION", PACKAGE: "PACKAGE" };
+const PURPOSE: Record<Exclude<AlertKind, "CREDIT_SESSION" | "MESSAGE">, string> = { CALL: "INTRO", SESSION: "SESSION", PACKAGE: "PACKAGE" };
 
 // The practitioner(s) whose customer this is, or null when the booking doesn't stand (not paid, refunded, not booked).
 async function whoseBooking(db: Env["DB"], kind: AlertKind, id: number, after = false): Promise<number[] | null> {
@@ -164,6 +173,7 @@ async function whoseBooking(db: Env["DB"], kind: AlertKind, id: number, after = 
     const r = await db.prepare("SELECT practitioner_id AS p FROM intros WHERE id = ?1 AND pay_after = 1 AND state = 'PAID'").bind(id).first<{ p: number | null }>();
     return r ? (r.p === null ? [] : [r.p]) : null;
   }
+  if (kind === "MESSAGE") return null; // ticket 108: queued by queueTalkAlert, never here
   if (kind === "CREDIT_SESSION") {
     const s = await db.prepare("SELECT practitioner_id AS p FROM sessions WHERE id = ?1 AND state = 'CREDIT_BOOKED' AND origin = 'CREDIT'").bind(id).first<{ p: number | null }>();
     return s ? (s.p === null ? [] : [s.p]) : null;
@@ -216,6 +226,32 @@ export async function queueBookingAlert(env: Env, kind: AlertKind, id: number, n
   return res.reduce((n, r) => n + (r.meta.changes ?? 0), 0);
 }
 
+// Ticket 108 (Just talk): Shantha's phone (every active practitioner) and the owner's, when the bot passes a chat on and when the person writes
+// again while it is with her (one per chat every config.talk.alertEveryMinutes), or, with `lateFor` (their last message's time), the one
+// reminder before the 24-hour window closes. The practitioner's quiet hours apply as for bookings. Returns the rows queued.
+export async function queueTalkAlert(env: Env, convId: number, nowMs = Date.now(), lateFor?: string): Promise<number> {
+  if (!(await pushOn(env))) return 0;
+  const db = env.DB;
+  const { results: members } = await db
+    .prepare(
+      `SELECT m.id, m.role FROM members m WHERE m.workspace_id = 1 AND m.status = 'active' AND m.role IN ('OWNER', 'PRACTITIONER')
+         AND EXISTS (SELECT 1 FROM push_subs s WHERE s.member_id = m.id)`,
+    )
+    .all<{ id: number; role: string }>();
+  if (!members.length) return 0;
+  const target = lateFor ? `talk:${convId}:late:${lateFor}` : `talk:${convId}:${Math.floor(nowMs / (config.talk.alertEveryMinutes * MIN))}`;
+  const now = iso(nowMs);
+  const res = await db.batch(
+    members.map((m) => {
+      const due = dueFor(m.role, nowMs);
+      return db
+        .prepare("INSERT OR IGNORE INTO push_outbox (member_id, kind, target, state, due_at, held, created_at, updated_at) VALUES (?1, 'MESSAGE', ?2, 'PENDING', ?3, ?4, ?5, ?5)")
+        .bind(m.id, target, iso(due.dueMs), due.held ? 1 : 0, now);
+    }),
+  );
+  return res.reduce((n, r) => n + (r.meta.changes ?? 0), 0);
+}
+
 // The alert a webhook just queued goes at once, after the reply to the webhook (waitUntil), not two minutes later. Never delays the reply.
 export function pushSoon(c: Context<{ Bindings: Env }>): void {
   if (!c.env?.VAPID_PUBLIC_KEY || !c.env?.VAPID_PRIVATE_KEY) return;
@@ -228,11 +264,27 @@ export function pushSoon(c: Context<{ Bindings: Env }>): void {
 
 // ---------- what an alert says ----------
 export type Payload = { title: string; body: string; url: string; tag: string };
-type Facts = { kind: AlertKind; amount?: number; bookingId?: number; startUtc?: string | null; size?: number; conv?: number; serviceKey?: string | null; after?: boolean };
+type Facts = { kind: AlertKind; amount?: number; bookingId?: number; startUtc?: string | null; size?: number; conv?: number; serviceKey?: string | null; after?: boolean; until?: string };
 
 // The booking as it stands now, or null when it no longer does (refunded since, cancelled, gone).
-async function factsOf(db: Env["DB"], kind: AlertKind, target: string): Promise<Facts | null> {
+async function factsOf(db: Env["DB"], kind: AlertKind, target: string, nowMs = Date.now()): Promise<Facts | null> {
   const id = Number(target.split(":")[1]);
+  if (target.startsWith("talk:")) {
+    // Ticket 108: still with Shantha and still unanswered (no reply from the team since the person's last message); the reminder only
+    // while WhatsApp's 24-hour window is open.
+    const r = await db
+      .prepare(
+        `SELECT c.last_user_at AS lastUserAt FROM conversations c WHERE c.id = ?1 AND c.mode = 'HUMAN' AND c.last_user_at IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.direction = 'OUT' AND m.created_at >= c.last_user_at
+                             AND (m.dedupe_key LIKE 'admin-reply:%' OR m.dedupe_key LIKE 'app-reply:%') AND m.status NOT IN ('SKIPPED', 'FAILED'))`,
+      )
+      .bind(id)
+      .first<{ lastUserAt: string }>();
+    if (!r) return null;
+    const closes = Date.parse(r.lastUserAt) + config.windowHours * 3_600_000;
+    if (closes <= nowMs) return null;
+    return { kind, conv: id, ...(target.includes(":late:") ? { until: iso(closes) } : {}) };
+  }
   if (target.startsWith("after:")) {
     const r = await db
       .prepare("SELECT i.id AS bookingId, s.start_utc AS startUtc FROM intros i LEFT JOIN slots s ON s.id = i.slot_id WHERE i.id = ?1 AND i.pay_after = 1 AND i.state = 'PAID'")
@@ -254,6 +306,7 @@ async function factsOf(db: Env["DB"], kind: AlertKind, target: string): Promise<
       .first<{ size: number; conv: number }>();
     return r ? { kind, ...r } : null;
   }
+  if (kind === "MESSAGE") return null; // a talk: target, handled above
   const table = kind === "CALL" ? "intros" : "sessions";
   const r = await db
     .prepare(
@@ -276,6 +329,7 @@ function whenText(startUtc: string, locale: string, nowMs: number): string {
 
 // Where a tap goes: today's booking on Today (its card), another day's on the Calendar's day; a package on the person's page.
 function urlOf(f: Facts, nowMs: number): string {
+  if (f.kind === "MESSAGE") return `/app/inbox/${f.conv}`;
   if (f.kind === "PACKAGE") return `/app/people/${f.conv}`;
   if (!f.startUtc) return "/app";
   const day = istDay(Date.parse(f.startUtc));
@@ -285,6 +339,11 @@ function urlOf(f: Facts, nowMs: number): string {
 
 export function alertPayload(f: Facts, locale: string, rowId: number, nowMs = Date.now()): Payload {
   const w = W(locale);
+  if (f.kind === "MESSAGE") {
+    return f.until
+      ? { title: w.lateTitle, body: w.lateBody(whenText(f.until, locale, nowMs)), url: urlOf(f, nowMs), tag: `talk-${f.conv}` }
+      : { title: w.msgTitle, body: w.msgBody, url: urlOf(f, nowMs), tag: `talk-${f.conv}` };
+  }
   const when = f.startUtc ? whenText(f.startUtc, locale, nowMs) : "";
   const body =
     f.after ? w.callAfter(when)
@@ -365,7 +424,7 @@ export async function sendPushAlerts(env: Env, nowMs = Date.now()): Promise<numb
   // Each member's due alerts: a removed member, a changed role or a booking that no longer stands is skipped.
   const byMember = new Map<number, { row: Row; facts: Facts }[]>();
   for (const r of results) {
-    const facts = r.status === "active" && (r.role === "OWNER" || r.role === "PRACTITIONER") ? await factsOf(db, r.kind, r.target) : null;
+    const facts = r.status === "active" && (r.role === "OWNER" || r.role === "PRACTITIONER") ? await factsOf(db, r.kind, r.target, nowMs) : null;
     if (!facts) {
       await finish([r.id], "SKIPPED");
       continue;
@@ -376,10 +435,11 @@ export async function sendPushAlerts(env: Env, nowMs = Date.now()): Promise<numb
   for (const [memberId, items] of byMember) {
     const locale = items[0].row.locale ?? "en";
     // Several that waited through the quiet hours go as one; the rest one by one.
-    const waited = items.filter((x) => x.row.held);
+    // Several bookings that waited through the quiet hours go as one; messages (ticket 108) always go one per chat (the phone keeps one per chat).
+    const waited = items.filter((x) => x.row.held && x.facts.kind !== "MESSAGE");
     const groups: { ids: number[]; payload: Payload }[] =
       waited.length > 1
-        ? [{ ids: waited.map((x) => x.row.id), payload: overnightPayload(waited.length, locale) }, ...items.filter((x) => !x.row.held).map((x) => ({ ids: [x.row.id], payload: alertPayload(x.facts, locale, x.row.id, nowMs) }))]
+        ? [{ ids: waited.map((x) => x.row.id), payload: overnightPayload(waited.length, locale) }, ...items.filter((x) => !waited.includes(x)).map((x) => ({ ids: [x.row.id], payload: alertPayload(x.facts, locale, x.row.id, nowMs) }))]
         : items.map((x) => ({ ids: [x.row.id], payload: alertPayload(x.facts, locale, x.row.id, nowMs) }));
     for (const g of groups) {
       const d = await deliver(env, keys, memberId, g.payload, nowMs);

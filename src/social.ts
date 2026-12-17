@@ -60,6 +60,7 @@ import { raiseAttention } from "./send";
 import { iso } from "./slots";
 import { sendsEnvOn, sendsOn } from "./switches";
 import { validSignature } from "./whatsapp";
+import { justTalkOn } from "./talk";
 
 type C = Context<{ Bindings: Env }>;
 export type Platform = "instagram" | "messenger";
@@ -121,6 +122,11 @@ type Words = {
   followUp1: string; // the automatic follow-ups (ticket 35): 60 minutes, 20 hours, and the gentle one ([Message on WhatsApp], "Hi")
   followUp2: string;
   followUpGentle: string;
+  // Ticket 108 (Just talk): a DM or comment gets one warm line and [Message Shantha] (WhatsApp, "Hi" typed); no follow ask, no price, no call.
+  talkHello: string;
+  talkComment: string;
+  talkPointer: string;
+  btnTalk: string;
 };
 
 export function socialWords(lang: Lang): Words {
@@ -230,6 +236,10 @@ function baseWords(lang: Lang): Words {
       followUp1: copyFor("hi").autoFollowUp1,
       followUp2: copyFor("hi").autoFollowUp2,
       followUpGentle: "उम्मीद है आप ठीक हैं। अगर आप शांता राव जी से बात करना चाहें, तो बस हमें WhatsApp पर मैसेज करें। हम आपके लिए यहाँ हैं।",
+      talkHello: "नमस्ते 🙏 दिशा दिरा को लिखने के लिए धन्यवाद। यह एक ऑटोमैटिक जवाब है।\n\nशांता राव जी WhatsApp पर हर संदेश ख़ुद पढ़ती हैं और जवाब देती हैं। नीचे टैप करके उन्हें वहाँ अपने शब्दों में लिखें।",
+      talkComment: "कमेंट के लिए धन्यवाद 🙏 यह एक ऑटोमैटिक जवाब है। अगर आप शांता राव जी से बात करना चाहें, तो नीचे टैप करके उन्हें WhatsApp पर लिखें। वे हर संदेश ख़ुद पढ़ती हैं।",
+      talkPointer: "शांता जी WhatsApp पर जवाब देती हैं। नीचे टैप करके उन्हें वहाँ लिखें।",
+      btnTalk: "शांता जी को लिखें",
     };
   return {
     ask: "Namaste, and thank you for your interest in Disha Dira! We share a short Pranic Healing tip every week. Please follow us, then tap below and our booking assistant will help you with a session.",
@@ -271,6 +281,10 @@ function baseWords(lang: Lang): Words {
     followUp1: copyFor("en").autoFollowUp1,
     followUp2: copyFor("en").autoFollowUp2,
     followUpGentle: "Hope you're doing okay. If you'd like to talk to Shantha Rao, just message us on WhatsApp. We're here.",
+    talkHello: "Namaste 🙏 Thank you for writing to Disha Dira. This is an automated reply.\n\nShantha Rao reads and answers every message herself on WhatsApp. Tap below to write to her there, in your own words.",
+    talkComment: "Thank you for your comment 🙏 This is an automated reply. If you'd like to talk to Shantha Rao, tap below and write to her on WhatsApp. She reads every message herself.",
+    talkPointer: "Shantha replies on WhatsApp. Tap below to write to her there.",
+    btnTalk: "Message Shantha",
   };
 }
 
@@ -639,6 +653,19 @@ async function handle(env: Env, ev: Event, nowMs: number): Promise<void> {
     return void (await saveContact(env, r, nowMs));
   }
 
+  // Ticket 108 (Just talk): the first message of a round gets one warm line and [Message Shantha]; later ones the short pointer, at most once
+  // every config.social.nudgeEveryHours. Junk and a lone "ok" get nothing. No follow ask, no answers about prices or calls: Shantha answers.
+  if (justTalkOn(env)) {
+    const real = ev.kind === "tap" || (ev.kind === "dm" && !junk && !(text && isAckWord(text)));
+    const first = r.step !== "LINKED";
+    if (real && (first || ago(r.nudge_at, nowMs) >= config.social.nudgeEveryHours * HOUR) &&
+        (await seenOnce(env, `b:${r.platform}:${r.user_id}:${Math.floor(nowMs / (config.social.burstSeconds * 1000))}`, nowMs))) {
+      const msg = linkMessage(env, r, w, first ? w.talkHello : w.talkPointer, true, w.btnTalk);
+      if (await send(env, r, msg, nowMs, { always: true })) Object.assign(r, { step: "LINKED", link_sent_at: now, nudge_at: now, topic: null });
+    }
+    return void (await saveContact(env, r, nowMs));
+  }
+
   // Ticket 52 (CONTRACT v20): "someone did something to me" or a request to predict gets its reading-safety reply at once, at any step, with no
   // follow ask before it (as on WhatsApp, where it comes before any answer); the same reply again within config.social.sameAnswerMinutes: nothing.
   const reading = text && !junk ? readingSafety(text) : null;
@@ -800,7 +827,8 @@ async function handleComment(env: Env, ev: Extract<Event, { kind: "comment" }>, 
     if (r.paused_until && Date.parse(r.paused_until) > nowMs) return;
     if (r.stopped_at && ago(r.last_in_at, nowMs) <= config.social.rememberDays * DAY) return;
     if (ago(r.autos_since, nowMs) >= DAY) Object.assign(r, { autos_since: now, autos_today: 0 });
-    message = !linked ? askMessage(env, r, w) : linkMessage(env, r, w, booked ? w.welcomeBooked : w.commentBook, booked);
+    message = justTalkOn(env) ? linkMessage(env, r, w, w.talkComment, true, w.btnTalk) // ticket 108
+      : !linked ? askMessage(env, r, w) : linkMessage(env, r, w, booked ? w.welcomeBooked : w.commentBook, booked);
   }
   if (!(safety ? sendsEnvOn(env) : await sendsOn(env))) return safety ? alertTeam(env, ev.platform, r.user_id, safety) : undefined;
   // If a private reply refuses the message (buttons or quick replies), the same words as plain text with the links written out.
@@ -825,7 +853,8 @@ async function handleComment(env: Env, ev: Extract<Event, { kind: "comment" }>, 
     await saveContact(env, r, nowMs);
     return alertTeam(env, ev.platform, r.user_id, safety);
   }
-  if (!linked) {
+  if (justTalkOn(env)) Object.assign(r, { step: "LINKED", link_sent_at: now, nudge_at: now }); // ticket 108: their DM gets the pointer, not the hello again
+  else if (!linked) {
     r.topic ??= ev.text ? topicOf(ev.text) : null;
     if (r.step === "NEW") r.step = "ASKED";
   }

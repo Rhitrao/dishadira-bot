@@ -46,6 +46,7 @@ export function dueFollowUp(anchor: string, gentleAt: string | null, nowMs: numb
 
 // Only while messages can go out (SENDS, and the /admin pause) and bookings are open (the "Amma away" switch closes them too).
 export async function followUpsOn(env: Env): Promise<boolean> {
+  if (env.JUST_TALK === "true") return false; // ticket 108: no automatic "would you like to book?" messages while the bot only passes chats on
   const sw = await switchStates(env);
   return sw.find((s) => s.name === "SENDS")!.on && sw.find((s) => s.name === "NEW_BOOKINGS")!.on;
 }
