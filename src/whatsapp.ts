@@ -21,6 +21,7 @@ import { cardReply, isCardChoice, isCardWord, THEME_IDS } from "./cardtest";
 import { isTarotWord, tarotCodeIn, tarotCodeOut, tarotGameOn, tarotOut } from "./tarot/bot";
 import { channelChoice, isTodayWord, todayOut } from "./tarot/channelbot";
 import { channelOn } from "./tarot/channelpost";
+import { justTalkOn, talk } from "./talk";
 import { isReadingWord, readingsOut } from "./tarot/readings";
 import { tarotReadings } from "./catalogue";
 import { dailyChoice, dailyOffer, dailyOn, isDailyWord, isStopDaily } from "./tarot/daily";
@@ -314,6 +315,23 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
   // only the gentle one). Times only (src/followup.ts).
   if (realWhatsAppMessage(decision, text)) await noteWhatsAppMessage(db, conv.id, at, text);
   if (decision !== "OPT_OUT") await db.prepare("UPDATE person_state SET opted_out_at = NULL WHERE conversation_id = ?1 AND opted_out_at IS NOT NULL").bind(conv.id).run(); // any later message ends an opt-out
+
+  // Ticket 108: "Just talk" (src/talk.ts): the welcome, then the chat goes to Shantha. Safety, opt-out, the noise rules, the tarot game's
+  // words, a tap from someone with a booking open, and a typed answer to a step they are in still go the usual way below.
+  if (justTalkOn(env) && (await talkTakes())) {
+    await talk(env, conv, m.id, text);
+    return;
+  }
+  async function talkTakes(): Promise<boolean> {
+    if (decision === "IGNORE" || decision === "CRISIS" || decision === "EMERGENCY" || decision === "OPT_OUT") return false;
+    if (decision === "TAP") return !(/^(ch_posted_|daily_ty$|daily_stop$)/.test(choice ?? "") || (await hasBookingContext(db, conv!.id)));
+    if (text !== null && tarotGameOn(env) && (tarotCodeIn(text) || isTarotWord(text) || (channelOn(env) && isTodayWord(text)))) return false;
+    if ((decision === "TO_CLASSIFIER" || decision === "BUDGET_FALLBACK") && text !== null) {
+      if (classifyWithoutAI(text) !== "TO_CLASSIFIER") return false; // abuse, sexual messages, spam: src/noise.ts as before
+      if (await openStep(db, conv!.id)) return false; // their typed answer to a step (after a payment, their booking)
+    }
+    return true;
+  }
 
   const cp = copyFor(conv.locale);
   const typed = m.type === "text";

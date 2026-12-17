@@ -58,6 +58,7 @@ export type Env = {
   KARMIC_FRONT_DOOR?: string;
   // Ticket 103: "true": the Karmic Clarity Call is booked at once and paid after the call (src/payafter.ts). Off unless set.
   PAY_AFTER?: string;
+  JUST_TALK?: string; // ticket 108: the WhatsApp bot only welcomes and passes chats to Shantha (src/talk.ts)
   // Ticket 57 (CONTRACT v25): "true" opens the tarot game at /tarot and lets the word TAROT in the chat send the "Open your cards" login
   // button; anything else: /tarot is a 404 and TAROT goes to the CARD test as before. Top level and live "false", test "true".
   TAROT_GAME?: string;

@@ -30,6 +30,7 @@ import { REMINDER_AT, sendReminders } from "./remind";
 import { runDigest } from "./report";
 import { raiseAwayItems, raiseTapReminders, recordHeartbeat, returnStaleHumans } from "./watch";
 import { istDay, iso } from "./slots";
+import { talkReminders } from "./talk";
 import { bookRedirect, cleanSocial, dataDeletionPage, pageRedirect, profileRedirect, receiveMetaWebhook, socialFollowUps, verifyMetaWebhook } from "./social";
 import { sendsOn } from "./switches";
 import { switchOver } from "./switchover";
@@ -146,7 +147,7 @@ const scheduled = async (event: { cron: string; scheduledTime?: number }, env: E
   await reconcileSubs(env).catch(() => 0); // ticket 74: tarot autopay subscriptions not heard of for 6 hours
   await remindRenewals(env).catch(() => 0); // ticket 83: "renews on …" three days ahead, inside the 24-hour window only
   for (const job of [raiseAwayItems, raiseTapReminders, returnStaleHumans, sendAlerts, wipeChats, nudgeWaitingChats, mailOpenRequests, nudgeUnpaidHolds, resendSkippedPaid, sendRefundNotices, cleanSocial,
-    whatsappFollowUps, socialFollowUps, cleanFollowUps, sessionReminders, reviewAsks, cleanAfterCall, takeawayCheckins, sendPushAlerts, makeGists]) await job(env).catch(() => 0);
+    whatsappFollowUps, socialFollowUps, talkReminders, cleanFollowUps, sessionReminders, reviewAsks, cleanAfterCall, takeawayCheckins, sendPushAlerts, makeGists]) await job(env).catch(() => 0);
   await runDailyJobs(env, event.scheduledTime ?? Date.now()).catch(() => undefined);
 };
 

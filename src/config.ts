@@ -150,6 +150,13 @@ export const config = {
     mailEveryHours: 6, // Rohit is emailed about a person's request for a human at most this often
     autoReturnHours: 24, // a HUMAN chat goes back to the bot this long after the handoff if Rohit has not replied from /admin
   },
+  // Ticket 108: "Just talk" (src/talk.ts).
+  talk: {
+    shortWords: 3, // a first message of this many words or fewer ("Hi Shantha ji") gets the welcome question; a longer one is passed on at once
+    welcomeFreshHours: 72, // a "passed" within this long of the welcome says "Thank you for sharing this"; later, "Thank you for writing again"
+    remindAfterHours: 18, // one more alert to Shantha when a message has waited this long (WhatsApp lets her reply for 24 hours)
+    alertEveryMinutes: 10, // at most one "new message" alert per chat this often
+  },
   // The console's Inbox (src/inbox.ts, ticket 22).
   inbox: {
     claimMinutes: 30, // "Assign to me" lapses this long after the claim, or after the same member's last reply

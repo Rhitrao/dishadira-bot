@@ -69,6 +69,7 @@ export async function raiseTapReminders(env: Env, nowMs = Date.now()): Promise<n
 // chat the team took over themselves (ticket 36).
 export const HANDBACK_KEY = (convId: number) => `handback:${convId}`;
 export async function returnStaleHumans(env: Env, nowMs = Date.now()): Promise<number> {
+  if (env.JUST_TALK === "true") return 0; // ticket 108: a chat passed to Shantha stays with her (she gets a reminder instead, src/talk.ts)
   const { results } = await env.DB
     .prepare(
       `UPDATE conversations SET mode = 'BOT', human_since = NULL

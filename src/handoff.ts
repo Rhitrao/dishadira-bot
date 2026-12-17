@@ -13,10 +13,12 @@ import { clearStep } from "./steps";
 
 const HOUR = 3_600_000;
 
-export type HandoffWhy = "asked" | "time";
+export type HandoffWhy = "asked" | "time" | "talk";
 const MAIL: Record<HandoffWhy, { subject: string; body: string }> = {
   asked: { subject: "A customer asked for a person", body: "A customer asked to talk to a person." },
   time: { subject: "A customer needs help choosing a time", body: "A customer could not pick a call time from the list, twice in a row, so the bot passed the chat to the team." },
+  // Ticket 108 (Just talk): every new conversation is passed to Shantha.
+  talk: { subject: "Someone wrote to Shantha", body: "Someone wrote on WhatsApp and the bot passed the chat to Shantha (Just talk). She has a phone alert too." },
 };
 
 export async function requestHuman(env: Env, convId: number, nowMs = Date.now(), why: HandoffWhy = "asked"): Promise<void> {
