@@ -300,7 +300,7 @@ async function simpleDetail(c: ConsoleCtx, ch: Chat, o: { text?: string; warn?: 
 }
 
 // ---------- the thread ----------
-type Line = { id: number; dir: string; waMsg: string | null; body: string | null; wipedAt: string | null; media: number; at: string; key: string | null; status: string; kind: string };
+type Line = { id: number; dir: string; waMsg: string | null; body: string | null; wipedAt: string | null; media: number; at: string; key: string | null; status: string; kind: string; delivery: string | null; error: string | null };
 type Sender = { from: From; memberId?: number; owner?: boolean; followUp?: boolean };
 // Who wrote an outgoing message, from its key. Inbox replies carry the member (admin-reply:inbox:<chat>:m<member>:…); older /admin replies were the owner's.
 function sender(key: string | null): Sender {
@@ -321,7 +321,7 @@ async function threadHtml(env: Env, ch: Chat, m: Member, nowMs: number, all: boo
   const limit = all ? THREAD_ALL : THREAD_LATEST;
   const rowsDesc = (
     await env.DB.prepare(
-      `SELECT id, direction AS dir, wa_message_id AS waMsg, body, wiped_at AS wipedAt, (media_id IS NOT NULL) AS media, created_at AS at, dedupe_key AS key, status, kind FROM messages
+      `SELECT id, direction AS dir, wa_message_id AS waMsg, body, wiped_at AS wipedAt, (media_id IS NOT NULL) AS media, created_at AS at, dedupe_key AS key, status, kind, delivery, error FROM messages
        WHERE conversation_id = ?1 AND ${SHOWN_SQL} ORDER BY id DESC LIMIT ?2`,
     )
       .bind(ch.id, limit + 1)
@@ -362,7 +362,10 @@ async function threadHtml(env: Env, ch: Chat, m: Member, nowMs: number, all: boo
     const text = allHidden ? cc.chatTextHidden : followUp ? ic.followUpBubble : d.text;
     const label = s.from === "assistant" ? ai.find((a) => a.at <= l.at && Date.parse(l.at) - Date.parse(a.at) < MIN) : undefined;
     const labelText = label ? ((ic as Record<string, unknown>)[`label_${label.detail}`] as string | undefined) : undefined;
-    const status = l.status === "FAILED" ? cc.notDelivered : l.status === "SKIPPED" ? ic.chipNotSent : "";
+    // Ticket 110: a team reply says whether it reached her phone (WhatsApp's own ticks), and the owner sees Meta's reason when it didn't.
+    const why = l.status === "FAILED" && l.error && m.role === "OWNER" ? ` (${l.error})` : "";
+    const reached = s.from !== "team" || l.status === "FAILED" ? "" : l.delivery === "read" ? ic.chipRead : l.delivery === "delivered" ? ic.chipDelivered : l.status === "SENT" ? ic.chipSent : l.status === "UNKNOWN" ? ic.chipUnknown : "";
+    const status = l.status === "FAILED" ? cc.notDelivered + why : l.status === "SKIPPED" ? ic.chipNotSent : reached;
     const kind = [labelText, allHidden ? "" : d.note, status].filter(Boolean).join(" · ") || undefined;
     const teamName = s.owner ? ic.ownerBeforeRoles : s.memberId !== undefined ? names.get(s.memberId) : undefined;
     return bubble({ from: s.from, text, time, teamName, kind, hideSafety: !seeSafety, locale, quiet: (d.tap || followUp) && !allHidden });

@@ -65,7 +65,11 @@ const message = z.object({
   // Ticket 38: a photo or file's Meta id and type, so the team can view it on demand (src/media.ts). Captions and filenames are dropped here.
   image: mediaPart, document: mediaPart, video: mediaPart, sticker: mediaPart, audio: mediaPart,
 });
-const status = z.object({ id: z.string().min(1), status: z.string() });
+const status = z.object({
+  id: z.string().min(1),
+  status: z.string(),
+  errors: z.array(z.object({ code: z.number().optional(), title: z.string().optional(), message: z.string().optional() }).passthrough()).optional(), // ticket 110
+});
 const contact = z.object({ wa_id: z.string().optional(), profile: z.object({ name: z.string().optional() }).optional() });
 const envelope = z.object({ entry: z.array(z.unknown()) });
 const entrySchema = z.object({ changes: z.array(z.unknown()) });
@@ -213,12 +217,14 @@ async function once(env: Env, key: string, body: unknown, fn: () => Promise<void
 
 const RANK: Record<string, number> = { sent: 1, delivered: 2, read: 3 };
 
-async function handleStatus(env: Env, s: { id: string; status: string }): Promise<void> {
+async function handleStatus(env: Env, s: { id: string; status: string; errors?: { code?: number; title?: string; message?: string }[] }): Promise<void> {
   const db = env.DB;
   const row = await db.prepare("SELECT id, delivery FROM messages WHERE direction = 'OUT' AND wa_message_id = ?1").bind(s.id).first<{ id: number; delivery: string | null }>();
   if (!row) return;
   if (s.status === "failed") {
-    await db.prepare("UPDATE messages SET status = 'FAILED', delivery = 'failed', updated_at = ?2 WHERE id = ?1").bind(row.id, nowIso()).run();
+    const e = s.errors?.[0]; // ticket 110: Meta's reason, e.g. "131026 Message undeliverable"
+    const why = e ? [e.code, e.title || e.message].filter(Boolean).join(" ").slice(0, 200) || null : null;
+    await db.prepare("UPDATE messages SET status = 'FAILED', delivery = 'failed', updated_at = ?2, error = ?3 WHERE id = ?1").bind(row.id, nowIso(), why).run();
   } else if (RANK[s.status] && (RANK[row.delivery ?? ""] ?? 0) < RANK[s.status]) {
     await db.prepare("UPDATE messages SET delivery = ?2, updated_at = ?3 WHERE id = ?1").bind(row.id, s.status, nowIso()).run();
   }

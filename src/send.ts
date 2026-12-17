@@ -183,10 +183,10 @@ export async function sendMessage(env: Env, conversationId: number, out: Out, de
     id = again.id;
   }
 
-  const setStatus = (status: string, waId: string | null = null) =>
+  const setStatus = (status: string, waId: string | null = null, error: string | null = null) =>
     db
-      .prepare("UPDATE messages SET status = ?2, wa_message_id = COALESCE(?3, wa_message_id), updated_at = ?4 WHERE id = ?1")
-      .bind(id, status, waId, nowIso())
+      .prepare("UPDATE messages SET status = ?2, wa_message_id = COALESCE(?3, wa_message_id), updated_at = ?4, error = ?5 WHERE id = ?1")
+      .bind(id, status, waId, nowIso(), error)
       .run();
 
   if (!(opts.safety ? sendsEnvOn(env) : await sendsOn(env))) {
@@ -215,12 +215,20 @@ export async function sendMessage(env: Env, conversationId: number, out: Out, de
     }
     // 5xx may still have been accepted by Meta: record UNKNOWN, never resend blindly.
     const status = res.status >= 500 ? "UNKNOWN" : "FAILED";
-    await setStatus(status);
+    await setStatus(status, null, await metaError(res)); // ticket 110: why, for the owner
     return status;
   } catch {
     await setStatus("UNKNOWN"); // timeout or network error: outcome not known
     return "UNKNOWN";
   }
+}
+
+// Ticket 110: Meta's reason for refusing a message, as "<code> <message>" (no personal data: Meta's own words), or null.
+async function metaError(res: Response): Promise<string | null> {
+  const j = (await res.json().catch(() => null)) as { error?: { code?: number; message?: string; error_data?: { details?: string } } } | null;
+  const e = j?.error;
+  if (!e) return `HTTP ${res.status}`;
+  return [e.code, e.error_data?.details || e.message].filter(Boolean).join(" ").slice(0, 200) || `HTTP ${res.status}`;
 }
 
 // Free text inside the 24-hour window, the approved template outside it.

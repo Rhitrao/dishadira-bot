@@ -1166,3 +1166,10 @@ Rohit, 17 Dec 2026, 10:27: "make the Disha Dira app really simplified with the a
 4. **Today**: her waiting-chat cards have Reply only (no Hand back).
 5. From a chat she may also move her own call or session to a free time (move_booking was always "own"; the Inbox was closed to her before).
 - Tests: test/simplechats.test.ts; test/members.test.ts and test/ui.test.ts updated (her tabs, the two permission rows).
+
+### Ticket 110: a faster app, and "did my reply reach her?" (CONTRACT v78, migration 0046_message_errors)
+Rohit, 17 Dec 2026, 18:31, with a screenshot of Amma's chat: "1. The app is slow, each button takes a while to load. 2. The message was sent here but not received by the customer". Branch fast-chats, from main.
+1. **Speed** (wrangler.toml): the test and live Workers use Smart Placement (`placement = { mode = "smart" }`), so Cloudflare runs them next to their D1 database. A console page makes 9 to 15 database calls one after another (measured: Chats 10, a chat 15, Calendar 15); each used to cross from the phone's nearest data centre to the database and back.
+2. **Why a message didn't arrive** (migration 0046: messages.error): Meta's error code and words, from its answer when it refuses a message at once (src/send.ts) or from the "failed" delivery status it sends later (src/whatsapp.ts). No personal data: Meta's own words.
+3. **Ticks on team replies** (src/inbox.ts, both the owner's Inbox and Shantha's Chats): under each reply by the team, "Sent ✓", "Delivered ✓✓" or "Read ✓✓" as WhatsApp reports it, "Sending… check again in a minute" when the outcome isn't known yet, and "Message not delivered" when it failed. The owner also sees Meta's reason, e.g. "(131026 Message undeliverable)"; Shantha doesn't. Bot and assistant messages are unchanged.
+- Tests: test/fastchats.test.ts; test/whatsapp.test.ts (a failed status keeps Meta's reason).

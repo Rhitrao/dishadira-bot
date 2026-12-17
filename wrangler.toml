@@ -59,6 +59,8 @@ name = "EMAIL"
 
 [env.test]
 name = "dishadira-bot-test"
+# Ticket 110: run the Worker next to its database, so a console page's 10 to 15 database reads don't each cross the world.
+placement = { mode = "smart" }
 
 [[env.test.d1_databases]]
 binding = "DB"
@@ -103,6 +105,8 @@ name = "EMAIL"
 
 [env.live]
 name = "dishadira-bot-live"
+# Ticket 110: run the Worker next to its database (Smart Placement), so the console answers quickly from Bengaluru.
+placement = { mode = "smart" }
 
 [[env.live.d1_databases]]
 binding = "DB"
