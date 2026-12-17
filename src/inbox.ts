@@ -28,7 +28,7 @@ import { gistCard } from "./gist";
 import { moveCall } from "./outcomes";
 import { noSellActiveFor, personState } from "./noise";
 import { razorpay } from "./pay/razorpay";
-import { sendMessage, sendOrTemplate, templateVariant, type Out } from "./send";
+import { STUCK_MS, sendMessage, sendOrTemplate, templateVariant, type Out } from "./send";
 import { availableSlots, formatIstLang, generateSlots, holdSlot, isHoliday, isTimeOff, iso, istDay, istMinutes, nextWorkingDays, PRACTITIONER_SQL, spreadTimes, type Slot, type SlotKind } from "./slots";
 import { bookingsOpen } from "./switches";
 import { collapseWiped, describe, earlierLink, keptFor, SHOWN_SQL, THREAD_ALL, THREAD_LATEST, wipedLine } from "./chat";
@@ -178,7 +178,7 @@ details.done .panel .btn{width:100%;margin-top:12px}
 
 type Flash = { text: string } | null;
 const FLASH: Record<string, keyof InboxCopy> = {
-  sent: "flashSent", followup: "flashFollowUp", skipped: "flashSkipped", dup: "flashDup", blocked: "flashBlocked", window: "flashWindow",
+  sent: "flashSent", followup: "flashFollowUp", skipped: "flashSkipped", dup: "flashDup", sending: "flashSending", blocked: "flashBlocked", window: "flashWindow",
   notapproved: "flashNotApproved", assigned: "flashAssigned", handedback: "flashHandedBack", done: "flashDone", gone: "flashGone", takenover: "flashTakenOver",
 };
 const flashFor = (code: string | undefined, locale: string): Flash => (code && FLASH[code] ? { text: inboxCopy(locale)[FLASH[code]] as string } : null);
@@ -364,7 +364,11 @@ async function threadHtml(env: Env, ch: Chat, m: Member, nowMs: number, all: boo
     const labelText = label ? ((ic as Record<string, unknown>)[`label_${label.detail}`] as string | undefined) : undefined;
     // Ticket 110: a team reply says whether it reached her phone (WhatsApp's own ticks), and the owner sees Meta's reason when it didn't.
     const why = l.status === "FAILED" && l.error && m.role === "OWNER" ? ` (${l.error})` : "";
-    const reached = s.from !== "team" || l.status === "FAILED" ? "" : l.delivery === "read" ? ic.chipRead : l.delivery === "delivered" ? ic.chipDelivered : l.status === "SENT" ? ic.chipSent : l.status === "UNKNOWN" ? ic.chipUnknown : "";
+    const stuck = (l.status === "PENDING" || l.status === "SENDING") && nowMs - Date.parse(l.at) > STUCK_MS;
+    const reached =
+      s.from !== "team" || l.status === "FAILED"
+        ? ""
+        : l.delivery === "read" ? ic.chipRead : l.delivery === "delivered" ? ic.chipDelivered : l.status === "SENT" ? ic.chipSent : stuck ? ic.chipStuck : l.status === "UNKNOWN" || l.status === "PENDING" || l.status === "SENDING" ? ic.chipUnknown : "";
     const status = l.status === "FAILED" ? cc.notDelivered + why : l.status === "SKIPPED" ? ic.chipNotSent : reached;
     const kind = [labelText, allHidden ? "" : d.note, status].filter(Boolean).join(" · ") || undefined;
     const teamName = s.owner ? ic.ownerBeforeRoles : s.memberId !== undefined ? names.get(s.memberId) : undefined;
@@ -618,7 +622,19 @@ inbox.post("/:id{[0-9]+}/reply", async (c) => {
   if (!inWindow(ch, now)) return again(c, ch, ic.flashWindow, { status: 409 });
   try {
     const key = `admin-reply:inbox:${ch.id}:m${m.id}:${(await sha256Hex(text)).slice(0, 16)}`;
-    const res = await sendMessage(c.env, ch.id, { type: "text", text }, key);
+    // Ticket 110: the send finishes even if the phone gives up waiting or the form is sent twice (a slow connection), so no reply is left
+    // half-sent: a cut-off request used to leave its row PENDING, and the second tap then saw a "duplicate" and sent nothing.
+    const sending = sendMessage(c.env, ch.id, { type: "text", text }, key);
+    try {
+      c.executionCtx.waitUntil(sending.catch(() => undefined));
+    } catch {
+      // no execution context (tests)
+    }
+    const res = await sending;
+    if (res === "DUPLICATE") {
+      const row = await c.env.DB.prepare("SELECT status FROM messages WHERE dedupe_key = ?1 AND direction = 'OUT'").bind(key).first<{ status: string }>();
+      if (row && (row.status === "PENDING" || row.status === "SENDING")) return to(c, ch.id, "sending"); // the first tap's send is still going
+    }
     const went = res === "SENT" || res === "SKIPPED" || res === "UNKNOWN";
     const resolve = c.env.DB.prepare(`UPDATE attention SET resolved_at = ?2 WHERE target = ?1 AND resolved_at IS NULL AND kind IN ('FREE_TEXT', 'MEDIA_FROM_CUSTOMER', 'OUTSIDE_WINDOW')`).bind(`conv:${ch.id}`, iso(now));
     await c.env.DB.batch([...(went ? [claimStmt(c.env, ch.id, m, now)] : []), ...(res === "SENT" ? [resolve] : []), auditStmt(c, "INBOX_REPLY", `conv:${ch.id}`, res)]);

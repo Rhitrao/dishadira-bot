@@ -141,6 +141,9 @@ const summary = (out: Out) =>
 // `safety` is for the crisis and emergency messages only: they reach blocked people too, and go out while the SENDS switch is paused
 // (never when the SENDS env flag is "false"). `record` (ticket 78) is what the chat history keeps instead of the words sent (the call's
 // takeaway is the practice's record, seen like the team's notes, so the chat shows only a label).
+// Ticket 110: how long a message may sit as PENDING or SENDING before it counts as stuck.
+export const STUCK_MS = 60_000;
+
 export async function sendMessage(env: Env, conversationId: number, out: Out, dedupeKey: string, opts: { safety?: boolean; record?: string } = {}): Promise<SendResult> {
   const db = env.DB;
   const conv = await db
@@ -174,10 +177,17 @@ export async function sendMessage(env: Env, conversationId: number, out: Out, de
   let id = ins.meta.last_row_id;
   if (!ins.meta.changes) {
     // A row that never went out (SENDS was off, or Meta refused it) does not count as sent, so the same intent may try again.
-    // SENT, SENDING, PENDING and UNKNOWN never do: the message may be on its way. One caller wins the UPDATE.
+    // SENT, SENDING and UNKNOWN never do: the message may be on its way. One caller wins the UPDATE.
+    // Ticket 110: nor does a PENDING row left for over a minute. PENDING is set before Meta is called (SENDING comes first), so such a row
+    // never reached Meta: its request was cut off (a slow phone sent the form twice, or the page was left) and the message would be lost.
+    // A team reply stuck in SENDING may go again too, because a person chose to send it again ("Not sent. Please send it again."); the bot's
+    // own messages never resend from SENDING (Meta may have it).
+    const stale = new Date(Date.now() - STUCK_MS).toISOString();
     const again = await db
-      .prepare("UPDATE messages SET status = 'PENDING', updated_at = ?2 WHERE dedupe_key = ?1 AND direction = 'OUT' AND status IN ('SKIPPED', 'FAILED') RETURNING id")
-      .bind(dedupeKey, nowIso())
+      .prepare(
+        "UPDATE messages SET status = 'PENDING', updated_at = ?2 WHERE dedupe_key = ?1 AND direction = 'OUT' AND (status IN ('SKIPPED', 'FAILED') OR (status = 'PENDING' AND COALESCE(updated_at, created_at) < ?3) OR (status = 'SENDING' AND dedupe_key LIKE 'admin-reply:%' AND COALESCE(updated_at, created_at) < ?3)) RETURNING id",
+      )
+      .bind(dedupeKey, nowIso(), stale)
       .first<{ id: number }>();
     if (!again) return "DUPLICATE";
     id = again.id;

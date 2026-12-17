@@ -63,3 +63,41 @@ describe("is my reply delivered?", { timeout: 30_000 }, () => {
     }
   });
 });
+
+describe("a reply cut off half-way is never lost", { timeout: 30_000 }, () => {
+  async function stuckRow(id: number, text: string, status: string, ageMs: number) {
+    const page = await (await h.get(`/app/inbox/${id}`, PRAC)).text();
+    const member = (await h.db.prepare("SELECT id FROM members WHERE email = ?1").bind(PRAC).first<{ id: number }>())!.id;
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+    const at = iso(NOW - ageMs);
+    await h.db
+      .prepare("INSERT INTO messages (conversation_id, direction, dedupe_key, kind, body, status, created_at, updated_at) VALUES (?1, 'OUT', ?2, 'text', ?3, ?4, ?5, ?5)")
+      .bind(id, `admin-reply:inbox:${id}:m${member}:${hash}`, text, status, at)
+      .run();
+    return page;
+  }
+
+  it("a reply left PENDING (the first tap was cut off) shows 'Not sent' and goes when she sends it again", async () => {
+    const id = await chat("910000000031");
+    const page = await stuckRow(id, "Hi I am available from 2 pm on 20 Dec, please confirm", "PENDING", 5 * 60_000);
+    expect(await (await h.get(`/app/inbox/${id}`, PRAC)).text()).toContain("Not sent. Please send it again.");
+    const res = await h.post(`/app/inbox/${id}/reply`, { csrf: csrfOf(page), text: "Hi I am available from 2 pm on 20 Dec, please confirm", seen: "" }, PRAC);
+    expect(res.headers.get("Location")).toBe(`/app/inbox/${id}?m=sent`);
+    expect(await h.db.prepare(`SELECT COUNT(*) AS n, MAX(status) AS status FROM messages WHERE id IN (${out(id)})`).first()).toEqual({ n: 1, status: "SENT" });
+  });
+
+  it("a second tap while the first is still sending sends nothing twice and says it is on its way", async () => {
+    const id = await chat("910000000032");
+    const page = await stuckRow(id, "Namaste, this is Shantha.", "SENDING", 5_000);
+    const res = await h.post(`/app/inbox/${id}/reply`, { csrf: csrfOf(page), text: "Namaste, this is Shantha.", seen: "" }, PRAC);
+    expect(res.headers.get("Location")).toBe(`/app/inbox/${id}?m=sending`);
+    expect(await (await h.get(`/app/inbox/${id}?m=sending`, PRAC)).text()).toContain("Your reply is on its way.");
+  });
+
+  it("the bot's own message stuck in SENDING is never sent again (Meta may have it)", async () => {
+    const id = await chat("910000000033");
+    await h.db.prepare("INSERT INTO messages (conversation_id, direction, dedupe_key, kind, body, status, created_at, updated_at) VALUES (?1, 'OUT', 'talk:welcome:x', 'text', 'Hello', 'SENDING', ?2, ?2)").bind(id, iso(NOW - 600_000)).run();
+    const { sendMessage } = await import("../src/send");
+    expect(await sendMessage(h.env(), id, { type: "text", text: "Hello" }, "talk:welcome:x")).toBe("DUPLICATE");
+  });
+});
