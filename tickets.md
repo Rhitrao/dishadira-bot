@@ -1154,5 +1154,6 @@ Rohit, 17 Dec 2026, 08:56: "If anyone comments on the reel or DMs, it should han
 3. **Nothing goes back to the bot**: returnStaleHumans does nothing while JUST_TALK is on; followUpsOn is false (no booking follow-ups, after-call reminders, review asks or check-ins); a handed-over chat gets no "Got it, this is with our team" on top of "passed".
 4. **Instagram and Messenger** (src/social.ts): a DM gets one warm line and [Message Shantha] (wa.me, "Hi" typed, the ref kept); later messages the short pointer, at most once in 6 hours; a comment gets the comment line as a private reply. No follow ask, no follow check, no prices. Safety, insults, "stop" and "delete my data" as before.
 5. **Website**: every booking button becomes "Message Shantha" ("Hi Shantha · web", "नमस्ते शांता जी · webhi"); the steps say write, she replies herself, only if it helps; "What your 15 minutes look like" is hidden; no "Next free call" line. Prices stay listed.
-- Tests: test/talk.test.ts (10), test/social.test.ts "Just talk" (4), test/site.test.ts updated.
+6. **Came from IG**: a WhatsApp chat opened from our Instagram or Messenger reply ("(ref: IG…)") keeps IG or FB as its source, so the console shows where she came from. A tap on the 18+ question (age_) still reaches the booking code, for when Shantha books for someone.
+- Tests: test/talk.test.ts (11), test/social.test.ts "Just talk" (4), test/site.test.ts updated.
 - Not in this ticket: Meta App Review for comment replies (docs/SOCIAL.md), the reel editor (not part of the Worker).

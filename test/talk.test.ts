@@ -18,7 +18,7 @@ beforeEach(async () => {
   await w.start();
   keys ??= await testKeys();
   w.extra = { JUST_TALK: "true", ...keys };
-  const base = w.fetchMock.getMockImplementation()!;
+  const base = w.fetchMock.getMockImplementation() as (u: string, i: never) => Promise<Response>;
   w.fetchMock.mockImplementation(async (u: string, i: never) => (String(u).includes("fcm.googleapis.com") ? new Response("", { status: 201 }) : base(u, i)));
   // Shantha (a practitioner) and the owner, each with a phone that takes alerts.
   for (const [email, role] of [["owner@example.test", "OWNER"], ["shantha@example.test", "PRACTITIONER"]]) {
@@ -72,6 +72,13 @@ describe("WhatsApp", { timeout: 30_000 }, () => {
     await w.typed(her, "I lost my job last month and I can't stop worrying");
     expect(w.texts()).toEqual([EN.firstPassed]);
     expect((await w.conv(her)).mode).toBe("HUMAN");
+  });
+
+  it("a chat opened from an Instagram reply (\"Hi (ref: IG…)\") gets the welcome and shows Came from IG", async () => {
+    const her = w.newPhone();
+    await w.typed(her, "Hi (ref: IGK7Q2M)");
+    expect(w.texts()).toEqual([EN.welcome]);
+    expect((await w.conv(her)).source).toBe("IG");
   });
 
   it("Hindi: Devanagari gets the Hindi welcome and the chat is kept in Hindi", async () => {

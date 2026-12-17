@@ -287,6 +287,8 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
   if (text && ref) {
     text = text.replace(REF_PATTERN, "").trim();
     await db.prepare("UPDATE social_contacts SET wa_conversation_id = ?1 WHERE ref_code = ?2").bind(conv.id, ref[1].toUpperCase()).run();
+    // Ticket 108: the console's "Came from" then says Instagram (or Facebook) for a chat opened from our reply there.
+    await keepSource(db, conv.id, ref[1].toUpperCase().startsWith("IG") ? "IG" : "FB", at).catch(() => undefined);
   }
   // Ticket 77: "Book a call · web" or "TAROT · A1" as the first message of a conversation: the code says where she came from (kept on the
   // conversation, then on the booking), and the rest is the message, handled and stored exactly as "Book a call" or "TAROT" (src/warm.ts).
@@ -324,7 +326,8 @@ async function handleMessage(env: Env, m: Msg, from: string, name: string | unde
   }
   async function talkTakes(): Promise<boolean> {
     if (decision === "IGNORE" || decision === "CRISIS" || decision === "EMERGENCY" || decision === "OPT_OUT") return false;
-    if (decision === "TAP") return !(/^(ch_posted_|daily_ty$|daily_stop$)/.test(choice ?? "") || (await hasBookingContext(db, conv!.id)));
+    // age_: the 18+ question the bot asks when the team books for someone (src/inbox.ts); ch_ and daily_: the tarot channel and daily card.
+    if (decision === "TAP") return !(/^(age_|ch_posted_|daily_ty$|daily_stop$)/.test(choice ?? "") || (await hasBookingContext(db, conv!.id)));
     if (text !== null && tarotGameOn(env) && (tarotCodeIn(text) || isTarotWord(text) || (channelOn(env) && isTodayWord(text)))) return false;
     if ((decision === "TO_CLASSIFIER" || decision === "BUDGET_FALLBACK") && text !== null) {
       if (classifyWithoutAI(text) !== "TO_CLASSIFIER") return false; // abuse, sexual messages, spam: src/noise.ts as before
