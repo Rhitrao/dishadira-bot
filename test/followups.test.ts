@@ -180,7 +180,7 @@ describe("item 3: practitioners read their own customers' chats, read-only", () 
     const other = await h.get(`/app/people/${theirs.id}`, PRAC);
     expect(other.status).toBe(403);
     expect(await other.text()).not.toContain("a question about the timing");
-    expect((await h.get(`/app/inbox/${mine.id}`, PRAC)).status).toBe(403); // the Inbox stays owner and staff only
+    expect((await h.get(`/app/inbox/${mine.id}`, PRAC)).status).toBe(200); // ticket 109: she answers chats in Chats now
   });
 
   it("staff masking is unchanged: staff read the chat but never a safety line", async () => {
@@ -322,7 +322,7 @@ describe("item 7: the Inbox moves a paid ₹99 call, once, on the reschedule cod
     expect(await one("SELECT slot_id AS s FROM intros WHERE id = ?1", c.intro.id)).toEqual({ s: intro!.slotId });
   });
 
-  it("a time someone else has is refused and nothing changes; a practitioner can't reach it", async () => {
+  it("a time someone else has is refused and nothing changes; the practitioner whose call it is may move it (ticket 109)", async () => {
     const c = await waitingWithCall();
     const other = await customer("Kiran Other");
     expect((await holdSlot(h.db, { kind: "CALL", startUtc: NEW_TIME, ownerId: other.id, nowMs: Date.now() })).ok).toBe(true);
@@ -332,8 +332,9 @@ describe("item 7: the Inbox moves a paid ₹99 call, once, on the reschedule cod
     expect(await one("SELECT state, slot_id AS s FROM intros WHERE id = ?1", c.intro.id)).toEqual({ state: "PAID", s: c.intro.slotId });
     expect(await h.audits("INBOX_MOVE_CALL")).toHaveLength(0);
     const prac = await h.post(`/app/inbox/${c.id}/move-call`, { csrf: await h.tokenFor(PRAC, `inbox:move-call:${c.id}`), intro: String(c.intro.id), time: "2026-10-06T11:00:00Z" }, PRAC);
-    expect(prac.status).toBe(403);
-    expect(await one("SELECT state FROM intros WHERE id = ?1", c.intro.id)).toEqual({ state: "PAID" });
+    // Ticket 109: it is her own call, so she may move it from the chat to a free time (move_booking "own").
+    expect(prac.status).not.toBe(403);
+    expect(await one("SELECT state FROM intros WHERE id = ?1", c.intro.id)).toEqual({ state: "RESCHEDULED" });
   });
 });
 
