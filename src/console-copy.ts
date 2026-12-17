@@ -12,6 +12,7 @@ const en = {
   skipToContent: "Skip to the main part",
   tabToday: "Today",
   tabInbox: "Inbox",
+  tabChats: "Chats", // ticket 109: the practitioner's name for the Inbox
   tabCalendar: "Calendar",
   tabPeople: "People",
   tabPayments: "Payments",
@@ -282,6 +283,7 @@ const hi: ConsoleCopy = {
   skipToContent: "सीधे मुख्य हिस्से पर जाएँ",
   tabToday: "आज",
   tabInbox: "इनबॉक्स",
+  tabChats: "चैट",
   tabCalendar: "कैलेंडर",
   tabPeople: "लोग",
   tabPayments: "पेमेंट",

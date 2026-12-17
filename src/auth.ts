@@ -108,19 +108,22 @@ export async function seedMembers(env: Env): Promise<boolean> {
 // ---- the permission table (docs/CONSOLE-PRD.md, "Users, roles and permissions"), one row per action ----
 // yes | no | ask: as written. own: only for the practitioner's own calls, sessions and customers (target.practitionerId).
 // own-call-window: own, and only from 1 hour before the call starts to 1 hour after it ends. not-safety: yes, except safety messages.
+// own-or-not-safety (ticket 109): any chat that isn't a safety one, and a safety one only for her own customers.
 export type Decision = "yes" | "no" | "ask";
-type Cell = Decision | "own" | "own-call-window" | "not-safety";
+type Cell = Decision | "own" | "own-call-window" | "not-safety" | "own-or-not-safety";
 
 export const PERMISSIONS = {
   view_today: { OWNER: "yes", PRACTITIONER: "own", STAFF: "yes" }, // See Today (staff: inbox and bookings)
   view_calendar: { OWNER: "yes", PRACTITIONER: "own", STAFF: "yes" }, // See the calendar
   set_hours: { OWNER: "yes", PRACTITIONER: "own", STAFF: "no" }, // Set working hours and block time off
   mark_outcome: { OWNER: "yes", PRACTITIONER: "own", STAFF: "no" }, // Mark a call outcome, offer a session
-  reply_chat: { OWNER: "yes", PRACTITIONER: "no", STAFF: "yes" }, // Reply to a handed-over chat
+  // Ticket 109 (Rohit, 17 Dec 2026: "the ability for my mom to handle the chats"): the practitioner replies to chats too, now that the
+  // bot passes every chat to Shantha (ticket 108); safety follow-ups stay with the owner (read_chat below).
+  reply_chat: { OWNER: "yes", PRACTITIONER: "yes", STAFF: "yes" }, // Reply to a handed-over chat
   // See a customer's full phone number. Ticket 46 (the owner's decision of 4 Nov 2026, CONTRACT v15): shown, as a tel: link, to the owner
   // and to a practitioner for her own customers, with no reveal step; staff keep the last 4 digits.
   reveal_phone: { OWNER: "yes", PRACTITIONER: "own", STAFF: "no" },
-  read_chat: { OWNER: "yes", PRACTITIONER: "own", STAFF: "not-safety" }, // Read a customer's chat
+  read_chat: { OWNER: "yes", PRACTITIONER: "own-or-not-safety", STAFF: "not-safety" }, // Read a customer's chat (ticket 109: every chat; a safety one only for her own customers)
   move_booking: { OWNER: "yes", PRACTITIONER: "own", STAFF: "yes" }, // Move or cancel a booking
   record_payment: { OWNER: "yes", PRACTITIONER: "no", STAFF: "ask" }, // Record money received outside Razorpay
   refund: { OWNER: "yes", PRACTITIONER: "no", STAFF: "ask" }, // Refund
@@ -152,6 +155,7 @@ export function can(member: Member | null | undefined, action: Action, target?: 
   const cell: Cell = PERMISSIONS[action][member.role];
   if (cell === "yes" || cell === "no" || cell === "ask") return cell;
   if (cell === "not-safety") return target && !target.safety ? "yes" : "no";
+  if (cell === "own-or-not-safety") return target && (!target.safety || (target.practitionerId != null && target.practitionerId === member.id)) ? "yes" : "no";
   // "own" cells need a target that names this member; no target means no (use canAny for tabs and screens).
   const own = target?.practitionerId != null && target.practitionerId === member.id;
   if (cell === "own") return own ? "yes" : "no";

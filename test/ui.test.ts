@@ -139,7 +139,7 @@ describe("the page frame", () => {
   it("shows each role exactly its tabs: owner six, staff four, practitioner four (her Settings: only her phone alerts, ticket 45)", () => {
     expect(tabsFor("OWNER")).toEqual(["today", "inbox", "calendar", "people", "payments", "settings"]);
     expect(tabsFor("STAFF")).toEqual(["today", "inbox", "calendar", "people"]);
-    expect(tabsFor("PRACTITIONER")).toEqual(["today", "calendar", "people", "settings"]);
+    expect(tabsFor("PRACTITIONER")).toEqual(["today", "inbox", "calendar", "settings"]); // ticket 109
     for (const role of CONSOLE_ROLES) {
       const page = frame(role);
       const links = new Set(hrefs(page).filter((h) => h.startsWith("/app") && !/^\/app\/(brand\/|manifest\.webmanifest)/.test(h))); // not the icons and manifest
@@ -154,7 +154,7 @@ describe("the page frame", () => {
     }
   });
 
-  it("hides money and settings from staff and practitioners, and the inbox from practitioners", () => {
+  it("hides money and settings from staff and practitioners; the practitioner's Inbox is called Chats (ticket 109)", () => {
     for (const role of ["STAFF", "PRACTITIONER"] as const) {
       const page = frame(role);
       expect(page).not.toContain("/app/payments");
@@ -163,7 +163,9 @@ describe("the page frame", () => {
     expect(frame("STAFF")).not.toContain("/app/settings");
     // The practitioner's Settings tab holds only her phone alerts (ticket 45; test/alerts.test.ts checks the page has nothing else).
     expect(frame("PRACTITIONER")).toContain('href="/app/settings"');
-    expect(frame("PRACTITIONER")).not.toContain("/app/inbox");
+    expect(frame("PRACTITIONER")).toContain('href="/app/inbox"');
+    expect(frame("PRACTITIONER")).toContain(">Chats<");
+    expect(frame("PRACTITIONER")).not.toContain('href="/app/people"');
   });
 
   it("marks the current tab, in the rail and in the bar", () => {
@@ -177,7 +179,7 @@ describe("the page frame", () => {
   it("renders in Hindi for a Hindi member, with a switch back to English", () => {
     const page = frame("PRACTITIONER", "hi");
     expect(page).toContain('<html lang="hi">');
-    for (const w of ["आज", "कैलेंडर", "लोग", "प्रैक्टिशनर"]) expect(page).toContain(w);
+    for (const w of ["आज", "कैलेंडर", "चैट", "प्रैक्टिशनर"]) expect(page).toContain(w);
     expect(page).toContain('name="locale" value="en"');
     expect(page).toContain(">English</button>");
   });
@@ -205,7 +207,7 @@ describe("the page frame", () => {
 
   it("titles each screen with its question, and no developer's \"Visible to\" line (ticket 46)", () => {
     expect(rolesFor("payments")).toEqual(["OWNER"]);
-    expect(rolesFor("inbox")).toEqual(["OWNER", "STAFF"]);
+    expect(rolesFor("inbox")).toEqual(["OWNER", "PRACTITIONER", "STAFF"]); // ticket 109
     expect(str(screenHead("inbox"))).toBe('<header class="screen"><h1>Who is waiting for a reply?</h1></header>');
     expect(str(screenHead("settings", "en", { roles: ["OWNER"] }))).not.toContain("Visible");
     expect(str(screenHead("today", "hi"))).toContain("अभी मुझे क्या करना है?");

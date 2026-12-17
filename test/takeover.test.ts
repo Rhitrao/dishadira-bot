@@ -85,22 +85,22 @@ describe("Take over this chat (/app person page)", () => {
     expect(await (await h.get(`/app/people/${id}`)).text()).not.toContain(pc.takeOver);
   });
 
-  it("staff may take over (as they may reply in the Inbox); a practitioner sees no button and the POST is refused", async () => {
+  it("staff and, from ticket 109, the practitioner may take over (as they may reply in the Inbox)", async () => {
     const id = await customer();
     expect(await (await h.get(`/app/people/${id}`, STAFF)).text()).toContain(pc.takeOver);
     expect((await takeOver(id, STAFF)).status).toBe(303);
     expect((await conv(id))?.mode).toBe("HUMAN");
     expect((await h.audits("INBOX_TAKE_OVER"))[0].memberId).toBe((await h.member(STAFF))!.id);
 
-    // The practitioner's own customer: they read the chat, but can't reply, so can't take it over.
+    // Ticket 109: the practitioner replies to chats now, so she may take over her own customer's chat too.
     const other = await customer("919800000102");
     const prac = (await h.member(PRAC))!.id;
     await h.db.prepare("INSERT INTO intros (conversation_id, service, state, practitioner_id) VALUES (?1, 'HEALING', 'PAID', ?2)").bind(other, prac).run();
     const page = await h.get(`/app/people/${other}`, PRAC);
     expect(page.status).toBe(200);
-    expect(await page.text()).not.toContain(pc.takeOver);
-    expect((await takeOver(other, PRAC)).status).toBe(403);
-    expect((await conv(other))?.mode).toBe("BOT");
+    expect(await page.text()).toContain(pc.takeOver);
+    expect((await takeOver(other, PRAC)).status).toBe(303);
+    expect((await conv(other))?.mode).toBe("HUMAN");
   });
 
   it("a chat with an open safety item: the owner may, staff may not", async () => {

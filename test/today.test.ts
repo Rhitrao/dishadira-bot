@@ -339,7 +339,7 @@ describe("PRD check 8: a stale booking", () => {
     const pLoose = prac.slice(prac.indexOf(">Loose ends<"));
     expect(pLoose).toContain(`href="#b-intro-${b.id}"`);
     expect(pLoose).not.toContain("payment link");
-    expect(pLoose).not.toContain("chat");
+    expect(pLoose).toContain("1 chat is still waiting for a reply"); // ticket 109: she replies to chats now
   });
 });
 
@@ -385,14 +385,14 @@ describe("role views", () => {
     const html = await page(PRAC);
     expect(html).toContain("Crisis message from Asha");
     expect(html).not.toContain("Ravi");
-    expect(html).not.toContain(">Waiting for a reply<");
-    expect(html).not.toContain("Leela");
+    expect(html).toContain(">Waiting for a reply<"); // ticket 109: the chats are hers to answer
+    expect(html).toContain("Leela");
     expect(html).not.toContain(">Approvals<");
     expect(html).not.toContain("Refund ₹99");
     for (const b of ["Bookings are paused", "Payments are failing", "The bot hasn't run"]) expect(html).not.toContain(b);
     expect(html).not.toContain('href="/app/payments"');
-    expect(html).not.toContain('href="/app/inbox');
-    expect(html).toContain(`href="/app/people/${mine.conv}"`); // Open chat goes to the person, not the inbox
+    expect(html).toContain('href="/app/inbox"'); // her Chats tab (ticket 109)
+    expect(html).toContain(`href="/app/people/${mine.conv}"`); // a safety card's Open chat still goes to the person, not the inbox
     expect(formFor(html, "/app/today/handback")).toBeUndefined();
     expect(formFor(html, "/app/today/decide")).toBeUndefined();
     expect(formFor(html, "/app/today/outcome", { id: String(theirs.id) })).toBeUndefined();

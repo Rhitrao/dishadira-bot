@@ -85,7 +85,8 @@ const inWindow = (ch: Chat, nowMs: number) => windowEnd(ch) > nowMs;
 // What each member may do with this chat, from the permission table. Every button below is drawn from this, and every POST asks it again.
 export function rights(m: Member, ch: Chat) {
   const act = ch.waiting === 1 && can(m, "reply_chat") === "yes" && can(m, "read_chat", { safety: isSafety(ch) }) === "yes";
-  const book = act && can(m, "move_booking", { practitionerId: null }) === "yes";
+  // Ticket 109: a practitioner books for the person only with herself (her own calendar), from the chat.
+  const book = act && can(m, "move_booking", { practitionerId: m.role === "PRACTITIONER" ? m.id : null }) === "yes";
   return {
     act,
     seeSafety: can(m, "read_chat", { safety: true }) === "yes",
@@ -164,6 +165,13 @@ details.done .panel .btn{width:100%;margin-top:12px}
 .nextsteps>details[open]{grid-column:1/-1}
 @media (min-width:900px){.nextsteps{display:flex}.nextsteps .btn,.nextsteps summary.btn{width:auto;height:auto}}
 .ibx .card .why{margin:4px 0 0}
+.simple{font-size:1.06em}
+.simple .who-h{font-size:1.3em}
+.simple textarea{min-height:150px;font-size:18px;line-height:1.45}
+.simple .btn{width:100%;min-height:52px;font-size:17px}
+.simple .sacts{display:grid;gap:10px;margin:12px 0}
+.simple .sacts form{margin:0}
+.simple .muted.small{font-size:14px;margin:6px 0 0}
 .wide-only{display:none}
 @media (min-width:900px){.wide-only{display:inline-flex}}
 `;
@@ -186,6 +194,7 @@ async function renderScreen(c: ConsoleCtx, o: { view: View; openId?: number; det
   const now = Date.now();
   const locale = m.locale;
   const ic = inboxCopy(locale);
+  if (m.role === "PRACTITIONER") return simpleScreen(c, o);
   const chats = await waitingChats(c.env);
   const counts: Record<View, number> = {
     all: chats.length,
@@ -223,6 +232,71 @@ async function renderScreen(c: ConsoleCtx, o: { view: View; openId?: number; det
     }),
     o.status ?? 200,
   );
+}
+
+// ---------- ticket 109: Shantha's simple view (the practitioner) ----------
+// One list ("Waiting for your reply", oldest first, no views, no claims) and, when a chat is open, the chat itself: who, the messages,
+// a large reply box, "Finished with this chat" and "Book a call for her". Safety follow-ups stay with the owner and are not listed here.
+// Larger type and full-width buttons; the same routes, rights and checks as the Inbox.
+async function simpleScreen(c: ConsoleCtx, o: { openId?: number; detail?: unknown; flash?: Flash; status?: 200 | 400 | 409 | 503 }) {
+  const m = c.get("member");
+  const now = Date.now();
+  const locale = m.locale;
+  const ic = inboxCopy(locale);
+  const chats = (await waitingChats(c.env)).filter((ch) => !isSafety(ch));
+  const items = chats.map((ch) =>
+    listRow({
+      href: `/app/inbox/${ch.id}`,
+      title: customerName(ch, locale),
+      sub: ic.simpleWrote(ago(now - Date.parse(ch.lastUserAt ?? since(ch)), ic)),
+      end: statusChip(inWindow(ch, now) ? replyLine(ch, locale, now) : ic.windowClosedShort, inWindow(ch, now) ? "plain" : "attention"),
+      on: ch.id === o.openId,
+    }),
+  );
+  const list = section(ic.simpleWaiting, chats.length ? rows(items) : emptyState(ic.simpleEmpty), chats.length);
+  const body = html`<style>${raw(INBOX_CSS)}</style><div class="ibx simple">${listDetail({ list, detail: o.detail, backHref: "/app/inbox", locale })}</div>`;
+  return c.html(
+    consoleFrame({
+      role: m.role, locale, active: "inbox", title: consoleCopy(locale).tabChats, body, business: c.get("business") ?? "", member: m.displayName ?? undefined,
+      flash: o.flash?.text ?? null, badges: { inbox: chats.length }, language: { csrf: await languageCsrf(c.get("jwt"), m), back: o.openId ? `/app/inbox/${o.openId}` : "/app/inbox" }, accent: c.get("accent"),
+    }),
+    o.status ?? 200,
+  );
+}
+
+async function simpleDetail(c: ConsoleCtx, ch: Chat, o: { text?: string; warn?: string } = {}) {
+  const m = c.get("member");
+  const now = Date.now();
+  const locale = m.locale;
+  const ic = inboxCopy(locale);
+  const r = rights(m, ch);
+  const mediaCsrf = (await maySeeMedia(c.env.DB, m, {}, ch.id)) ? await memberCsrf(c.get("jwt"), m, `people-media:${ch.id}`) : null;
+  const head = html`<article class="card ph">${avatar(personName(ch.name))}<div><h2 class="who-h">${customerName(ch, locale)} ${phoneHtml(ch.waId, seesNumber(m, null))}</h2>
+<div class="chips">${statusChip(replyLine(ch, locale, now), inWindow(ch, now) ? "plain" : "attention")}</div></div></article>`;
+  const notes: unknown[] = [];
+  if (!ch.waiting) notes.push(html`<p class="card">${ic.notInInbox}</p>`);
+  else if (isSafety(ch)) notes.push(html`<p class="card danger">${ic.safetyForOwner}</p>`);
+  if (o.warn) notes.push(html`<p class="card attention" role="alert">${o.warn}</p>`);
+  else if (claimLive(ch, now) && ch.claimedBy !== m.id) notes.push(html`<p class="card attention" role="status">${ic.claimWarning(ch.claimer ?? "", ago(now - Date.parse(ch.claimedAt!), ic))}</p>`);
+  let reply: unknown = "";
+  if (r.act && inWindow(ch, now)) {
+    const seen = otherClaim(ch, m, now) ? String(ch.claimedBy) : "";
+    reply = html`<form class="card replyf" method="post" action="/app/inbox/${ch.id}/reply">${hidden("csrf", await token(c, m, "reply", ch.id))}${hidden("seen", seen)}
+<label class="field" for="reply-text">${ic.simpleReplyLabel}</label><textarea id="reply-text" name="text" rows="4" maxlength="1000" required>${o.text ?? ""}</textarea>
+<div class="acts"><button class="btn primary" type="submit">${ic.simpleSend}</button></div></form>`;
+  } else if (r.act) {
+    const v = templateVariant(FOLLOW_UP as Extract<Out, { type: "template" }>, ch.locale);
+    reply = html`<div class="card replyf"><p>${ic.simpleLater}</p><p class="quote" lang="${v.language}">${FOLLOW_UP_TEXT[v.language === "hi" ? "hi" : "en"]}</p>${
+      v.approved ? html`<div class="acts">${await postButton(c, m, ch.id, "follow-up", ic.sendFollowUp, "primary")}</div>` : html`<p class="muted">${ic.followUpNotApproved}</p>`
+    }</div>`;
+  }
+  const acts: unknown[] = [];
+  if (r.act)
+    acts.push(html`<form method="post" action="/app/inbox/${ch.id}/done">${hidden("csrf", await token(c, m, "done", ch.id))}${hidden("note", ic.simpleNote)}<button class="btn" type="submit">${ic.simpleFinished}</button><p class="muted small">${ic.simpleFinishedWhy}</p></form>`);
+  if (r.book) acts.push(html`<a class="btn" href="/app/inbox/${ch.id}/book">${ic.simpleBook}</a>`);
+  const all = c.req.query("all") === "1";
+  // The messages first, then the reply box under the latest one, as in WhatsApp; then the two buttons.
+  return html`${head}${notes}<div id="chat">${section(ic.secChat, await threadHtml(c.env, ch, m, now, all, mediaCsrf))}</div>${reply}${acts.length ? html`<div class="sacts">${acts}</div>` : ""}${await notesLink(c, ch.id)}`;
 }
 
 // ---------- the thread ----------
@@ -300,6 +374,7 @@ async function threadHtml(env: Env, ch: Chat, m: Member, nowMs: number, all: boo
 // follow-up, Assign to me, Book or move, Hand back, Done), then the thread, latest last.
 async function detailHtml(c: ConsoleCtx, ch: Chat, o: { text?: string; note?: string; warn?: string } = {}) {
   const m = c.get("member");
+  if (m.role === "PRACTITIONER") return simpleDetail(c, ch, o);
   const now = Date.now();
   const locale = m.locale;
   const ic = inboxCopy(locale);
@@ -592,7 +667,8 @@ inbox.post("/:id{[0-9]+}/done", async (c) => {
   const g = await guard(c, "done");
   if (g instanceof Response) return g;
   const { ch, f, m } = g;
-  const note = (f.note ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+  // Ticket 109: Shantha's "Finished with this chat" carries its own one-word note; everyone else writes a line.
+  const note = (f.note ?? "").replace(/\s+/g, " ").trim().slice(0, 200) || (m.role === "PRACTITIONER" ? inboxCopy(m.locale).simpleNote : "");
   if (!note) return again(c, ch, inboxCopy(m.locale).flashNoteNeeded, { note: "", status: 400 });
   const at = iso(Date.now());
   const kinds = sqlList([...CHAT_KINDS, ...SAFETY_KINDS]);

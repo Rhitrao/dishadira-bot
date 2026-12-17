@@ -473,14 +473,14 @@ describe("roles: every POST refuses a role that can't do it, and the buttons agr
     ["book", { service: "HEALING", who: "SELF", time: "2026-10-06T09:30:00Z", pay: "link", n: "x1" }], ["move", { session: "1", time: "2026-10-06T09:30:00Z" }],
   ];
 
-  it("the practitioner has no Inbox: the page and every POST are refused", async () => {
+  it("ticket 109: the practitioner has Chats: the page opens and she may reply; a safety follow-up stays the owner's", async () => {
     const id = await chat();
-    expect((await get("/app/inbox", PRAC)).status).toBe(403);
-    expect((await get(`/app/inbox/${id}`, PRAC)).status).toBe(403);
-    expect((await get(`/app/inbox/${id}/book`, PRAC)).status).toBe(403);
-    for (const [a, f] of ACTIONS) expect((await act(PRAC, id, a, f)).status, a).toBe(403);
-    expect(waSent()).toHaveLength(0);
-    expect(await one("SELECT mode FROM conversations WHERE id = ?1", id)).toEqual({ mode: "HUMAN" });
+    expect((await get("/app/inbox", PRAC)).status).toBe(200);
+    expect((await get(`/app/inbox/${id}`, PRAC)).status).toBe(200);
+    expect((await act(PRAC, id, "reply", { text: "Namaste, this is Shantha.", seen: "" })).status).toBe(303);
+    expect(waSent()).toHaveLength(1);
+    const safe = await chat({ kind: "CRISIS", name: "Asha Test" });
+    for (const [a, f] of ACTIONS) expect((await act(PRAC, safe, a, f)).status, a).toBe(403);
   });
 
   it("a wrong or missing token, or another member's token, is refused", async () => {
