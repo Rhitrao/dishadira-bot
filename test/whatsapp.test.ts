@@ -191,8 +191,8 @@ describe("POST /wa/webhook", () => {
     await post(st("read"));
     await post(st("delivered")); // out of order: never downgrades
     expect((await db.prepare("SELECT delivery FROM messages WHERE wa_message_id = ?1").bind(out!.wa_message_id).first())).toEqual({ delivery: "read" });
-    await post(st("failed"));
-    expect((await db.prepare("SELECT status FROM messages WHERE wa_message_id = ?1").bind(out!.wa_message_id).first())).toEqual({ status: "FAILED" });
+    await post(wrap({ statuses: [{ id: out!.wa_message_id, status: "failed", recipient_id: PHONE, errors: [{ code: 131026, title: "Message undeliverable" }] }] }));
+    expect((await db.prepare("SELECT status, error FROM messages WHERE wa_message_id = ?1").bind(out!.wa_message_id).first())).toEqual({ status: "FAILED", error: "131026 Message undeliverable" }); // ticket 110: Meta's reason
 
     expect(await count("SELECT COUNT(*) n FROM conversations")).toBe(1);
     expect(await count("SELECT COUNT(*) n FROM intros")).toBe(0);

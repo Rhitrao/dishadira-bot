@@ -1,5 +1,15 @@
 # STATUS
-Updated: 2026-12-17 (Ticket 109: Shantha's simple chats)
+Updated: 2026-12-17 (Ticket 110: a faster app, and delivery ticks on replies)
+
+## Ticket 110 (branch fast-chats, from main 4ed5fb7, CONTRACT v78, migration 0046_message_errors)
+- **Why**: Rohit, 17 Dec, 18:31: Amma's app is slow (every tap waits), and her 6:07 pm reply showed in the chat but didn't reach the customer.
+- **Change**: wrangler.toml (Smart Placement on test and live); migrations/0046_message_errors.sql (messages.error); src/send.ts (Meta's reason when it refuses at once); src/whatsapp.ts (Meta's reason from a "failed" status); src/inbox.ts and src/inbox-copy.ts (Sent / Delivered / Read / Not delivered under team replies, EN and HI; Meta's reason for the owner only); test/db.ts (newDb 46).
+- **Measured**: database calls per page, as the practitioner: Today 9, Chats 10, a chat 15, Calendar 15, Settings 9. From outside India the public /api/next-free took 6 to 7 seconds when not cached, against 0.2 s for a page without the database: the round trips, not the code, are the slow part.
+- **Checks run**: typecheck clean; fastchats 4/4, whatsapp 35/35, inbox + simplechats + takeover + talk 57/57, chat + people + media + followups + config 92/92.
+- **Found**: the 6:07 pm reply's audit line says DUPLICATE: the slow page's first request was cut off after storing the message (PENDING) and before Meta; the second tap saw the stored row and sent nothing. Fixed in this ticket (point 4 in tickets.md): the send finishes inside waitUntil, a stuck reply can go again, and the chat says "Not sent. Please send it again."
+- **Open questions**: (1) none on the lost reply; until this is live, Amma resends with slightly different words (a new message, not a duplicate). (2) Smart Placement only moves the Worker after Cloudflare has seen some traffic (minutes to an hour); if the app is still slow a day later, the next step is fewer, batched reads on the busiest pages.
+- **Next step**: Rohit merges, then Deploy → test (migration 0046 applies), Deploy → live.
+
 
 ## Ticket 109 (branch simple-chats, on top of just-talk, CONTRACT v77, no migration)
 - **Why**: Rohit, 17 Dec: "make the Disha Dira app really simplified with the ability for my mom to handle the chats". Before this, a practitioner couldn't reply to chats at all (reply_chat "no"), so ticket 108's alerts would have opened a page she was refused.
